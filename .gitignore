@@ -1,0 +1,19 @@
+# Build output
+bin/
+obj/
+
+# IDE
+.idea/
+.vs/
+.vscode/
+*.user
+
+# Game files and BepInEx output (never commit these)
+libs/
+interop/
+*.dll
+!tools/**/*.dll
+
+# Extracted assets (copyrighted)
+assets/
+extracted/
