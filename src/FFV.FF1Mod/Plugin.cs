@@ -29,10 +29,14 @@ public class Plugin : BasePlugin
         SceneManager.sceneUnloaded += (UnityAction<Scene>)OnSceneUnloaded;
 
         Harmony.CreateAndPatchAll(typeof(Trace), Guid);
+        AddComponent<Runner>();
     }
 
-    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode) =>
+    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
         L.LogInfo($"[TRACE {Time.realtimeSinceStartup:F2}] sceneLoaded: {scene.name} ({mode})");
+        Dumper.DumpScene(scene, "load");
+    }
 
     private static void OnSceneUnloaded(Scene scene) =>
         L.LogInfo($"[TRACE {Time.realtimeSinceStartup:F2}] sceneUnloaded: {scene.name}");
