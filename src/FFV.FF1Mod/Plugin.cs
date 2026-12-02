@@ -22,6 +22,7 @@ public class Plugin : BasePlugin
     internal static ManualLogSource L;
     internal static ConfigEntry<string> Mode;
     internal static ConfigEntry<bool> DumpScenes;
+    internal static ConfigEntry<string> LogoMode;
 
     public override void Load()
     {
@@ -34,6 +35,10 @@ public class Plugin : BasePlugin
                 new AcceptableValueList<string>("Off", "TraceOnly", "Stub")));
         DumpScenes = Config.Bind("Debug", "DumpScenes", false,
             "Write scene hierarchy dumps to BepInEx/dumps.");
+        LogoMode = Config.Bind("Title", "TitleLogo", "Log",
+            new ConfigDescription(
+                "Off = nothing. Log = log the title logo layout only. Swap = use the FFI logo from BepInEx/ff1-cache.",
+                new AcceptableValueList<string>("Off", "Log", "Swap")));
 
         SceneManager.sceneLoaded += (UnityAction<Scene, LoadSceneMode>)OnSceneLoaded;
         SceneManager.sceneUnloaded += (UnityAction<Scene>)OnSceneUnloaded;
@@ -41,6 +46,9 @@ public class Plugin : BasePlugin
         Harmony.CreateAndPatchAll(typeof(Trace), Guid);
         AdStub.Apply(new Harmony(Guid + ".adstub"));
         DeepTrace.Apply(new Harmony(Guid + ".deep"), Config);
+
+        TitleLogo.Mode = LogoMode.Value;
+        AddComponent<TitleLogo>();
 
         if (DumpScenes.Value) AddComponent<Runner>();
     }

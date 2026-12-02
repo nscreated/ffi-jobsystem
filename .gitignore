@@ -17,3 +17,4 @@ interop/
 # Extracted assets (copyrighted)
 assets/
 extracted/
+tools/recon/.venv/
