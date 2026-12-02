@@ -18,3 +18,7 @@ interop/
 assets/
 extracted/
 tools/recon/.venv/
+tools/extractor/.venv/
+tools/extractor/build/
+tools/extractor/dist/
+tools/extractor/*.spec
