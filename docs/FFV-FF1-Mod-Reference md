@@ -1,0 +1,400 @@
+# FFV Pixel Remaster → FFI Pixel Remaster Mod: Project Reference
+
+A BepInEx IL2CPP plugin for Final Fantasy V Pixel Remaster. The long-term goal is a large mod that imports assets from Final Fantasy I Pixel Remaster and eventually rewrites the game.
+
+**Milestone 1:** make FFV PR's opening sequence indistinguishable from FFI PR's.
+
+Last updated: 1 Dec 2026.
+
+> **Confidence labels used below**
+> - **Confirmed**: observed directly in logs, dumps, or on screen.
+> - **Inferred**: deduced from class/method names or behavior. Plausible, not proven.
+
+---
+
+## 1. Milestone 1 status
+
+### Done (logic side)
+
+The opening now plays: boot → three logos → fade → white title screen with "Press any button" → working menu, with title music. The FFV-only intro animation (logo with water reflection, dragon, Bartz on a chocobo, logo zoom) never appears, and it no longer replays when the title sits idle.
+
+### Remaining
+
+| Item | Status |
+|---|---|
+| Fade color: currently fades to **black**, then immediately to **white**; FFI does a single dissolve to **white** | Open. See §8. |
+| Title art: FFV logo and background must become FFI's | Not started. Needs FFI assets (AssetRipper). |
+| Copyright text / other FFV-specific title text | Not checked. |
+| Title music and sound effects: confirm FFV and FFI match | Not checked. |
+| FFI side: BepInEx installed in FFI PR, its interop generated, same dumps taken | Status unknown. |
+| Remove obsolete code (the `AdStub` accessor patch and `AdvertisementMode`) | Pending. |
+
+### Target behavior (FFI PR's opening, per the user)
+
+Same as FFV's, except: after the CRIWARE logo it dissolves to white, then the FFI logo and game menu appear. There is **no** advertisement/demo in between.
+
+### FFV PR's stock opening (for reference)
+
+1. Square Enix logo
+2. Final Fantasy Pixel Remaster logo
+3. CRIWARE logo
+4. Dissolve to black; FFV logo with watery reflection and a dragon, then the logo becomes a window onto Bartz riding a chocobo through scenery
+5. At the end (or on a button press), the logo gets a perspective distortion and flies at the viewer, dissolves to white, shows the game logo and "Press any button"
+6. Press a button → menu
+
+---
+
+## 2. Environment
+
+| Item | Value |
+|---|---|
+| OS | CachyOS (Arch). Default shell is **fish**; use `bash` for scripts with heredocs and `VAR=value`. |
+| Game runtime | Steam, Proton Experimental, Windows build run through Proton |
+| Steam launch option | `WINEDLLOVERRIDES="winhttp=n,b" %command%` |
+| .NET SDK | 10.0.x (builds plugin targeting `net6.0`) |
+| FFV game folder | `~/.steam/root/steamapps/common/FINAL FANTASY V PR` |
+| FFV executable | `FINAL FANTASY V.exe` (plus `GameAssembly.dll`, `UnityPlayer.dll`) |
+| Project folder | `/home/jeff/Vibecoding/FFV-Total-Replacement` |
+| GitHub remote | `https://github.com/nscreated/ffi-jobsystem` (private, HTTPS via `gh auth setup-git`) |
+
+Shell variable used throughout (lost when the terminal closes):
+
+```bash
+GAME="$HOME/.steam/root/steamapps/common/FINAL FANTASY V PR"
+CFG="$GAME/BepInEx/config/com.nscreated.ffv.ff1mod.cfg"
+```
+
+### Tools
+
+- `dotnet-sdk`, `git`, `gh`
+- `ilspycmd` (`dotnet tool install -g ilspycmd`, PATH needs `~/.dotnet/tools`)
+- AssetRipper (Linux build) and UABEA (Avalonia): for reading bundles; not yet used
+- Unity Hub/Editor: not needed yet (only for building custom AssetBundles later, which requires the game's exact Unity version)
+
+### Design rule
+
+Read FFI assets from the user's own FFI PR install at runtime. Do not redistribute game assets. `assets/`, `extracted/`, `libs/`, `*.dll` are gitignored.
+
+---
+
+## 3. BepInEx setup
+
+- **Must be the IL2CPP build:** `BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.NNN+hash.zip` from builds.bepinex.dev (project `BepInEx_UnityIL2CPP`). Use the *Windows* build, since the game runs under Proton.
+- A correct install has `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version`, a `dotnet/` folder, and `BepInEx/core/BepInEx.Unity.IL2CPP.dll`. `doorstop_config.ini` should reference `BepInEx.Unity.IL2CPP.dll`.
+- **Pitfall hit:** the BepInEx 6 *Mono* build (`BepInEx.Unity.Mono.Preloader.dll`) installs without errors and does nothing on an IL2CPP game. Check `target_assembly` in `doorstop_config.ini`.
+- First launch is slow (it generates `BepInEx/interop/`). Results in `BepInEx/LogOutput.log`, which is **overwritten each launch**, so copy it out if you want to keep it.
+- If an IL2CPP game crashes at startup, set `UnityLogListening = false` in `BepInEx/config/BepInEx.cfg`.
+
+---
+
+## 4. Project layout and build
+
+```
+FFV-Total-Replacement/
+├── .gitignore               bin/ obj/ libs/ interop/ *.dll assets/ extracted/
+├── libs/
+│   ├── interop -> $GAME/BepInEx/interop    (symlink)
+│   └── game    -> $GAME                    (symlink)
+├── extracted/ffv-interop/                  ilspycmd output (gitignored)
+└── src/FFV.FF1Mod/
+    ├── FFV.FF1Mod.csproj
+    ├── Plugin.cs      entry point, config, scene logging, trace hooks
+    ├── Patches.cs     AdStub accessor patch (OBSOLETE, inert when AdvertisementMode = Off)
+    ├── Demo.cs        DemoWatch: the working solution (see §6)
+    ├── DeepTrace.cs   one-line shim that starts DemoWatch
+    └── Dumper.cs      scene hierarchy dumper (config-gated)
+```
+
+Build and deploy (the csproj copies the DLL into the game's `BepInEx/plugins`):
+
+```bash
+dotnet build src/FFV.FF1Mod
+```
+
+Key csproj facts:
+- `TargetFramework` is `net6.0` (the bundled runtime). The .NET 10 SDK's `dotnet new` template doesn't offer net6.0, so create the project without `-f` and overwrite the csproj.
+- NuGet feed: `https://nuget.bepinex.dev/v3/index.json`
+- Packages: `BepInEx.Unity.IL2CPP 6.0.0-be.*` (compile-only), `BepInEx.PluginInfoProps`
+- All DLLs in `libs/interop/` are referenced with `Private="false"`
+- Plugin GUID: `com.nscreated.ffv.ff1mod`
+
+### Git state
+
+Commits so far: initial, scaffold, tracer, dumper, and later working-state commits. A tag `m1-logic` marks the working opening (if that commit command was run).
+
+---
+
+## 5. How FFV PR starts up (Confirmed unless noted)
+
+### Decompiling
+
+`ilspycmd -p -o extracted/ffv-interop libs/interop/Assembly-CSharp.dll`
+
+**The interop DLLs contain wrappers only.** Class, field, and method names and signatures are real; method bodies are stubs into native `GameAssembly.dll`. That is enough to find things and write Harmony patches, but not to read game logic. Reading logic would need Cpp2IL or Ghidra.
+
+Compiler-generated names like `_PlaySplash_d__31` are coroutine/async state machines; the real method is `PlaySplash`.
+
+### Scenes and timeline
+
+The game has one built-in scene (`level0`); everything else is loaded from Addressables bundles. Times are seconds since launch; they shift by about 1 s depending on logging overhead.
+
+| Time | Event |
+|---|---|
+| 0.2 | `Boot` scene loads |
+| 0.7 | `SceneBoot.Start` / `CreateInstance` |
+| 1.3 | `Splash` scene loads (additive) |
+| 1.7 | `SplashController.PlaySplash`, 1st logo (Square Enix) |
+| 1.7 | `Title` scene loads (additive, in the background during the logos) |
+| 2.3 | `AdvertisementInitializer.Initialize()` |
+| 5.7 | `PlaySplash`, 2nd logo (FF Pixel Remaster) |
+| 9.8 | `PlaySplash`, 3rd logo (CRIWARE) |
+| 14.9 | `SceneTitle.CreateInstance` |
+| 15.0 | `TitleScreen` scene loads (additive); `Splash` unloads |
+| 15.1 | `SceneTitleScreen.CreateInstance` → `CreateTitleWindow` |
+| ~15.3 | `AdvertisementDemoAccessor.Setup` called |
+| ~16.5 | `Advertisement(Clone)` object exists, state machine starts at `kBoot` |
+
+Methods that **never fired** in stock runs even though they exist: `SceneSplash.CreateSplashScreen`, `ChangeToTheTitleSceneWithBlackFade/WhiteFade`, `GotoTitle`, `SceneBoot.Load*`, `GameStateUpdater.SwitchStateAfterAdvertisementTransition`, `SceneTitle.InitCompleted`. They may be on other paths, or inlined by the native compiler. Treat them as unproven, not irrelevant.
+
+### Key classes
+
+| Class (namespace) | Role |
+|---|---|
+| `SceneBoot` | Boot logic, singleton setup, asset bundle path matching |
+| `SceneSplash` | Splash scene; `Load()` references a `MiscAssetDescAccessor.AdverteisementDemo` (note the game's own typo) |
+| `Last.UI.SplashController` | Plays the logo sequence (`PlaySplash(SplashLogoView)`), driven by `SplashLogoDatas` |
+| `Last.FF5.Demo.AdvertisementInitializer` | Static `Initialize()`; FFV-specific registration of the demo |
+| `Last.FF5.Demo.AdvertisementDemoAccessor` | Extends `MiscAssetDescAccessor.AdverteisementDemo`; has `Load`, `IsLoaded`, `Setup(ITitleWindowForAdvertisement)`, `StopRestartTimer`, `Unload`, `Destroy` |
+| `Last.FF5.Demo.Advertisement` | The demo itself: a MonoBehaviour state machine (see below) |
+| `Last.Scene.SceneTitle` | Title logic; `CreateInstance`, `InitCompleted`, preloading |
+| `Last.Scene.SceneTitleScreen` | Builds the title UI: `CreateTitleWindow`, `LoadResourceWait` |
+| `Last.UI.KeyInput.TitleWindowController` | Keyboard/gamepad title controller (the one the demo talks to). Has `OnAdvertisement(bool)` |
+| `Last.UI.Touch.TitleWindowController` | Touch variant; has `isAdvertisement`, `advertisementDemo`, `OnClickHookForAdvertisement`, `SetEnableStartObject`, `SetEnableMenu`, `SetNextState` |
+| `Last.UI.KeyInput.TitleWindowView` / `Touch.TitleWindowView` | UI view: `logoImage`, `backgroudImage` (sic), `startText`, `copyrightText`, `startParent`, `menuParent` |
+| `Il2CppSystem.Fade.FadeManager` | Generic fade overlay (see §8) |
+| `ITitleWindowForAdvertisement` | Interface the demo uses to drive the title: `GetRootTransform`, `IsIdleState`, `ReturnedFromOutGame`, `FreezeStateMachine`, `NeedPause`, `SetTitleFadeCallback`, `OnAdvertisement(bool enter)` |
+
+**Observation:** the demo hooks into the *shared* framework (`Last.UI.*`, `Last.Scene.*`), not just FF5-only code. The demo is FFV's occupant of a generic "advertisement demo" slot. *Inferred:* FFI leaves the slot empty.
+
+### The `Advertisement` state machine
+
+Enum `Advertisement.State`:
+`kBoot, kLoop, kIdle, kTitleFadeOut, kStartFade, kLogoAppear, kDragonAppear, kLogoWait, kDragonDisappear, kMaskFade, kLogoDown, kLanding, kSqexAppear, kRunning, kSqexDisappear, kSoaring, kEndFade, kTitleFadeIn, kExit`
+
+Fields used: `current` (the active state, read/write), `returnToTitle`, `running`, `idleTimer`, `mainCamera`, plus mesh references (`logoMesh`, `logoPanel`, `logoWater`, `mountain`, `character`, `SQEX`, `hills`, `grasses`, `bgRoot`).
+
+Constants read at runtime: `kIdleDuration = 15` (s), `kRunningDuration = 75` (s).
+
+Methods used: `EnableCamera(bool)`, `StopIdleTimer()`, `Setup(ITitleWindowForAdvertisement)`.
+
+**Stock timeline** (seconds relative to `kBoot`):
+
+| State | Offset |
+|---|---|
+| kBoot → kStartFade | 0 |
+| kLogoAppear | +0.9 |
+| kDragonAppear | +2.4 |
+| kLogoWait | +3.4 |
+| kDragonDisappear | +13.4 |
+| kMaskFade | +14.9 |
+| kLogoDown | +15.9 |
+| kLanding | +16.9 |
+| kSqexAppear | +19.9 |
+| kRunning | +20.9 |
+| kSqexDisappear | +91 (kRunning lasts about 70 s) |
+| kSoaring | +92 |
+| kEndFade | +99 |
+| kTitleFadeIn | +99.5 |
+| kLoop → kIdle | +100 |
+| (idle 15 s with no input) | then `kTitleFadeOut → kStartFade → …` replays the whole demo |
+| kExit | on button press |
+
+### Scene objects
+
+- **`Title` scene:** one GameObject with `SceneTitle`. No visuals.
+- **`TitleScreen` scene:** `EventSystem`, `RootObject` (`SceneTitleScreen`) with three canvases (`background_canvas`, `menu_canvas`, `sab_canvas`), plus a spawned `Advertisement(Clone)`.
+  - `background_canvas` → `ui_root` → `background` (UI Image) and `title(Clone)` (`TitleWindowView`) → `title_image` (UI Image, probably the logo), `menu` (inactive until needed; holds ~16 `title_command_content(Clone)` entries), `gamepad` icon, `window`
+  - `menu_canvas` → `loadGame(Clone)`, `new_game(Clone)` (`Serial.FF5.UI.KeyInput.NewGameWindowController`: FF5-specific)
+  - The whole hierarchy is built once (≈5,200 lines in a dump) and does not change between 16 s and 55 s.
+- **`Advertisement(Clone)`:** own `Camera`+`AudioListener`, `LogoRoot` (Logo mesh, own camera), `DragonRoot` (Dragon mesh, own camera), `BehindScene/BgRoot` (`Mountain`, `Grund`, `Hills`, `Grasses`, `Character`), `LogoPanels` (`Upper`, `Lower`, `SQEX`).
+
+### Asset bundles
+
+`FINAL FANTASY V_Data/StreamingAssets/aa/StandaloneWindows64/` (Addressables; also `catalog.json`, `settings.json`, `link.xml`):
+
+| Bundle name prefix | Likely contents |
+|---|---|
+| `ff5_advertisement_demo_assets_all_*` | The FFV demo animation (not needed for FFI-style opening) |
+| `common_title_assets_all_*` | Shared title UI assets |
+| `key_title_assets_all_*` | Keyboard/gamepad title UI assets |
+| `scene_title_scenes_all_*` | Title and TitleScreen scenes |
+| `scene_splash_scenes_all_*` | Splash/logo scene |
+
+`StreamingAssets/` also has `font_<lang>.bundle` files. *Contents of the bundles are inferred from names; not yet opened.*
+
+---
+
+## 6. The working solution
+
+**Approach:** let the demo load and set itself up normally, so every handshake with the title window happens as designed. Then, as soon as it starts, force its state machine to its tail and hide its camera.
+
+Implemented in `Demo.cs` as `DemoWatch`, a MonoBehaviour added with `IL2CPPChainloader.AddUnityComponent<DemoWatch>()`. Every frame it:
+
+1. Finds the `Advertisement` instance (polling every 0.25 s with `FindObjectOfType`).
+2. While skipping, calls `EnableCamera(false)` every frame so none of the demo's frames render.
+3. Logs state changes.
+4. When the state equals `DemoJumpWhen` (`kStartFade`), sets `current = kEndFade` once.
+5. When the state becomes `kIdle`, calls `StopIdleTimer()` so the demo never replays.
+
+Why `kStartFade → kEndFade`: jumping at `kLogoAppear` showed a one-frame flash of the demo's blue pattern; jumping at `kStartFade` with the camera off removed it. `kEndFade` then runs `kTitleFadeIn → kLoop → kIdle` and hands control back to the title normally.
+
+### Working config (`com.nscreated.ffv.ff1mod.cfg`)
+
+```ini
+[Opening]
+AdvertisementMode = Off        # must be Off; Stub/TraceOnly are obsolete experiments
+DemoJumpTo = kEndFade
+DemoJumpWhen = kStartFade
+DemoHide = true
+DemoIdleFix = StopTimer
+
+[Debug]
+DumpScenes = false             # true writes ~900 KB dumps to BepInEx/dumps
+WatchDemo = true               # logs demo state changes
+```
+
+Setting `DemoJumpTo = None` restores the stock intro, which is useful for A/B comparison.
+
+### Verified results
+
+- Logos → fade to black → fade to white → title → "Press any button" → menu works, music plays, no demo flash.
+- Waited 2+ minutes on the title with no input: no replay. Log shows `StopIdleTimer called` at `kIdle` and the next state change is `kExit` when a button is pressed.
+
+---
+
+## 7. Experiment log: what failed and why
+
+| # | Experiment | Result | Lesson |
+|---|---|---|---|
+| 1 | Prefix on `AdvertisementInitializer.Initialize` returning false | `NullReferenceException` inside **our** prefix, then freeze | `Config.Bind` line was missing from a hand-edited `Plugin.cs`, so the `SkipAd` field was null. Give full-file replacements, not partial edits. An exception in a prefix unwinds through a native frame and leaves the game half-initialized. |
+| 2 | Same patch, bug fixed | Fade to white, then **freeze**; `SceneTitle.CreateInstance` never fired | Skipping `Initialize` is fatal: the startup chain waits on the demo being registered/loaded (*inferred*: the lambda in `SceneSplash.Load` that takes `AdverteisementDemo`). |
+| 3 | Let `Initialize` run, stub `AdvertisementDemoAccessor` (`Load`/`Setup` skipped, `IsLoaded` forced true) | Fade to **black**, then freeze. Title chain ran, but nothing revealed the title | Skipping `Setup` leaves the title with nothing to trigger its fade-in (*inferred*). Also hints that fade color depends on whether the demo is registered. |
+| 4 | Harmony prefixes on **205** methods of three classes, "stock" mode | Black screen, force quit, even in stock mode | **Mass-patching IL2CPP methods can break the game.** Harmony detours native functions. Keep hooks to a handful. |
+| 5 | 9-hook allow-list tracer | No `[DEEP]` lines logged at all | Inconclusive (the tracer apparently didn't apply). Abandoned. |
+| 6 | **Poll the component and set `current`** (the solution) | Success | Prefer driving existing game objects over patching native methods when you can. |
+
+### General lessons
+
+- `ilspycmd` interop output shows names only; method bodies are stubs.
+- Coroutine methods hooked with Harmony log when the coroutine is **created**, not when it finishes.
+- Native inlining can make a hook never fire even though the method exists. A hook that doesn't fire proves nothing about whether the code path runs.
+- `LogOutput.log` is overwritten on every launch. Copy it before relaunching if you need it.
+- Under Proton, a force-quit can leave processes behind: `pgrep -af "FINAL FANTASY V"` / `pkill -f "FINAL FANTASY V"`.
+- Close the game before `dotnet build`, because the post-build step overwrites the DLL in the game folder.
+- `DisplayClass`/`<>c`/`_d__N` entries in decompiled output are compiler artifacts; ignore them in member listings.
+- Config files only gain new keys after a launch with the new build; `sed` edits to missing keys silently do nothing, so `grep` the file to verify.
+
+---
+
+## 8. Open problem: black-then-white fade
+
+**Observed (Confirmed):** after the CRIWARE logo the screen fades to black and then immediately to white. FFI fades once, to white.
+
+**What the experiments suggest (Inferred):** the black fade is part of the splash-to-title handoff, and the white one is the demo's own `kEndFade`/`kTitleFadeIn`. Earlier experiments showed black when the demo was registered but not set up, and white when it wasn't registered at all, so the fade color seems to depend on demo state. Not proven.
+
+**`FadeManager` API** (`Il2CppSystem.Fade.FadeManager`), from the interop:
+
+```
+static Color FadeInColor
+Color targetColor
+bool isFadeInComplete, isInitialized
+Image fadeImage
+void ColorFade(Color color, float duration)
+void FadeIn(float duration, Nullable<Color> color = null)
+void FadeIn(float duration, Color color)
+void FadeOut(float duration, Nullable<Color> color = null)
+UniTask FadeOutAsync(float duration, Nullable<Color> color = null)
+void FadeOut(float duration, Color color)
+bool IsStateFadeOut(), IsStateFadeIn(), IsFadeFinish(), ColorFadeIsFinished()
+Action FadeOutFinishedCallback, FadeInFinishedCallback
+```
+
+A grep of `SceneSplash`, `SceneBoot`, `SceneTitle`, `SceneTitleScreen`, `SplashController`, `Advertisement`, and both `TitleWindowController` files for `FadeManager` found **no references**, so those files don't call it directly. The fade is triggered elsewhere (possibly a base scene class or a state updater). `GameStateUpdater` is a candidate.
+
+**Next steps when resuming:**
+1. Search the whole interop tree for callers: `grep -rl "FadeManager" extracted/ffv-interop`, and for `FadeOut(`/`FadeIn(` call sites.
+2. Hook at most 2–3 `FadeManager` methods (`FadeOut`, `FadeIn`, `ColorFade`) with a prefix that only logs arguments, to see colors, durations, and timing. Keep it tiny (§7 lesson 4).
+3. Alternatively, poll `FadeManager`'s `targetColor` / `fadeImage.color` like `DemoWatch` does, and log changes. That avoids hooking altogether.
+4. Then decide: change the black fade's color, or shorten/skip the demo's `kEndFade` fade so only one white dissolve remains.
+
+Note: the user chose to stop experimenting once the sequence worked well; this fix is cosmetic, so treat it as optional polish.
+
+---
+
+## 9. Next phases
+
+### A. FFI side (needed for everything that follows)
+
+1. Install the **same BepInEx IL2CPP zip** into the FFI PR folder; set the same Steam launch option on FFI PR; launch once to generate `BepInEx/interop/`. (Undo by deleting `BepInEx/`, `dotnet/`, `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version`, `changelog.txt`.)
+2. Do not deploy the FFV plugin there; it references FFV-only types. Build a small dump-only plugin instead.
+3. Run the same tracer and scene dumper on FFI, and decompile its `Assembly-CSharp.dll` with ilspycmd. Compare against §5: scene names, `SceneSplash`/`SplashController` flow, `TitleWindowController`, fade calls.
+4. Verify the claim that FFI leaves the demo slot empty. Check for `AdvertisementInitializer` (or an FF1 equivalent) and what the title does at idle.
+
+### B. Art and assets
+
+1. AssetRipper on FFV and FFI `aa/StandaloneWindows64` folders. Find the title logo sprite, title background, and any title-screen text assets in `common_title_assets`, `key_title_assets`, and the title scene bundles.
+2. Likely injection points (*inferred*): `TitleWindowView.logoImage`, `TitleWindowView.backgroudImage`, the `title_image` and `background` UI Images, and `copyrightText`. Swapping sprites at runtime after the TitleScreen scene loads is probably easier than replacing bundles.
+3. Load FFI assets from the user's own FFI install at runtime (§2 design rule).
+
+### C. Sound
+
+Check whether FFI's title music and sound effects differ, and where the title BGM is selected.
+
+### D. Cleanup
+
+- Remove `AdStub` (`Patches.cs`) and the `AdvertisementMode` config entry, and the `Trace` class if no longer wanted.
+- Consider moving config defaults so the working values (`DemoJumpTo = kEndFade`, etc.) are the defaults.
+- Pin the BepInEx build number in notes once settled, since interop output depends on the game build and the BepInEx version. A game update can change names.
+
+---
+
+## 10. Command cheat sheet
+
+```bash
+# Build and deploy
+cd /home/jeff/Vibecoding/FFV-Total-Replacement
+dotnet build src/FFV.FF1Mod
+
+# Check plugin loaded and demo behavior
+grep -E "FF1 Mod|DEMO|PATCH|rror|xception" "$GAME/BepInEx/LogOutput.log" | cut -c1-150
+
+# Keep a log across launches
+cp "$GAME/BepInEx/LogOutput.log" ~/log_$(date +%H%M).txt
+
+# Toggle stock intro (A/B test)
+sed -i 's/^DemoJumpTo = .*/DemoJumpTo = None/' "$CFG"
+sed -i 's/^DemoJumpTo = .*/DemoJumpTo = kEndFade/' "$CFG"
+
+# Clear stuck processes
+pgrep -af "FINAL FANTASY V" ; pkill -f "FINAL FANTASY V"
+
+# Decompile the interop wrappers
+ilspycmd -p -o extracted/ffv-interop libs/interop/Assembly-CSharp.dll
+
+# Search the decompiled tree
+grep -rlE "class \w*Title\w*" extracted/ffv-interop | head
+grep -rn "FadeManager" extracted/ffv-interop | head -30
+
+# Commit
+git add . && git commit -m "message" && git push
+```
+
+---
+
+## 11. Quick reference: Harmony and BepInEx IL2CPP notes
+
+- Plugin base class: `BasePlugin` (`BepInEx.Unity.IL2CPP`); entry point `Load()`; `Log`, `Config`, and `AddComponent<T>()` are available.
+- Add a MonoBehaviour: `IL2CPPChainloader.AddUnityComponent<T>()`; the class needs an `IntPtr` constructor: `public T(IntPtr ptr) : base(ptr) { }`.
+- Scene events need IL2CPP delegates: `SceneManager.sceneLoaded += (UnityAction<Scene, LoadSceneMode>)Handler;`
+- Harmony prefixes: return `bool` (false skips the original), `__originalMethod`, `__result`, and `__args` are injected. Wrap prefix bodies in try/catch and default to `return true`.
+- Look up methods defensively with `AccessTools.Method` and log a warning on null, so a missing method never breaks startup.
