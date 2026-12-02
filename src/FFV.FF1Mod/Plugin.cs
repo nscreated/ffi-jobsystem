@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using BepInEx;
+using BepInEx.Configuration;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
@@ -19,23 +20,35 @@ public class Plugin : BasePlugin
     public const string Version = "0.1.0";
 
     internal static ManualLogSource L;
+    internal static ConfigEntry<string> Mode;
+    internal static ConfigEntry<bool> DumpScenes;
 
     public override void Load()
     {
         L = Log;
         Log.LogInfo($"{Name} {Version} loaded");
 
+        Mode = Config.Bind("Opening", "AdvertisementMode", "Stub",
+            new ConfigDescription(
+                "Off = stock FFV intro. TraceOnly = stock plus logging. Stub = no demo animation (FFI-style).",
+                new AcceptableValueList<string>("Off", "TraceOnly", "Stub")));
+        DumpScenes = Config.Bind("Debug", "DumpScenes", false,
+            "Write scene hierarchy dumps to BepInEx/dumps.");
+
         SceneManager.sceneLoaded += (UnityAction<Scene, LoadSceneMode>)OnSceneLoaded;
         SceneManager.sceneUnloaded += (UnityAction<Scene>)OnSceneUnloaded;
 
         Harmony.CreateAndPatchAll(typeof(Trace), Guid);
-        AddComponent<Runner>();
+        AdStub.Apply(new Harmony(Guid + ".adstub"));
+        DeepTrace.Apply(new Harmony(Guid + ".deep"), Config);
+
+        if (DumpScenes.Value) AddComponent<Runner>();
     }
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         L.LogInfo($"[TRACE {Time.realtimeSinceStartup:F2}] sceneLoaded: {scene.name} ({mode})");
-        Dumper.DumpScene(scene, "load");
+        if (DumpScenes.Value) Dumper.DumpScene(scene, "load");
     }
 
     private static void OnSceneUnloaded(Scene scene) =>
@@ -67,19 +80,13 @@ internal static class Trace
         {
             M(typeof(SceneBoot), "Start"),
             M(typeof(SceneBoot), "CreateInstance"),
-            M(typeof(SceneBoot), "Load"),
-            M(typeof(SceneBoot), "RequestLoadScene"),
-            M(typeof(SceneBoot), "LoadSceneWait"),
-            M(typeof(SceneSplash), "Load"),
-            M(typeof(SceneSplash), "CreateSplashScreen"),
-            M(typeof(SceneSplash), "ChangeToTheTitleSceneWithBlackFade"),
-            M(typeof(SceneSplash), "ChangeToTheTitleSceneWithWhiteFade"),
-            M(typeof(SceneSplash), "GotoTitle"),
             M(typeof(Last.UI.SplashController), "PlaySplash"),
             M(typeof(Last.FF5.Demo.AdvertisementInitializer), "Initialize"),
             M(typeof(Last.Management.GameStateUpdater), "SwitchStateAfterAdvertisementTransition"),
             M(typeof(Last.Scene.SceneTitle), "CreateInstance"),
             M(typeof(Last.Scene.SceneTitle), "InitCompleted"),
+            M(typeof(Last.Scene.SceneTitleScreen), "CreateInstance"),
+            M(typeof(Last.Scene.SceneTitleScreen), "CreateTitleWindow"),
         };
         list.RemoveAll(m => m == null);
         return list;
