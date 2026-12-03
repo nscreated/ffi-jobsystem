@@ -25,6 +25,9 @@ public class Plugin : BasePlugin
     internal static ConfigEntry<string> LogoMode;
     internal static ConfigEntry<string> DumpPartyMode;
     internal static ConfigEntry<string> NewGameTraceMode;
+    internal static ConfigEntry<string> NewGameWatchMode;
+    internal static ConfigEntry<string> CharSelectMode;
+    internal static ConfigEntry<string> Ff1GameDir;
 
     public override void Load()
     {
@@ -41,14 +44,24 @@ public class Plugin : BasePlugin
             new ConfigDescription(
                 "Off = nothing. Log = log the title logo layout only. Swap = use the FFI logo from BepInEx/ff1-cache.",
                 new AcceptableValueList<string>("Off", "Log", "Swap")));
-        DumpPartyMode = Config.Bind("Recon", "DumpParty", "Log",
+        DumpPartyMode = Config.Bind("Recon", "DumpParty", "Off",
             new ConfigDescription(
                 "Log = read-only dump of owned characters/party/corps when they change.",
                 new AcceptableValueList<string>("Off", "Log")));
         NewGameTraceMode = Config.Bind("Recon", "NewGameTrace", "Off",
             new ConfigDescription(
-                "Log = log-only hooks on the new-game creation methods (6 hooks).",
+                "Log = log-only hooks on the new-game creation methods. DANGEROUS: hooks fire thousands of times a second.",
                 new AcceptableValueList<string>("Off", "Log")));
+        NewGameWatchMode = Config.Bind("Recon", "NewGameWatch", "Off",
+            new ConfigDescription(
+                "Log = poll the new-game window controller (expensive scan).",
+                new AcceptableValueList<string>("Off", "Log")));
+        CharSelectMode = Config.Bind("NewGame", "CharacterSelect", "Off",
+            new ConfigDescription(
+                "Off = nothing. Log = on BepInEx/ff1-cache/probe.now, load FFI's new-game bundles from the FFI install, log their contents, unload.",
+                new AcceptableValueList<string>("Off", "Log")));
+        Ff1GameDir = Config.Bind("NewGame", "FF1GameDir", "",
+            "Full path of the FINAL FANTASY PR folder. Empty = the folder next to the FFV install.");
 
         SceneManager.sceneLoaded += (UnityAction<Scene, LoadSceneMode>)OnSceneLoaded;
         SceneManager.sceneUnloaded += (UnityAction<Scene>)OnSceneUnloaded;
@@ -61,10 +74,16 @@ public class Plugin : BasePlugin
         AddComponent<TitleLogo>();
 
         PartyDump.Mode = DumpPartyMode.Value;
-        AddComponent<PartyDump>();
-        NewGameWatch.Mode = "Log";
-        AddComponent<NewGameWatch>();
+        if (PartyDump.Mode != "Off") AddComponent<PartyDump>();
+
+        NewGameWatch.Mode = NewGameWatchMode.Value;
+        if (NewGameWatch.Mode != "Off") AddComponent<NewGameWatch>();
+
         NewGameTrace.Apply(new Harmony(Guid + ".newgame"), NewGameTraceMode.Value);
+
+        CharacterSelect.Mode = CharSelectMode.Value;
+        CharacterSelect.Ff1Dir = Ff1GameDir.Value;
+        if (CharacterSelect.Mode != "Off") AddComponent<CharacterSelect>();
 
         if (DumpScenes.Value) AddComponent<Runner>();
     }
