@@ -23,6 +23,8 @@ public class Plugin : BasePlugin
     internal static ConfigEntry<string> Mode;
     internal static ConfigEntry<bool> DumpScenes;
     internal static ConfigEntry<string> LogoMode;
+    internal static ConfigEntry<string> DumpPartyMode;
+    internal static ConfigEntry<string> NewGameTraceMode;
 
     public override void Load()
     {
@@ -39,6 +41,14 @@ public class Plugin : BasePlugin
             new ConfigDescription(
                 "Off = nothing. Log = log the title logo layout only. Swap = use the FFI logo from BepInEx/ff1-cache.",
                 new AcceptableValueList<string>("Off", "Log", "Swap")));
+        DumpPartyMode = Config.Bind("Recon", "DumpParty", "Log",
+            new ConfigDescription(
+                "Log = read-only dump of owned characters/party/corps when they change.",
+                new AcceptableValueList<string>("Off", "Log")));
+        NewGameTraceMode = Config.Bind("Recon", "NewGameTrace", "Off",
+            new ConfigDescription(
+                "Log = log-only hooks on the new-game creation methods (6 hooks).",
+                new AcceptableValueList<string>("Off", "Log")));
 
         SceneManager.sceneLoaded += (UnityAction<Scene, LoadSceneMode>)OnSceneLoaded;
         SceneManager.sceneUnloaded += (UnityAction<Scene>)OnSceneUnloaded;
@@ -49,6 +59,12 @@ public class Plugin : BasePlugin
 
         TitleLogo.Mode = LogoMode.Value;
         AddComponent<TitleLogo>();
+
+        PartyDump.Mode = DumpPartyMode.Value;
+        AddComponent<PartyDump>();
+        NewGameWatch.Mode = "Log";
+        AddComponent<NewGameWatch>();
+        NewGameTrace.Apply(new Harmony(Guid + ".newgame"), NewGameTraceMode.Value);
 
         if (DumpScenes.Value) AddComponent<Runner>();
     }
