@@ -12,7 +12,7 @@ English text: `message_assets_all_*` -> `system_en`, `story_cha_en` (key<TAB>val
   ability_random_group_id,initial_condition_group,character_asset_id.
   All start at job 1. Faris starts lv3/exp50. growth_curve_group_id values (1,23,45,67,89,111) are the
   intermediate_growth_curve row ids of each character's job-1 entry (CONFIRMED by data).
-- job (22 rows): id,mes_id_name,...,strength,vitality,agility,magic (percent-style modifiers).
+- job (22 rows): id,mes_id_name,...,strength,vitality,agility,magic (ADDITIVE base values: natural stat = job + character base, CONFIRMED by PartyDump).
   parameter_correction repeats them (type_id 1, type_value = job id).
 - intermediate_growth_curve (132 rows = 6 chars x 22 jobs, CONFIRMED): (character_id, job_id) ->
   growth_curve_group_id, exp_table_group_id. Every row is (1,1) in stock data.
@@ -47,3 +47,28 @@ FFI mapping: Warrior=7, Thief=2, Monk=3, Red Mage=4, White Mage=5, Black Mage=6.
 - Final stat formula (character base x job modifier?).
 - What CreateUserData reads from initialize_data (only PARTY_1 exists; are PARTY_2..4 honored?).
 - Whether duplicate characters (same character_id, different Id) work for sprites/equipment.
+
+## FFI PR comparison (CONFIRMED from extracted/ffi-master and extracted/ff1-interop)
+- FFI character_status ids 1-6 = Warrior, Thief, Monk, Red Mage, White Mage, Black Mage (job_id = id;
+  names from FFI system_en). Same 49-column schema as FFV.
+- FFI `job` rows have all four modifiers = 0. FFI stats live in the character row plus growth_curve.
+  FFI growth_curve: 12 groups x 98 rows (levels 2-99); stat columns hold small +1 values (FFV's are all 0).
+  FFI exp_table: one shared group (99 rows).
+- FFI initialize_data: INIT_PARTY_1..4 = 1,2,5,6; INT_JOB_1..6; start map 1 / point 2; INIT_CORPS_1..4.
+- Sprites: battle bc_ff1_p001..p006, field mo_ff1_p001_c00..p006_c00. White/Black Mage use
+  character_asset_id 9/10.
+- Casters have magical_times1 = 2 (spell charges, FF1 style). FFV battle/menu use of charges: UNKNOWN.
+- FFI default names table is empty; the player always names characters.
+- Equipment content ids (63, 118, 130, 132-134) are FFI-specific; they must be mapped to FFV content ids.
+
+## FFI new-game screen (CONFIRMED)
+- FFI prefab new_game is a full layout (select/name/job windows, party-confirm popup). FFV's bundle has
+  the same five prefab names but new_game is an empty root plus stripped content prefabs.
+- Serial.FF1.UI.KeyInput.NewGameWindowController states: None, Select, JobSelect, NameSelect, NameInput,
+  StartPopup, ErrorPopup, StartWait. It keeps List<NewGameSelectData> SelectedDataList.
+- Shared Last.UI.KeyInput list controllers/views exist in FFV (Character/Job/NameContentList*,
+  CharacterContentController, KeyHelp*, KeyIcon*, TenKeyIcon*). FF1-only: the controller and NewGamePopup.
+- key_newgame bundle has the SAME CAB name and internal name in FFI and FFV (other bundles differ).
+  FFI's copy fails to load via AssetBundle.LoadFromFile while FFV's is in memory (cause: INFERRED).
+- DataInitializeManager.CreateSpecifyPlayerCharacters(5 x int) exists in both games; callers unknown
+  (interop dumps have no method bodies).

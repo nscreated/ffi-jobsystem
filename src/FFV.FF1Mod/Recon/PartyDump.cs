@@ -46,6 +46,7 @@ public class PartyDump : MonoBehaviour
             if (p != null)
             {
                 sb.Append($" | lv={p.ConfirmedLevel()} hp={p.ConfirmedMaxHp()} mp={p.ConfirmedMaxMp()}");
+                sb.Append($" | NATURAL hp={p.NaturalMaxHp()} mp={p.NaturalMaxMp()} equipHp={p.EquipMaxHp} equipMp={p.EquipMaxMp} addHp={p.AddtionalMaxHp} addMp={p.AddtionalMaxMp}");
                 sb.Append($" | natural str={p.NaturalPower()} vit={p.NaturalVitality()} agi={p.NaturalAgility()}");
                 sb.Append($" int={p.NaturalIntelligence()} spi={p.NaturalSpirit()} mag={p.NaturalMagic()} luck={p.NaturalLuck()}");
                 sb.Append($" | atk={p.ConfirmedAttack()} def={p.ConfirmedDefense()} acc={p.ConfirmedAccuracyRate()} eva={p.ConfirmedEvasionRate()}");

@@ -85,6 +85,7 @@ public class CharacterSelect : MonoBehaviour
             return;
         }
 
+        LogLoadedBundles();
         var loaded = new List<AssetBundle>();
         foreach (var prefix in Prefixes)
         {
@@ -125,6 +126,34 @@ public class CharacterSelect : MonoBehaviour
             catch (Exception e) { Plugin.L.LogWarning($"{Tag} unload failed: {e.Message}"); }
         }
         Plugin.L.LogInfo($"{Tag} probe done. loaded={loaded.Count} of {Prefixes.Length}, all unloaded");
+    }
+
+    // Lists AssetBundles already loaded in the process (read-only), so we can see whether
+    // FFV's own copy of the same-named key_newgame bundle is in memory.
+    private static void LogLoadedBundles()
+    {
+        try
+        {
+            var all = Resources.FindObjectsOfTypeAll<AssetBundle>();
+            Plugin.L.LogInfo($"{Tag} AssetBundles already loaded: {all.Length}");
+            int shown = 0;
+            for (int i = 0; i < all.Length; i++)
+            {
+                var b = all[i];
+                if (b == null) continue;
+                string n = b.name;
+                bool target = n.StartsWith("de2cd863");
+                if (target || shown < 25)
+                {
+                    Plugin.L.LogInfo($"{Tag}   loaded: {n}{(target ? "   <== same internal name as FFI key_newgame" : "")}");
+                    if (!target) shown++;
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Plugin.L.LogWarning($"{Tag} loaded-bundle listing failed: {e.Message}");
+        }
     }
 
     private static void LogBundle(string prefix, string path, AssetBundle ab, long ms)
