@@ -87,3 +87,10 @@ FFI mapping: Warrior=7, Thief=2, Monk=3, Red Mage=4, White Mage=5, Black Mage=6.
   Map 71 = Map_20250 (area 17, no bgm); 198 = Map_30030 (MSG_MAP_NAME_28); 190 = Map_30011_1.
 - Stock flow never changes corps during the opening (only slot 1 filled), so other characters join by events.
 - UNKNOWN: duplicates via this function, argument order vs slot order, how to set job/name after creation.
+
+## Job change after creation, attempt 1 (CONFIRMED from logs)
+- Setting OwnedCharacterData.JobId (and Name) after CreateSpecifyPlayerCharacters takes effect on the field,
+  but OwnedJob becomes NULL (each character only has OwnedJobDataList = [1:L1]); natural stats and
+  CommandList (39,31,2,4,5,1,3) do NOT change, even after UpdateParameter().
+- Next: add an OwnedJobData entry for the new job id (PartyTest does this); commands are probably rebuilt
+  elsewhere (INFERRED; job table change_command_2 holds each job's command, e.g. Thief 12).
