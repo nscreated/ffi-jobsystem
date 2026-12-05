@@ -94,3 +94,15 @@ FFI mapping: Warrior=7, Thief=2, Monk=3, Red Mage=4, White Mage=5, Black Mage=6.
   CommandList (39,31,2,4,5,1,3) do NOT change, even after UpdateParameter().
 - Next: add an OwnedJobData entry for the new job id (PartyTest does this); commands are probably rebuilt
   elsewhere (INFERRED; job table change_command_2 holds each job's command, e.g. Thief 12).
+
+## Job change after creation, attempt 2 (CONFIRMED from logs)
+- Adding an OwnedJobData (default ctor; Id/Level/CurrentProficiency are writable) to OwnedJobDataList and
+  setting JobId makes OwnedJob non-null, but natural stats and CommandList are still unchanged
+  (UpdateParameter() does not apply the job).
+- Candidate APIs (names only, bodies not visible): OwnedCharacterClient.SwitchJob/ChangeParameter/
+  ChangeCommand/AddJobCommand(characterId, jobId), ReleaseJob; UserDataClient.AddReleaseJob(jobId);
+  nested JobNotFoundException. How to obtain the client instances: UNKNOWN (next recon).
+- Player-visible timeline: clicking New Game darkens the title slightly (stock fade, state Select) and
+  holds there while Time.timeScale=0; afterwards a "Loading..." screen with a running chocobo, then the
+  castle fade-in. Our screen must cover the half-faded title or start before the fade.
+- CharacterStatus.Lv/Exp/Hp are writable master-row fields (can be set before creation).
