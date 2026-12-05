@@ -20,7 +20,7 @@ for path in sorted(glob.glob(os.path.join(root, "*.bundle"))):
         continue
     print("==", os.path.basename(path))
     env = UnityPy.load(path)
-    for key, ref in sorted(env.container.items()):
+    for key, ref in sorted(env.container.items(), key=lambda kv: kv[0]):
         if not nre.search(key):
             continue
         try:

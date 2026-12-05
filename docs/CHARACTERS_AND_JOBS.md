@@ -118,3 +118,14 @@ FFI mapping: Warrior=7, Thief=2, Monk=3, Red Mage=4, White Mage=5, Black Mage=6.
   CharacterStatus, name), ChangeChracterStatusId(id,statusId), UpdateParameter(), AddCommand/RemoveCommand,
   SetEquip variants. How to get an instance: UNKNOWN (PartyTest tries a parameterless ctor by reflection).
 - Map change: MapManager.ChangeMap(string mapName); entry-point semantics UNKNOWN.
+
+## Job change via the game's own client (CONFIRMED from logs)
+- `new OwnedCharacterClient()` (only ctors: () and (IntPtr)) operates on the live owned characters:
+  ReleaseJob(ownedId, job) adds an OwnedJobData entry (jobs=1:L1,20:L1) without any manual code.
+- SwitchJob(ownedId, job) alone leaves JobId=1 and stats/commands unchanged (no exception).
+- Corps fix CONFIRMED: after CreateSpecifyPlayerCharacters(1,1,1,3,5) corps was 1 1 1 4; writing owned ids
+  into Corps.CharacterId gives 1 2 3 4. Duplicates (3 owned Bartz with separate names/jobs) work.
+- MasterManager.Instance.GetList<InitializeData>() works at runtime: INT_START_MAP_ID = 71,1;
+  INT_MAP_POINTIN = 10001,0 (Value1/Value2 writable).
+- Map bundles: map_10010 (world map): attribute/collision/encount_grid/entity_default/tilemap/
+  transportation.json; map_20250 (first event map): ev_e_*/sc_e_* script JSONs, entity_default.json.

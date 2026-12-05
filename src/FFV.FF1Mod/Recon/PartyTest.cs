@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Text;
 using Last.Data.User;
 using Last.Management;
@@ -12,12 +11,15 @@ namespace FFV.FF1Mod;
 // Try: once, when NewGameHold reports the stock controller reached Select:
 //   1. read BepInEx/party_test.txt
 //        line 1: five entries "status[:job[:name]]", comma separated (default 1,2,3,4,5)
-//        line 2: comma list of: client | manual | update | base | corpsfix   (default client,corpsfix)
-//          client   = OwnedCharacterClient.ReleaseJob + SwitchJob (client made by reflection)
-//          manual   = add OwnedJobData by hand and set JobId (earlier method)
-//          update   = OwnedCharacterData.UpdateParameter() afterwards
-//          base     = SetBaseParameter(characterStatus,false) afterwards
-//          corpsfix = write owned ids of the first four characters into the corps slots
+//        line 2: comma list of options (default client,corpsfix):
+//          userrelease = UserDataClient.AddReleaseJob(job) before switching
+//          client      = OwnedCharacterClient.ReleaseJob + SwitchJob
+//          setjob      = assign OwnedCharacterData.JobId afterwards
+//          change      = OwnedCharacterClient.ChangeParameter + ChangeCommand afterwards
+//          manual      = add OwnedJobData by hand and set JobId
+//          update      = OwnedCharacterData.UpdateParameter() afterwards
+//          base        = SetBaseParameter(characterStatus,false) afterwards
+//          corpsfix    = write owned ids of the first four characters into the corps slots
 //   2. call DataInitializeManager.CreateSpecifyPlayerCharacters(status1..status5)
 //   3. apply names / jobs / options, log everything before and after
 // Experimental: do NOT save the game afterwards.
@@ -62,7 +64,9 @@ internal static class PartyTest
                 Plugin.L.LogInfo("[PARTYTEST] corps slots 1..4 rewritten to owned ids of list[0..3]");
             }
 
-            OwnedCharacterClient client = Has("client") ? MakeClient() : null;
+            OwnedCharacterClient client = (Has("client") || Has("change")) ? new OwnedCharacterClient() : null;
+            UserDataClient userClient = Has("userrelease") ? new UserDataClient() : null;
+
             for (int i = 0; i < 5 && i < list.Count; i++)
             {
                 var c = list[i];
@@ -71,7 +75,7 @@ internal static class PartyTest
                 try
                 {
                     if (!string.IsNullOrEmpty(s.Name)) c.Name = s.Name;
-                    if (s.Job > 0) ApplyJob(c, s.Job, i, client, Has("manual"));
+                    if (s.Job > 0) ApplyJob(c, s.Job, i, client, userClient, Has("client"), Has("setjob"), Has("change"), Has("manual"), udm);
                     if (Has("base")) c.SetBaseParameter(c.characterStatus, false);
                     if (Has("update")) c.UpdateParameter();
                 }
@@ -88,44 +92,51 @@ internal static class PartyTest
         }
     }
 
-    private static OwnedCharacterClient MakeClient()
+    private static void ApplyJob(OwnedCharacterData c, int job, int index, OwnedCharacterClient client,
+        UserDataClient userClient, bool doClient, bool doSetJob, bool doChange, bool doManual, UserDataManager udm)
     {
-        try
+        if (userClient != null)
         {
-            var t = typeof(OwnedCharacterClient);
-            foreach (var ci in t.GetConstructors(BindingFlags.Public | BindingFlags.Instance))
-                Plugin.L.LogInfo($"[PARTYTEST] OwnedCharacterClient ctor({string.Join(",", ci.GetParameters().Select(p => p.ParameterType.Name))})");
-            var def = t.GetConstructor(Type.EmptyTypes);
-            if (def == null)
-            {
-                Plugin.L.LogWarning("[PARTYTEST] OwnedCharacterClient has no parameterless ctor; client mode skipped");
-                return null;
-            }
-            var o = (OwnedCharacterClient)def.Invoke(null);
-            Plugin.L.LogInfo("[PARTYTEST] created OwnedCharacterClient via parameterless ctor");
-            return o;
+            try { userClient.AddReleaseJob(job); Plugin.L.LogInfo($"[PARTYTEST] owned[{index}] userClient.AddReleaseJob({job}) ok; released={Released(udm)}"); }
+            catch (Exception e) { Plugin.L.LogWarning($"[PARTYTEST] owned[{index}] AddReleaseJob failed: {Short(e)}"); }
         }
-        catch (Exception e)
+        if (doClient && client != null)
         {
-            Plugin.L.LogError($"[PARTYTEST] MakeClient failed: {e}");
-            return null;
-        }
-    }
-
-    private static void ApplyJob(OwnedCharacterData c, int job, int index, OwnedCharacterClient client, bool manual)
-    {
-        if (client != null)
-        {
-            try { client.ReleaseJob(c.Id, job); Plugin.L.LogInfo($"[PARTYTEST] owned[{index}] client.ReleaseJob({c.Id},{job}) ok"); }
+            try { client.ReleaseJob(c.Id, job); Plugin.L.LogInfo($"[PARTYTEST] owned[{index}] ReleaseJob({c.Id},{job}) ok"); }
             catch (Exception e) { Plugin.L.LogWarning($"[PARTYTEST] owned[{index}] ReleaseJob failed: {Short(e)}"); }
-            try { client.SwitchJob(c.Id, job); Plugin.L.LogInfo($"[PARTYTEST] owned[{index}] client.SwitchJob({c.Id},{job}) ok"); }
+            try { client.SwitchJob(c.Id, job); Plugin.L.LogInfo($"[PARTYTEST] owned[{index}] SwitchJob({c.Id},{job}) ok; JobId now {c.JobId}"); }
             catch (Exception e) { Plugin.L.LogWarning($"[PARTYTEST] owned[{index}] SwitchJob failed: {Short(e)}"); }
         }
-        if (manual)
+        if (doManual)
         {
             EnsureJobEntry(c, job, index);
             c.JobId = job;
         }
+        if (doSetJob)
+        {
+            c.JobId = job;
+            Plugin.L.LogInfo($"[PARTYTEST] owned[{index}] JobId assigned -> {c.JobId}");
+        }
+        if (doChange && client != null)
+        {
+            try { client.ChangeParameter(c.Id, job); Plugin.L.LogInfo($"[PARTYTEST] owned[{index}] ChangeParameter({c.Id},{job}) ok"); }
+            catch (Exception e) { Plugin.L.LogWarning($"[PARTYTEST] owned[{index}] ChangeParameter failed: {Short(e)}"); }
+            try { client.ChangeCommand(c.Id, job); Plugin.L.LogInfo($"[PARTYTEST] owned[{index}] ChangeCommand({c.Id},{job}) ok"); }
+            catch (Exception e) { Plugin.L.LogWarning($"[PARTYTEST] owned[{index}] ChangeCommand failed: {Short(e)}"); }
+        }
+    }
+
+    private static string Released(UserDataManager u)
+    {
+        try
+        {
+            var r = u.ReleasedJobs;
+            if (r == null) return "null";
+            var sb = new StringBuilder();
+            for (int i = 0; i < r.Count; i++) sb.Append(r[i] == null ? "?" : r[i].Id.ToString()).Append(' ');
+            return $"[{sb}]";
+        }
+        catch (Exception e) { return "err:" + e.Message; }
     }
 
     private static string Short(Exception e)
@@ -200,7 +211,7 @@ internal static class PartyTest
             var cs = new StringBuilder();
             if (corps != null)
                 for (int i = 0; i < corps.Count; i++) cs.Append(corps[i].CharacterId).Append(' ');
-            Plugin.L.LogInfo($"[PARTYTEST] {label}: owned={(l == null ? -1 : l.Count)} corps={cs} slotIdx={u.CorpsSlotIndex}");
+            Plugin.L.LogInfo($"[PARTYTEST] {label}: owned={(l == null ? -1 : l.Count)} corps={cs} released={Released(u)}");
             if (l == null) return;
             for (int i = 0; i < l.Count; i++)
             {
