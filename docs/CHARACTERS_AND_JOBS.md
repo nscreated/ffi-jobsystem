@@ -72,3 +72,18 @@ FFI mapping: Warrior=7, Thief=2, Monk=3, Red Mage=4, White Mage=5, Black Mage=6.
   FFI's copy fails to load via AssetBundle.LoadFromFile while FFV's is in memory (cause: INFERRED).
 - DataInitializeManager.CreateSpecifyPlayerCharacters(5 x int) exists in both games; callers unknown
   (interop dumps have no method bodies).
+
+## Party creation experiment (CONFIRMED from logs)
+- Stock new game: owned=1 (Bartz) exists when the stock controller first reports state Select (fade=True).
+  Time.timeScale=0 for 3 s from that moment delays the whole flow (MainGame/TitleScreen unload/FieldMap
+  load) by the same 3 s; our code can run inside that window.
+- DataInitializeManager.Instance().CreateSpecifyPlayerCharacters(1,2,3,4,5), called at that moment:
+  owned 1 -> 5 (status ids 1..5), corps slots 1..4 = characters 1,2,3,4 (before: 1,0,0,0), 5th owned but
+  not in a slot. All come out as job 1 (Freelancer) because every character_status row has job_id 1.
+  Names Lenna/Galuf/Faris/Krile come from the status rows; Bartz shows '???' (row 1 -> MSG_CHAR_NAME_06).
+  The opening cutscene still started normally afterwards.
+- Opening map timeline (CurrentMapId): 0, 71, 198, 190, 71, 209, 576, 596, 2, 576, 1. The player controls
+  a chocobo on the world map at the end; the last map (1) is the world map (screenshot + timeline).
+  Map 71 = Map_20250 (area 17, no bgm); 198 = Map_30030 (MSG_MAP_NAME_28); 190 = Map_30011_1.
+- Stock flow never changes corps during the opening (only slot 1 filled), so other characters join by events.
+- UNKNOWN: duplicates via this function, argument order vs slot order, how to set job/name after creation.
