@@ -106,3 +106,15 @@ FFI mapping: Warrior=7, Thief=2, Monk=3, Red Mage=4, White Mage=5, Black Mage=6.
   holds there while Time.timeScale=0; afterwards a "Loading..." screen with a running chocobo, then the
   castle fade-in. Our screen must cover the half-faded title or start before the fade.
 - CharacterStatus.Lv/Exp/Hp are writable master-row fields (can be set before creation).
+
+## Corps, scripts, job API (from interop + logs)
+- Corps.Id / Corps.CharacterId are writable. Corps slot values are OWNED ids (logs: duplicates run gave
+  corps 1 1 1 4 for owned [1:s1][2:s1][3:s1][4:s3][5:s5]); CreateSpecifyPlayerCharacters fills each slot by
+  looking up the first owned character with that status id (INFERRED). Rewriting slots from owned ids fixes it.
+- Story scripts (Last.Interpreter.Instructions.SystemCall) contain JoinButz/JoinLenna/JoinGaluf/JoinFaris/
+  JoinKrile, SaveCorps/RestoreCorps, OpenWorldMap, GetOnChocobo/RepositionChocobo, ReleaseJob<Name>. These
+  will run later in the story and may duplicate or overwrite a custom party (UNTESTED).
+- OwnedCharacterClient (Last.Management): SwitchJob(id,jobId), ReleaseJob(id,jobId), AddFromMaster(
+  CharacterStatus, name), ChangeChracterStatusId(id,statusId), UpdateParameter(), AddCommand/RemoveCommand,
+  SetEquip variants. How to get an instance: UNKNOWN (PartyTest tries a parameterless ctor by reflection).
+- Map change: MapManager.ChangeMap(string mapName); entry-point semantics UNKNOWN.
