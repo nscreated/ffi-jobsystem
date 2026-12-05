@@ -28,6 +28,8 @@ public class Plugin : BasePlugin
     internal static ConfigEntry<string> NewGameWatchMode;
     internal static ConfigEntry<string> CharSelectMode;
     internal static ConfigEntry<string> Ff1GameDir;
+    internal static ConfigEntry<string> HoldMode;
+    internal static ConfigEntry<string> PartyTestMode;
 
     public override void Load()
     {
@@ -62,6 +64,14 @@ public class Plugin : BasePlugin
                 new AcceptableValueList<string>("Off", "Log")));
         Ff1GameDir = Config.Bind("NewGame", "FF1GameDir", "",
             "Full path of the FINAL FANTASY PR folder. Empty = the folder next to the FFV install.");
+        HoldMode = Config.Bind("NewGame", "Hold", "Off",
+            new ConfigDescription(
+                "Off = nothing. Log = log the stock new-game controller's state. Test = also freeze the game clock for 3s when it reaches Select.",
+                new AcceptableValueList<string>("Off", "Log", "Test")));
+        PartyTestMode = Config.Bind("NewGame", "PartyTest", "Off",
+            new ConfigDescription(
+                "Off = nothing. Try = once, when the stock flow reaches Select, call CreateSpecifyPlayerCharacters(1,2,3,4,5) and log owned counts. Experimental: do not save afterwards.",
+                new AcceptableValueList<string>("Off", "Try")));
 
         SceneManager.sceneLoaded += (UnityAction<Scene, LoadSceneMode>)OnSceneLoaded;
         SceneManager.sceneUnloaded += (UnityAction<Scene>)OnSceneUnloaded;
@@ -84,6 +94,12 @@ public class Plugin : BasePlugin
         CharacterSelect.Mode = CharSelectMode.Value;
         CharacterSelect.Ff1Dir = Ff1GameDir.Value;
         if (CharacterSelect.Mode != "Off") AddComponent<CharacterSelect>();
+
+        PartyTest.Mode = PartyTestMode.Value;
+        NewGameHold.OnSelectReached = PartyTest.OnSelect;
+        NewGameHold.Mode = HoldMode.Value;
+        if (PartyTest.Mode != "Off" && NewGameHold.Mode == "Off") NewGameHold.Mode = "Log";
+        if (NewGameHold.Mode != "Off") AddComponent<NewGameHold>();
 
         if (DumpScenes.Value) AddComponent<Runner>();
     }
