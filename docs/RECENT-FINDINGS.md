@@ -104,3 +104,11 @@ Table schemas and the FFI comparison are in docs/CHARACTERS_AND_JOBS.md.
 - Player: FieldPlayer is a MonoBehaviour (found with FindObjectsOfTypeAll). Observed start entityPos=(472,-366), transform=(472,-360,149).
 - Config: [NewGame] StartMap = Off | Log | WorldMap (StartMap.cs). Tags: m2-startmap, m2-startmap-v2.
 - Untested: StartMap together with PartyTest/Hold; saving after a skipped start.
+
+## MO-4 closed: skip + custom party (confirmed)
+
+- StartMap=WorldMap (write at TitleScreen load) plus PartyTest=Try with status ids 1,1,1,3,5 (options client,corpsfix) and the 3 s Select hold work together.
+- Log: after create owned=5 corps=1 1 1 4; after corpsfix corps=1 2 3 4. On the world map (on foot, spawn entityPos=(472,-366)) the party is three Bartzes named '???' plus Galuf, all job 1; Krile is the reserve (5th owned). Menu and walking verified by hand.
+- So no script in the skipped opening chain (sc_e_0001 and later maps) is needed to build the party; nothing there reset the corps in this test.
+- DumpParty=Log produced no extra lines after the field loaded in this run (it did not show up under the PARTYTEST/STARTMAP/HOLD tags); not investigated.
+- Still untested: saving after a skipped start (story flags the opening normally sets are not set); job changes together with the skip (MO-2 runs G to J); later story scripts (Join*, SaveCorps/RestoreCorps) overwriting a custom party.
