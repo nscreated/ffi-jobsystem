@@ -112,3 +112,27 @@ Table schemas and the FFI comparison are in docs/CHARACTERS_AND_JOBS.md.
 - So no script in the skipped opening chain (sc_e_0001 and later maps) is needed to build the party; nothing there reset the corps in this test.
 - DumpParty=Log produced no extra lines after the field loaded in this run (it did not show up under the PARTYTEST/STARTMAP/HOLD tags); not investigated.
 - Still untested: saving after a skipped start (story flags the opening normally sets are not set); job changes together with the skip (MO-2 runs G to J); later story scripts (Join*, SaveCorps/RestoreCorps) overwriting a custom party.
+
+## MO-2 closed (party data layer)
+
+Runs G, H0 and H (skip on, options userrelease,client[,change],corpsfix).
+
+- Run G (no change): AddReleaseJob/ReleaseJob/SwitchJob apply job stats
+  (additive on the status row). Commands stay 39,31,2,4,5,1,3.
+- Run H0 (with change): ChangeCommand inserts the job command
+  (50 Mystic Knight, 56 White Mage, 8 Monk, 12 Thief, 30 Beastmaster).
+  Stats identical to G. ChangeParameter showed no visible effect
+  (tested only while present, so not proven redundant).
+- Not isolated: whether ReleaseJob or SwitchJob is what applies stats
+  (both always called).
+- Run H (status 1,1,1,3,5): three Bartzes with three different jobs plus
+  Galuf as Thief all got correct per-character stats and job commands.
+  Job data is per owned character, not per status row.
+  Predicted stats matched the log exactly.
+- Menu job level shows 0 at start. This is normal FFV, not a bug.
+- Jobs menu is grayed out at game start in the skip run, so the job lock
+  (RemoveReleaseJob) could not be tested. Moved to MO-6. Likely cause
+  (inferred): the skipped opening does not set the story flag that
+  enables the menu.
+- Not done: Run I (remove the 5th owned character) dropped, reserve is
+  acceptable. PartyApply module and Flow=Config moved to MO-7.
