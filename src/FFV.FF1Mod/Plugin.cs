@@ -30,6 +30,7 @@ public class Plugin : BasePlugin
     internal static ConfigEntry<string> Ff1GameDir;
     internal static ConfigEntry<string> HoldMode;
     internal static ConfigEntry<string> PartyTestMode;
+    internal static ConfigEntry<string> StartMapTestMode;
 
     public override void Load()
     {
@@ -72,6 +73,10 @@ public class Plugin : BasePlugin
             new ConfigDescription(
                 "Off = nothing. Try = once, when the stock flow reaches Select, call CreateSpecifyPlayerCharacters(1,2,3,4,5) and log owned counts. Experimental: do not save afterwards.",
                 new AcceptableValueList<string>("Off", "Try")));
+        StartMapTestMode = Config.Bind("NewGame", "StartMapTest", "Off",
+            new ConfigDescription(
+                "Off = nothing. Log = log the INT_START_MAP_ID / INT_MAP_POINTIN rows at Select and on every scene load. Try = also, once at Select, write map 1 / point 1000 (world map, post-opening spawn). Experimental: do not save afterwards.",
+                new AcceptableValueList<string>("Off", "Log", "Try")));
 
         SceneManager.sceneLoaded += (UnityAction<Scene, LoadSceneMode>)OnSceneLoaded;
         SceneManager.sceneUnloaded += (UnityAction<Scene>)OnSceneUnloaded;
@@ -98,7 +103,15 @@ public class Plugin : BasePlugin
         PartyTest.Mode = PartyTestMode.Value;
         NewGameHold.OnSelectReached = PartyTest.OnSelect;
         NewGameHold.Mode = HoldMode.Value;
-        if (PartyTest.Mode != "Off" && NewGameHold.Mode == "Off") NewGameHold.Mode = "Log";
+
+        StartMapTest.Mode = StartMapTestMode.Value;
+        if (StartMapTest.Mode != "Off")
+        {
+            NewGameHold.OnSelectReached += StartMapTest.OnSelect;
+            StartMapTest.Init();
+        }
+
+        if ((PartyTest.Mode != "Off" || StartMapTest.Mode != "Off") && NewGameHold.Mode == "Off") NewGameHold.Mode = "Log";
         if (NewGameHold.Mode != "Off") AddComponent<NewGameHold>();
 
         if (DumpScenes.Value) AddComponent<Runner>();

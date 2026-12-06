@@ -22,3 +22,6 @@ tools/extractor/.venv/
 tools/extractor/build/
 tools/extractor/dist/
 tools/extractor/*.spec
+
+# third-party mods kept for study only; never redistribute
+research/
