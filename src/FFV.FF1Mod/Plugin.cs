@@ -23,6 +23,7 @@ public class Plugin : BasePlugin
     internal static ConfigEntry<string> Mode;
     internal static ConfigEntry<bool> DumpScenes;
     internal static ConfigEntry<string> LogoMode;
+    internal static ConfigEntry<string> LogoFast;
     internal static ConfigEntry<string> DumpPartyMode;
     internal static ConfigEntry<string> NewGameTraceMode;
     internal static ConfigEntry<string> NewGameWatchMode;
@@ -48,6 +49,10 @@ public class Plugin : BasePlugin
             new ConfigDescription(
                 "Off = nothing. Log = log the title logo layout only. Swap = use the FFI logo from BepInEx/ff1-cache.",
                 new AcceptableValueList<string>("Off", "Log", "Swap")));
+        LogoFast = Config.Bind("Title", "TitleLogoFast", "On",
+            new ConfigDescription(
+                "Off = swap on a 0.5 s poll (m1-logo behaviour). On = when the title scene loads, preload the logo and poll every frame (LateUpdate) for up to 10 s so the stock FFV logo is not drawn. Only used with TitleLogo=Swap.",
+                new AcceptableValueList<string>("Off", "On")));
         DumpPartyMode = Config.Bind("Recon", "DumpParty", "Off",
             new ConfigDescription(
                 "Log = read-only dump of owned characters/party/corps when they change.",
@@ -91,6 +96,7 @@ public class Plugin : BasePlugin
         DeepTrace.Apply(new Harmony(Guid + ".deep"), Config);
 
         TitleLogo.Mode = LogoMode.Value;
+        TitleLogo.Fast = LogoFast.Value == "On";
         AddComponent<TitleLogo>();
 
         PartyDump.Mode = DumpPartyMode.Value;
@@ -132,6 +138,7 @@ public class Plugin : BasePlugin
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         L.LogInfo($"[TRACE {Time.realtimeSinceStartup:F2}] sceneLoaded: {scene.name} ({mode})");
+        TitleLogo.OnSceneLoaded(scene.name);
         if (DumpScenes.Value) Dumper.DumpScene(scene, "load");
     }
 

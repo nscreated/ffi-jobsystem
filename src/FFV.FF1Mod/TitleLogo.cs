@@ -9,27 +9,56 @@ namespace FFV.FF1Mod;
 // Polls for the title logo Image (title(Clone)/title_image).
 // Mode Log  : log its layout once, change nothing.
 // Mode Swap : replace the sprite with ff1-cache/title_logo_en.png and rescale the rect.
+// Fast=true : when a *Title* scene loads, preload the logo and poll every frame in
+//             LateUpdate (before rendering) for up to 10 s, so the stock logo is never drawn.
 public class TitleLogo : MonoBehaviour
 {
     public TitleLogo(IntPtr ptr) : base(ptr) { }
 
     internal static string Mode = "Log";
+    internal static bool Fast;
     private const string SpriteName = "ff1_title_logo";
 
     private static Texture2D _tex;
     private static Sprite _sprite;
     private static bool _loadFailed;
+    private static float _armUntil;
+    private static float _armedAt;
+    private static int _armedFrame;
 
     private float _next;
     private int _loggedId;
     private int _swappedId;
+
+    // Called from Plugin.OnSceneLoaded.
+    internal static void OnSceneLoaded(string sceneName)
+    {
+        if (!Fast || Mode != "Swap") return;
+        if (sceneName == null || sceneName.IndexOf("Title", StringComparison.OrdinalIgnoreCase) < 0) return;
+        LoadCustom();
+        _armedAt = Time.unscaledTime;
+        _armedFrame = Time.frameCount;
+        _armUntil = _armedAt + 10f;
+        Plugin.L.LogInfo($"[LOGO] fast poll armed by scene {sceneName} (frame {_armedFrame}, t={Time.realtimeSinceStartup:F2})");
+    }
 
     private void Update()
     {
         if (Mode == "Off") return;
         if (Time.unscaledTime < _next) return;
         _next = Time.unscaledTime + 0.5f;
+        Poll("slow");
+    }
 
+    private void LateUpdate()
+    {
+        if (!Fast || Mode != "Swap") return;
+        if (Time.unscaledTime > _armUntil) return;
+        Poll("fast");
+    }
+
+    private void Poll(string via)
+    {
         var go = GameObject.Find("title_image");
         if (go == null) return;
         var img = go.GetComponent<Image>();
@@ -39,6 +68,7 @@ public class TitleLogo : MonoBehaviour
         if (_loggedId != id)
         {
             _loggedId = id;
+            Plugin.L.LogInfo($"[LOGO] first seen via {via}: frame {Time.frameCount} (armed frame {_armedFrame}, +{Time.frameCount - _armedFrame}), t={Time.realtimeSinceStartup:F2}, active={go.activeInHierarchy}, enabled={img.enabled}");
             LogLayout(go, img);
         }
 
@@ -61,12 +91,13 @@ public class TitleLogo : MonoBehaviour
             }
             img.sprite = _sprite;
             _swappedId = id;
-            Plugin.L.LogInfo("[LOGO] swapped sprite");
+            _armUntil = 0f;
+            Plugin.L.LogInfo($"[LOGO] swapped sprite via {via} at frame {Time.frameCount}, t={Time.realtimeSinceStartup:F2}");
         }
         else if (img.sprite == null || img.sprite.name != SpriteName)
         {
             img.sprite = _sprite;
-            Plugin.L.LogInfo("[LOGO] game replaced the sprite; re-applied");
+            Plugin.L.LogInfo($"[LOGO] game replaced the sprite; re-applied via {via}");
         }
     }
 
