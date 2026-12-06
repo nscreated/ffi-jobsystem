@@ -39,5 +39,23 @@ choice and does not by itself decide promotions.
 - Party is the four corps slots, each pointing at an owned character.
 - Duplicate classes are allowed. Each owned character has its own job,
   stats and job command, even when several share a status row.
-- The reserve (5th owned) character is a side effect of
-  CreateSpecifyPlayerCharacters and is to be removed (run I).
+  Confirmed in run H (three Bartzes with three different jobs).
+- The 5th owned character created by CreateSpecifyPlayerCharacters
+  (a reserve) is acceptable. It is not to be removed unless it causes
+  a visible problem.
+
+## Long-term goal: large owned roster (not in the party)
+
+- Design goal: many owned characters (possibly 30+) who are not in the
+  party, with a FFVI-style scrollable party selector.
+- Status: UNTESTED. The owned list looks uncapped in the data, but we
+  have not tried more than 5. CreateSpecifyPlayerCharacters takes exactly
+  five status ids, so extra characters would be added by another route
+  (owned-character client), not yet investigated.
+- Risks to test before committing to the design: stock status/equip
+  screens with a large roster, story scripts (Join*, SaveCorps/RestoreCorps),
+  and save/load of extra owned characters.
+- The selector is a custom runtime-built screen (same approach as the
+  FFI party select), part of the menu work (MO-5 or later).
+- Planned cheap test: add a sixth owned character after creation and
+  confirm the corps and menu still behave.
