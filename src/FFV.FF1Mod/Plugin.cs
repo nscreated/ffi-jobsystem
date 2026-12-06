@@ -31,6 +31,7 @@ public class Plugin : BasePlugin
     internal static ConfigEntry<string> HoldMode;
     internal static ConfigEntry<string> PartyTestMode;
     internal static ConfigEntry<string> StartMapTestMode;
+    internal static ConfigEntry<string> StartMapMode;
 
     public override void Load()
     {
@@ -75,8 +76,12 @@ public class Plugin : BasePlugin
                 new AcceptableValueList<string>("Off", "Try")));
         StartMapTestMode = Config.Bind("NewGame", "StartMapTest", "Off",
             new ConfigDescription(
-                "Off = nothing. Log = log the INT_START_MAP_ID / INT_MAP_POINTIN rows at Select and on every scene load. Try = also, once at Select, write map 1 / point 1000 (world map, post-opening spawn). Experimental: do not save afterwards.",
+                "Recon, superseded by StartMap. Off = nothing. Log = log the start rows at Select and on every scene load. Try = also write map 1 / point 1000 at TitleScreen load.",
                 new AcceptableValueList<string>("Off", "Log", "Try")));
+        StartMapMode = Config.Bind("NewGame", "StartMap", "Off",
+            new ConfigDescription(
+                "Off = stock opening. Log = log the player position after the field loads, change nothing. WorldMap = skip the unskippable opening: new games start on the world map (Map_10010), on foot. Do not save while testing.",
+                new AcceptableValueList<string>("Off", "Log", "WorldMap")));
 
         SceneManager.sceneLoaded += (UnityAction<Scene, LoadSceneMode>)OnSceneLoaded;
         SceneManager.sceneUnloaded += (UnityAction<Scene>)OnSceneUnloaded;
@@ -109,6 +114,13 @@ public class Plugin : BasePlugin
         {
             NewGameHold.OnSelectReached += StartMapTest.OnSelect;
             StartMapTest.Init();
+        }
+
+        StartMap.Mode = StartMapMode.Value;
+        if (StartMap.Mode != "Off")
+        {
+            StartMap.Init();
+            AddComponent<StartMapWatch>();
         }
 
         if ((PartyTest.Mode != "Off" || StartMapTest.Mode != "Off") && NewGameHold.Mode == "Off") NewGameHold.Mode = "Log";
