@@ -91,3 +91,16 @@ Table schemas and the FFI comparison are in docs/CHARACTERS_AND_JOBS.md.
 - Interop dumps have signatures only: "no callers found" proves nothing.
 - Change one thing per run, log before and after, and keep every experiment behind an Off-by-default switch.
 - Do not save the game during experiments.
+
+## MO-4: skipping the opening (confirmed)
+
+- `INT_START_MAP_ID` (71,1) and `INT_MAP_POINTIN` (10001,0) in initialize_data decide the opening map. Writing Value1 = 1 and 1000 skips the opening: new games start on the world map (Map_10010), on foot.
+- Timing: the rows are only readable from the TitleScreen scene load on (missing at Splash/Title). A write at Select (user data already created, owned=1) has no effect; a write at the TitleScreen load works. So the game reads them between those two moments.
+- The setters on InitializeData.Value1/Value2 are protected in the interop; reflection works (read back confirms).
+- `INT_MAP_POINTIN` is a point id on the start map: Map_10010 has object_id 1000 "post-OP spawn" (1001 black chocobo, 1002 PointIn), Map_20250 has 10001/10002. The opening script's final ChangeMap goes to map 198; the world map is reached later in the chain.
+- The chocobo is not part of the world map; skipping the opening skips the mount.
+- Third-party cutscene-skip mod (Magicite, Nexus FF5 mod 68) replaces sc_e_0001 with 15 SetFlag + ChangeMap [1,1000] + Exit. We do not use or redistribute it (research/ is gitignored); the flags are NOT set by our skip.
+- CurrentMapId (UserDataManager, public setter) is current state: 0 until the field loads, then 1. Writing it is not how to start elsewhere.
+- Player: FieldPlayer is a MonoBehaviour (found with FindObjectsOfTypeAll). Observed start entityPos=(472,-366), transform=(472,-360,149).
+- Config: [NewGame] StartMap = Off | Log | WorldMap (StartMap.cs). Tags: m2-startmap, m2-startmap-v2.
+- Untested: StartMap together with PartyTest/Hold; saving after a skipped start.
