@@ -4,7 +4,12 @@ Goal: New Game shows an FFI-style four-slot party select (class + name, duplicat
 the game starts immediately on the world map, on foot, with those four characters, at the spot where Bartz
 gets control in stock FFV. Sub-milestones 2 (six FFI characters) and 3 (hide FFV characters) come after.
 
-Status: MO-3 and MO-4 are DONE (tags m2-startmap, m2-startmap-v2, m2-mo4). Next: MO-2, then MO-1, then MO-5.
+Design decisions live in docs/PROJECT-SPEC.md (FFV mechanics for everything, FFI class mapping,
+large-roster goal). Findings live in docs/RECENT-FINDINGS.md.
+
+Status: MO-2, MO-3 and MO-4 are DONE (tags m2-startmap, m2-startmap-v2, m2-mo4, m2-mo2).
+Next: MO-1 (pause), then MO-7 (PartyApply module), then MO-5 (menu). MO-6 (job lock) is separate and
+can wait.
 
 Order and why: the party data layer is needed by the menu; the pause makes the menu possible; the menu comes
 last because it only produces inputs the earlier pieces already accept (a config file stands in for it
@@ -26,8 +31,11 @@ until then). Skipping the opening is done, so every test now takes about 25 s fr
   it is not how to start elsewhere.
 - The third-party Magicite skip mod (research/, gitignored, never redistributed) replaces sc_e_0001 with
   15 SetFlag + ChangeMap [1,1000] + Exit. Our skip does NOT set those flags.
+- Job apply recipe (MO-2): AddReleaseJob + ReleaseJob + SwitchJob apply job stats (additive on the status
+  row); ChangeCommand inserts the job command. Job data is per owned character, so duplicates with
+  different jobs work.
 
-## MO-1. Pause after New Game  (mechanism proven, needs productizing)
+## MO-1. Pause after New Game  (mechanism proven, needs productizing)  <- NEXT
 - Have: NewGameHold freezes Time.timeScale for a fixed 3 s when the stock controller reaches Select.
   OnSelectReached is a multicast Action (PartyTest uses =, StartMapTest uses +=).
 - Do: (1) module `NewGameFlow` with Begin()/End(): open-ended hold, explicit release, 10 s failsafe,
@@ -38,18 +46,18 @@ until then). Skipping the opening is done, so every test now takes about 25 s fr
 - Done when: a 30 s hold with a visible placeholder and working key input, then release, and the game
   continues exactly as in stock (now: to the world map with StartMap=WorldMap).
 - Switch: `[NewGame] Flow = Off | Config | Menu` (new). Existing `Hold` stays for testing.
+- Note: do this in its own chat; it is not part of the party data layer.
 
-## MO-2. Apply the party (data layer)  (proven in PartyTest, experimental)  <- NEXT
-- Do: promote PartyTest into `PartyApply` that takes four (status, job, name) choices and runs:
-  CreateSpecifyPlayerCharacters (pad the 5th), corps fix, AddReleaseJob, SwitchJob, Change*, names.
-- First runs (use StartMap=WorldMap so each run lands on the map): (G) options `userrelease,client,corpsfix`
-  with no `change`, to learn which call applies stats/commands; (H) duplicates with different jobs and
-  userrelease; (I) try removing the 5th owned character; (J) job lock: RemoveReleaseJob after applying,
-  check stats/commands persist.
-- Also decide: level/exp (Faris's row is level 3), starting gear and the stray commands 39/31.
-- Done when: PartyDump shows the exact party for 3 test configs, including 3 Bartzes + 1 Galuf with
-  different jobs, and exactly four owned characters.
-- Switch: Flow = Config reads BepInEx/ff1-party.txt (same format as party_test.txt).
+## MO-2. Apply the party (data layer)  (DONE as findings, tag m2-mo2)
+- Runs G, H0, H confirmed:
+  - AddReleaseJob/ReleaseJob/SwitchJob apply job stats; ChangeCommand inserts the job command (50 Mystic
+    Knight, 56 White Mage, 8 Monk, 12 Thief, 30 Beastmaster). ChangeParameter showed no visible effect
+    (tested only while present, so not proven redundant).
+  - Duplicates with different jobs work (3 Bartzes + Galuf, all stats and job commands correct).
+  - Menu job level 0 at start is normal FFV.
+- Not isolated: whether ReleaseJob or SwitchJob alone applies the stats.
+- Dropped: Run I (remove the 5th owned character). The reserve is acceptable (see spec).
+- Moved: job lock to MO-6; PartyApply module and Flow=Config to MO-7.
 
 ## MO-3. Control the party on a map  (DONE, folded into MO-4)
 - Result: the skipped opening does nothing to a custom party (corps stayed 1 2 3 4, four members on the
@@ -70,15 +78,37 @@ until then). Skipping the opening is done, so every test now takes about 25 s fr
 - 5d. FFI skin: extractor exports FFI window sprites, cursors and class images (MANIFEST entries); the
   screen is assembled from FFV list classes plus those sprites (Route B).
 - 5e. Confirm popup that lists the four chosen characters, like FFI's StartPopup.
-- Done when: choose four, name them, confirm, and land on the map via MO-2 (StartMap already handles
+- Done when: choose four, name them, confirm, and land on the map via MO-7 (StartMap already handles
   the map).
 - Switch: Flow = Menu.
 
+## MO-6. Job lock  (new, separate, not started)
+- Problem: FFI classes should not swap jobs, but in the skip run the Jobs menu is already grayed out at
+  game start, so RemoveReleaseJob could not be tested.
+- Likely cause (INFERRED, not checked): the skipped opening does not set the story flag that enables the
+  Jobs menu.
+- Do later: find what grays the menu; test whether RemoveReleaseJob after applying keeps stats and
+  commands; decide how the lock survives if story progress unlocks the menu.
+- Note: AddReleaseJob is global (every character holds every released job afterwards), which is why a lock
+  is needed at all.
+
+## MO-7. PartyApply module  (new, not started)
+- Do: promote PartyTest into `PartyApply` that takes four (status, job, name) choices and runs the
+  confirmed recipe: CreateSpecifyPlayerCharacters (pad the 5th), corps fix, AddReleaseJob, ReleaseJob,
+  SwitchJob, ChangeCommand, names.
+- Decide: level/exp (Faris's row is level 3 and needs normalizing, or use only rows that start at 1),
+  starting gear, the stray commands 39/31 (hidden in the menu, harmless so far).
+- Done when: PartyDump shows the exact party for 3 test configs, including 3 Bartzes + 1 Galuf with
+  different jobs. (Owned count stays 5 because of the accepted reserve.)
+- Switch: Flow = Config reads BepInEx/ff1-party.txt (same format as party_test.txt).
+
 ## After sub-milestone 1
 - Sub-milestone 2: six FFI characters as new character_status / growth_curve / intermediate_growth_curve /
-  exp_table / character_asset rows (FFI stats are per-class rows with +1 steps; FFV's curves have none),
-  job modifiers zeroed or new job rows, gear and command mapping by name, FFI sprites in the extractor.
+  exp_table / character_asset rows, built to fit FFV's growth system (see spec: FFV mechanics for
+  everything, FFI classes mapped to FFV jobs), gear and command mapping by name, FFI sprites in the
+  extractor.
 - Sub-milestone 3: hide the FFV characters from the menu.
+- Large owned roster (30+) and FFVI-style selector: untested goal, see spec.
 - Then discuss the worldmap and monsters.
 
 ## Parking lot
@@ -87,9 +117,8 @@ save safety after the skip and which of the Magicite mod's 15 story flags matter
 nothing after the field loaded in the skip run (tag or trigger unknown); relation between spawn pixels
 (point 1000 at 2512,2416) and entityPos (472,-366) unresolved; StartMapTest is superseded by StartMap (can be
 removed); extractor Windows build; cleanup of AdStub, Trace and AdvertisementMode; TitleLogo default to Swap;
-tag the repo (for example m2-party-jobs) after MO-2.
+look up job ids for Knight, Red Mage, Black Mage (needed for the FFI class mapping).
 
 ## Rules
 Full-file heredocs, modular files, every experiment behind an Off-by-default switch, log-only first,
-one change per run, say what is confirmed versus inferred, never save during experiments, never hook the
-new-game path, do not touch the working opening.
+one change per run, say what is confirmed versus inferred. Never save during experiments.
