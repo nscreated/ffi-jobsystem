@@ -18,8 +18,9 @@ internal static class Plugin
 }
 
 // Recon for the real FINAL FANTASY PR. Log-only: scene events, a few one-shot method calls,
-// FadeManager calls/state (FadeProbe), Splash/title graphics (SplashProbe), enabled cameras.
-[BepInPlugin(Plugin.Guid, "FFI Recon", "0.1.0")]
+// FadeManager calls/state (FadeProbe), Splash/title graphics (SplashProbe), enabled cameras,
+// and the new-game party window (NewGameRecon).
+[BepInPlugin(Plugin.Guid, "FFI Recon", "0.2.0")]
 public class ReconPlugin : BasePlugin
 {
     public override void Load()
@@ -28,8 +29,13 @@ public class ReconPlugin : BasePlugin
         Log.LogInfo("FFI Recon loaded");
 
         // Pre-bind with default Log so the shared probes (default Off in FFV) are on here.
-        Config.Bind("Recon", "FadeProbe", "Log", "Log = log FadeManager state and calls for the first 40 s.");
+        Config.Bind("Recon", "FadeProbe", "Log", "Log = log FadeManager state and calls.");
         Config.Bind("Recon", "SplashProbe", "Log", "Log = log Splash/title graphics and cameras around the splash.");
+
+        // Run the fader probe for the whole session (15 min), with a bigger call log and no camera dumps.
+        FadeProbe.EndAt = 900f;
+        FadeProbe.MaxCalls = 300;
+        FadeProbe.Snapshots = false;
 
         SceneManager.sceneLoaded += (UnityAction<Scene, LoadSceneMode>)OnLoaded;
         SceneManager.sceneUnloaded += (UnityAction<Scene>)OnUnloaded;
@@ -46,6 +52,7 @@ public class ReconPlugin : BasePlugin
         FadeProbe.Start(Config);
         SplashProbe.Start(Config);
         AddComponent<CamLog>();
+        AddComponent<NewGameRecon>();
     }
 
     private static void OnLoaded(Scene s, LoadSceneMode m) =>
@@ -69,7 +76,7 @@ public class ReconPlugin : BasePlugin
         Plugin.L.LogInfo($"[TRACE {Time.realtimeSinceStartup:F2}] f{Time.frameCount} {__originalMethod.DeclaringType.FullName}.{__originalMethod.Name}");
 }
 
-// Logs the set of enabled cameras whenever it changes, for the first 40 s.
+// Logs the set of enabled cameras whenever it changes, for the first 15 minutes.
 public class CamLog : MonoBehaviour
 {
     public CamLog(IntPtr ptr) : base(ptr) { }
@@ -80,7 +87,7 @@ public class CamLog : MonoBehaviour
     public void Update()
     {
         float t = Time.realtimeSinceStartup;
-        if (t > 40f || t < _next) return;
+        if (t > 900f || t < _next) return;
         _next = t + 0.1f;
         string sig = "";
         foreach (var c in Camera.allCameras)

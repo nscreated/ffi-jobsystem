@@ -136,3 +136,36 @@ Runs G, H0 and H (skip on, options userrelease,client[,change],corpsfix).
   enables the menu.
 - Not done: Run I (remove the 5th owned character) dropped, reserve is
   acceptable. PartyApply module and Flow=Config moved to MO-7.
+
+## M1 cleanup closed (tags m1-logo-fast, m1-fade-white, m1-fade-instant)
+
+- Title logo flash fixed: [Title] TitleLogoFast=On (default). The old 0.5 s poll could leave the FFV logo visible for up to 0.5 s; the swap now runs in LateUpdate every frame for 10 s after each *Title* scene load.
+- The black between CRIWARE and the title is the game's own FadeManager bracket, not the demo: FadeOut(1, black) -> hold -> FadeIn(1, black), the FadeIn issued at the Advertisement boot. FFI makes the same two calls in WHITE (FadeOut(0, white), FadeIn(2, white)) over the white splash, so nothing dark shows.
+- Fix: [Opening] TitleFadeWhite=On recolours the two black (float, Color) fades to white for the boot only; TitleFadeOutTime=0 makes the first fade-out instant (it ran over an empty white splash). Gap CRIWARE -> FadeIn is now ~0.5 s, as in FFI.
+- The CRIWARE background is a full-screen white graphic (splash(Clone)/GameObject); the logos fade in and out over it.
+- Dead ends: DemoJumpTo=kTitleFadeIn (same ~0.9 s; the demo only waits for the fader, inferred); scaling fade durations (shorter black, still black); hiding the fader (cut to black, because the Splash scene unloads ~0.4 s before the title cameras exist).
+- Known leftover: a barely visible one-frame flicker just before the title fade-in (cause unknown; a 60 fps screen capture would show it).
+
+## FFI recon: startup and New Game (FFI.Recon plugin; research/ffi-recon-run2-newgame.log)
+
+Party-creation screen (confirmed unless marked):
+- It is a window inside the TitleScreen scene (no scene change), driven by Serial.FF1.UI.KeyInput.NewGameWindowController (PC uses the KeyInput variant). The controller exists, inactive, by ~15.1 s, state None, party list [1:,2:,5:,6:] (four NewGameSelectData: CharacterStatusId + empty name).
+- States seen: None -> Select -> (NameInput | JobSelect) -> Select ... -> ErrorPopup -> Select ... -> StartPopup -> StartWait. NameSelect (suggested names, Q key) was not exercised.
+- selectedIndex 0..3 follows the cursor in Select. A class pick (JobSelect) and a name pick (NameInput) are written into the slot in the same frame the state returns to Select. 1=Warrior, 2=Thief, 6=Black Mage; two Warriors (duplicates) accepted. 3/4/5 are presumably Monk/Red Mage/White Mage (inferred from the on-screen order).
+- ErrorPopup appeared after Done (Tab) with names missing (inferred).
+- No fade and no time freeze: timeScale stayed 1 for the whole screen; no FadeManager call between the title FadeIn and the final confirm. Title music keeps playing (user observation).
+- Backdrop: when the window opens, the title's logo, content_root and menu are deactivated and title(Clone)/backrgound_image (full-screen, black, inactive until then) is activated; the party windows draw over it. The same object exists, inactive, in FFV's title(Clone).
+- End: StartPopup (Yes) -> FadeOut(0.5, black) and state StartWait in the same moment -> MainGame loads +0.54 s -> SceneTitle.DestroyInstance +0.68 s -> TitleScreen and Title unload +0.90 s -> FieldMap +0.93 s. (FFV stock: MainGame +0.53 s, FieldMap +1.13 s after Select.)
+- After FieldMap, FFI preloads CampMenu/SecondMenu/MessageWindow/Battle/... and plays a long opening cutscene (fades FadeOut(0.1)/FadeIn(0.1), FadeOut(2), FadeIn(0), FadeOut(1.05)/FadeIn(1.05) x3, ...). To replicate later, together with asset import.
+- Not captured: owned-character count and CreateUserData/CreateCorps timing.
+
+UI layout reference (screenshots), for MO-5:
+- Slot screen: "New Game" box top-left, instruction box top-right; main panel with a 2x2 grid of slots (sprite, Name field, Class field); "Done" at the bottom centre; a hint line ("Select names."); a key-help bar (Q Suggested Names, Tab Done, Enter Confirm, Backspace Back).
+- Class screen: current sprite and class name on top; 2x3 grid (Warrior, Thief, Monk / Red Mage, White Mage, Black Mage); a one-line description per class; key help Enter Confirm, Backspace Back.
+- Name screen: popup with a text field and the note "Up to 6 full-width or 12 half-width characters"; a second popup "Use this name? Yes / No".
+
+Implications for MO-1 / MO-5 (proposal, untested):
+- FFV's stock controller passes through Select instantly; FFI's Select waits for input. Flow=Menu = hold FFV's flow there, run our own screen that mirrors FFI's state machine, release on confirm.
+- FFI never freezes time; a timeScale=0 hold is only needed to stop FFV's stock controller advancing (open question).
+- Backdrop: reuse title(Clone)/backrgound_image and hide logo/content_root/menu like FFI; no custom canvas.
+- No time limit on selection; no failsafe by default.

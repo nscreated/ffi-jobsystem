@@ -23,6 +23,9 @@ public class FadeProbe : MonoBehaviour
     private bool _errLogged;
     private bool _notFoundLogged;
     private static int _calls;
+    internal static float EndAt = 40f;
+    internal static int MaxCalls = 30;
+    internal static bool Snapshots = true;
     private static readonly float[] CamTimes = { 15.0f, 16.5f, 17.5f, 20.0f };
     private int _camIdx;
 
@@ -57,7 +60,7 @@ public class FadeProbe : MonoBehaviour
     {
         try
         {
-            if (++_calls > 30) return;
+            if (++_calls > MaxCalls) return;
             string a = "";
             if (__args != null)
             {
@@ -78,9 +81,9 @@ public class FadeProbe : MonoBehaviour
         try
         {
             float t = Time.realtimeSinceStartup;
-            if (t > 40f) return;
+            if (t > EndAt) return;
 
-            if (_camIdx < CamTimes.Length && t >= CamTimes[_camIdx])
+            if (Snapshots && _camIdx < CamTimes.Length && t >= CamTimes[_camIdx])
             {
                 LogCameras(CamTimes[_camIdx]);
                 _camIdx++;
