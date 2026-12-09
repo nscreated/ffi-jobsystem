@@ -19,6 +19,7 @@ Table schemas and the FFI comparison are in docs/CHARACTERS_AND_JOBS.md.
 - [C] A Harmony prefix on NewGameWindowController.CreateUserData fires ~1000 times/s as soon as it is
   installed (CPU spin, black splash, slow load). Never hook the new-game path; poll instead.
 - [U] Whether FFV's own UI input still works while timeScale = 0 (its list controllers use TimeFunction).
+  Our own code CAN read keyboard and pad at timeScale 0: see "MO-1 input recon" below.
 
 ## 2. Party creation
 - [C] `DataInitializeManager.Instance().CreateSpecifyPlayerCharacters(a,b,c,d,e)` (five status ids), called
@@ -169,3 +170,34 @@ Implications for MO-1 / MO-5 (proposal, untested):
 - FFI never freezes time; a timeScale=0 hold is only needed to stop FFV's stock controller advancing (open question).
 - Backdrop: reuse title(Clone)/backrgound_image and hide logo/content_root/menu like FFI; no custom canvas.
 - No time limit on selection; no failsafe by default.
+
+## MO-1 input recon (InputProbe, 2026-12-09; two runs, 30 s timeScale=0 hold at Select)
+
+Setup: [NewGame] Hold=Test (temporary 30 s), [Recon] InputProbe=Log. The user's pad is a DualSense Edge over
+Bluetooth; Unity's legacy API names it "Wireless Controller".
+- [C] Keyboard: legacy UnityEngine.Input AND the new Unity.InputSystem both see every key while timeScale=0
+  (Return, Tab, Backspace, Q, Escape, arrows), on the same frame.
+- [C] DualSense: ONLY legacy Input sees it. The new InputSystem lists no gamepad (Gamepad.current is null with
+  only the DualSense connected). So the new InputSystem is not an option for the pad.
+- [C] Legacy reads the DualSense at timeScale=0 (DirectInput layout, matches Unity's usual DS4 numbering):
+  - Buttons: 0 = Square, 1 = Cross, 2 = Circle, 3 = Triangle (pressed X O Sq Tri in order, logged 1 2 0 3),
+    4/5 = L1/R1, 6/7 = L2/R2 (digital), 8 = Create, 9 = Options, 11 = a stick click (L3 or R3, one press).
+    Touchpad and PS were pressed but not logged (Steam probably keeps them).
+  - Left stick: L_Stick_H / L_Stick_V (axes 0/1).
+  - D-pad: Dualshok_D_Pad_H / Dualshok_D_Pad_V (axes 6/7). Which sign is up was not checked.
+  - Right stick: Dualshok_R_H_Stick / Dualshok_R_V_Stick (axes 2/5).
+- [C] The game's InputManager (globalgamemanagers) defines two pad layouts: Xbox-style (L_Stick_*, R_Stick_* on
+  axes 3/4, D_Pad_H/V on axes 5/6, L_Trigger/R_Trigger) and DualShock-style (Dualshok_*). The layouts overlap
+  on a DualSense: R_Stick_H/V read +1 at rest (they are the analog triggers), D_Pad_H is the right stick,
+  D_Pad_V is the d-pad horizontal. So the layout MUST be chosen by pad name, not read both at once.
+- [C] With the virtual Xbox 360 pad (uinput test device) legacy reported "Controller (XBOX 360 For Windows)"
+  and the new InputSystem an XInput "Xbox Controller". Its d-pad/stick on legacy were not measured.
+- [C] In run 1 the user's pad press that opened New Game was JoyBtn2 (Circle). Which button FFV itself uses for
+  confirm/cancel on a DualSense is not checked (it may follow a Japanese O-confirm or a config option).
+- [U] An xdotool (XTEST) Enter reached the game but neither API logged it; real keys log fine. Do not use
+  xdotool for input tests (it also triggers a KDE remote-control prompt); use real input or a uinput device.
+
+Implication for NewGameFlow (proposal): read input with legacy UnityEngine.Input only. Keyboard via GetKeyDown;
+pad buttons via KeyCode.JoystickButtonN; move via L_Stick_* plus the d-pad axes of the layout picked from
+Input.GetJoystickNames() ("Wireless Controller"/DualSense -> Dualshok_D_Pad_*, otherwise D_Pad_*), with our
+own edge detection and repeat on unscaled time.

@@ -13,5 +13,6 @@ internal static class DeepTrace
         FadeProbe.Start(cfg);
         SplashProbe.Start(cfg);
         TitleFadeWhite.Start(cfg);
+        InputProbe.Start(cfg);
     }
 }
