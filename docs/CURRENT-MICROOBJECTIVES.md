@@ -118,6 +118,10 @@ until then). Skipping the opening is done, so every test now takes about 25 s fr
   everything, FFI classes mapped to FFV jobs), gear and command mapping by name, FFI sprites in the
   extractor. Includes the FFI skin for the party menu (former MO-5d).
 - Sub-milestone 3: hide the FFV characters from the menu.
+- Job spec (docs/JOB-PROGRESSION-SPEC.md, 2026-12-09): the party menu roster must move to the six starting
+  jobs (Knight, Monk, Thief, White Mage, Black Mage, Red Mage); today it offers Mystic Knight and
+  Beastmaster, which the spec locks behind the Earth Crystal. Sprite sources now include FFIII, so the
+  extractor scope grows. Later sub-milestones; nothing changed yet.
 - Large owned roster (30+) and FFVI-style selector: untested goal, see spec.
 - Then discuss the worldmap and monsters.
 

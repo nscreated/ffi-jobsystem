@@ -3,36 +3,24 @@
 This file records decisions about how the mod should behave.
 Findings about how the game works live in docs/RECENT-FINDINGS.md.
 
-## Core rule: FFI is adapted to fit FFV's mechanics
+## Core rule: FFV engine, job design from docs/JOB-PROGRESSION-SPEC.md
 
-- FFV's growth system is used for everything, including the FFI jobs.
-  Level-ups, stat growth and job modifiers all come from FFV data.
-- FFI is a source of content (sprites, UI layout, classes, monsters),
-  not of mechanics. FFI growth curves are not used to drive stats.
-- FFI job levels do not exist. Job level in the FFV menu stays at the
-  normal FFV starting value of 0. This is expected FFV behavior, not a bug.
-- Stats are base (character status row) plus job modifier, additive.
-  Confirmed in MO-2 runs G, H0 and H.
+- FFV's growth system drives character levels and stats (base status row plus job modifier, additive;
+  confirmed in MO-2 runs G, H0 and H).
+- Jobs, job levels (Lv 3 cap before Bahamut), command slots, stat deltas, unlocks and sprites follow
+  docs/JOB-PROGRESSION-SPEC.md, which wins over this file where they disagree (user decision 2026-12-09).
+- FFI and FFIII are sources of content (sprites, UI layout, monsters), not of growth mechanics.
 
-## FFI class to FFV job mapping
+## Starting jobs (from JOB-PROGRESSION-SPEC)
 
-| FFI class  | FFV job          | Status |
-|------------|------------------|--------|
-| Warrior    | Knight (7)          | decided |
-| Knight     | Mystic Knight (20)  | decided |
-| Thief      | Thief (2)           | proposed |
-| Monk       | Monk (3)            | proposed |
-| Red Mage   | Red Mage (4)        | proposed |
-| White Mage | White Mage (5)      | proposed |
-| Black Mage | Black Mage (6)      | proposed |
+- Game start: Knight 7, Monk 3, Thief 2, White Mage 5, Black Mage 6, Red Mage 4.
+- Mystic Knight 20 and Beastmaster 21 are Earth Crystal (Lich) jobs, not starting jobs.
+- Knight uses FFI's Warrior sprite before Bahamut and FFI's Knight sprite after (likewise Monk/Master,
+  White/White Wizard, Black/Black Wizard, Red/Red Wizard).
 
 FFV job ids (system_en, docs/CHARACTERS_AND_JOBS.md): Freelancer 1, Thief 2, Monk 3, Red Mage 4,
 White Mage 5, Black Mage 6, Knight 7, Mystic Knight 20, Beastmaster 21. All of the mapped ids were applied
 in game in MO-7 (commands 7 Knight, 12 Thief, 8 Monk, 76 Red Mage, 56 White Mage, 62 Black Mage).
-
-Note: the FFI promotion jobs (Knight, Ninja, Master and so on) are a later
-question. Using Mystic Knight for the FFI Knight class is a starting-class
-choice and does not by itself decide promotions.
 
 ## Party data layer (MO-2)
 
