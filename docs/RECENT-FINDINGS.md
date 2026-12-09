@@ -296,4 +296,11 @@ own edge detection and repeat on unscaled time.
   battle (incl. victory poses) show FFI sprites; stats differ by job (str/agi/mag), job commands right.
 - [C] Open: HP 21 / MP 3 for every new character regardless of job (FFV cast gets ~35 HP and job MP);
   field sprite is still Bartz's; the reserve (5th) character is a raw copy of status 7.
+- [C] HP/MP fixed (PartyApply.UpdateHpMp): FFV sets max HP/MP once at creation from the stats of that
+  moment; ChangeParameter (job switch) does not touch them, so new characters (raw vit 3 at creation)
+  got 21/3 and FFV's cast kept their Freelancer-era values. After the job switch, PartyApply calls
+  ProviderManager.instance.JobInfomationProvider.UpdateMaxHP/UpdateMaxMP(ref c) for all five owned
+  characters (the reserve also gets ChangeParameter for its job), then sets CurrentHP/CurrentMP to the max
+  directly (PlayerCharacterParameter.RestoreCurrentHpAndMp left them at 0). Lv 1 results: Knight 49/4,
+  Black Mage 35/8, Lenna WM 35/7, Galuf Monk 53/3.
 

@@ -108,6 +108,13 @@ internal static class PartyApply
                 }
                 if (!string.IsNullOrEmpty(want.Name)) ch.Name = want.Name;
             }
+            // The reserve keeps its creation job; give it that job's parameters too.
+            if (list.Count > 4 && list[4] != null)
+            {
+                int rid = list[4].Id, rjob = list[4].JobId;
+                Try($"[{rid}] reserve ChangeParameter({rjob})", () => client.ChangeParameter(rid, rjob));
+            }
+            ok &= UpdateHpMp(list);
             Log(ok ? "applied" : "applied WITH PROBLEMS", udm);
             return ok;
         }
@@ -136,6 +143,30 @@ internal static class PartyApply
         return r;
     }
 
+    // FFV sets max HP/MP at creation from the stats of that moment; ChangeParameter (job switch) does not
+    // touch them. Recompute with FFV's own formula (UpdateMaxHP/MP), then fill current HP/MP.
+    private static bool UpdateHpMp(Il2CppSystem.Collections.Generic.List<Last.Data.User.OwnedCharacterData> list)
+    {
+        var jp = Serial.ProviderManager.instance?.JobInfomationProvider;
+        if (jp == null) { Plugin.L.LogWarning("[PARTY+] no JobInfomationProvider; max HP/MP not updated"); return false; }
+        bool ok = true;
+        for (int i = 0; i < list.Count; i++)
+        {
+            var c = list[i];
+            if (c == null) continue;
+            ok &= Try($"[{c.Id}] UpdateMaxHP/MP", () =>
+            {
+                var r = c;
+                jp.UpdateMaxHP(ref r);
+                jp.UpdateMaxMP(ref r);
+                var p = c.Parameter;   // RestoreCurrentHpAndMp leaves current at 0 here (tested); set it directly
+                p.CurrentHP = p.ConfirmedMaxHp();
+                p.CurrentMP = p.ConfirmedMaxMp();
+            });
+        }
+        return ok;
+    }
+
     internal static void Log(string label, UserDataManager u)
     {
         try
@@ -153,7 +184,7 @@ internal static class PartyApply
                 var sb = new StringBuilder($"[PARTY+]   [{c.Id}] s{c.characterStatusId} j{c.JobId} '{c.Name}'");
                 var p = c.Parameter;
                 if (p != null)
-                    sb.Append($" lv={p.ConfirmedLevel()} exp={c.CurrentExp} hp={p.ConfirmedMaxHp()} mp={p.ConfirmedMaxMp()} str={p.NaturalPower()} vit={p.NaturalVitality()} agi={p.NaturalAgility()} mag={p.NaturalMagic()}");
+                    sb.Append($" lv={p.ConfirmedLevel()} exp={c.CurrentExp} hp={p.CurrentHP}/{p.ConfirmedMaxHp()} mp={p.CurrentMP}/{p.ConfirmedMaxMp()} str={p.NaturalPower()} vit={p.NaturalVitality()} agi={p.NaturalAgility()} mag={p.NaturalMagic()}");
                 var cmds = c.CommandList;
                 sb.Append(" cmds=");
                 if (cmds != null) for (int k = 0; k < cmds.Count; k++) sb.Append(cmds[k].PrimaryKey()).Append(',');
