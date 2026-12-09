@@ -201,3 +201,13 @@ Implication for NewGameFlow (proposal): read input with legacy UnityEngine.Input
 pad buttons via KeyCode.JoystickButtonN; move via L_Stick_* plus the d-pad axes of the layout picked from
 Input.GetJoystickNames() ("Wireless Controller"/DualSense -> Dualshok_D_Pad_*, otherwise D_Pad_*), with our
 own edge detection and repeat on unscaled time.
+
+## MO-1 closed: NewGameFlow (2026-12-09, tag m2-mo1)
+- [C] Flow=Menu holds at Select with timeScale 0 for as long as wanted; release on Confirm continues the stock
+  flow unchanged (MainGame +0.53 s, FieldMap +1.1 s after release; StartMap=WorldMap lands at (472,-366), map 1).
+- [C] Backdrop: activating title(Clone)/backrgound_image and deactivating content_root works in FFV as in FFI.
+- [C] MenuInput (legacy Input) works at timeScale 0 for keyboard, DualSense d-pad (Dualshok_D_Pad_V +1 = up),
+  left stick and buttons. A ScreenSpaceOverlay canvas (sortingOrder 30000) built in code draws fine with the
+  game's own font (copied from the copyright Text).
+- [C] Pressing Enter/Escape/pad buttons during the hold did not disturb the stock flow after release.
+

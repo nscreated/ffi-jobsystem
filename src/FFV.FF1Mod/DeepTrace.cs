@@ -6,7 +6,7 @@ namespace FFV.FF1Mod;
 internal static class DeepTrace
 {
     // The method-hook tracer is retired. This entry point starts the demo watcher,
-    // the (log-only) fade and splash probes, and the title fade colour fix.
+    // the (log-only) fade and splash probes, the title fade colour fix, the input probe and NewGameFlow.
     public static void Apply(Harmony h, ConfigFile cfg)
     {
         DemoWatch.Start(cfg);
@@ -14,5 +14,6 @@ internal static class DeepTrace
         SplashProbe.Start(cfg);
         TitleFadeWhite.Start(cfg);
         InputProbe.Start(cfg);
+        NewGameFlow.Start(cfg);
     }
 }

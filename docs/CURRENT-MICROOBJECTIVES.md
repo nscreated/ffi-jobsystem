@@ -7,8 +7,8 @@ gets control in stock FFV. Sub-milestones 2 (six FFI characters) and 3 (hide FFV
 Design decisions live in docs/PROJECT-SPEC.md (FFV mechanics for everything, FFI class mapping,
 large-roster goal). Findings live in docs/RECENT-FINDINGS.md.
 
-Status: MO-2, MO-3 and MO-4 are DONE (tags m2-startmap, m2-startmap-v2, m2-mo4, m2-mo2).
-Next: MO-1 (pause), then MO-7 (PartyApply module), then MO-5 (menu). MO-6 (job lock) is separate and
+Status: MO-1, MO-2, MO-3 and MO-4 are DONE (tags m2-startmap, m2-startmap-v2, m2-mo4, m2-mo2, m2-mo1).
+Next: MO-7 (PartyApply module), then MO-5 (menu). MO-6 (job lock) is separate and
 can wait.
 
 Order and why: the party data layer is needed by the menu; the pause makes the menu possible; the menu comes
@@ -35,18 +35,18 @@ until then). Skipping the opening is done, so every test now takes about 25 s fr
   row); ChangeCommand inserts the job command. Job data is per owned character, so duplicates with
   different jobs work.
 
-## MO-1. Pause after New Game  (mechanism proven, needs productizing)  <- NEXT
-- Have: NewGameHold freezes Time.timeScale for a fixed 3 s when the stock controller reaches Select.
-  OnSelectReached is a multicast Action (PartyTest uses =, StartMapTest uses +=).
-- Do: (1) module `NewGameFlow` with Begin()/End(): open-ended hold, explicit release, 10 s failsafe,
-  timeScale restored via unscaled time. (2) Input recon: which input system the game uses, TimeFunction
-  members, whether the stock list controllers respond under timeScale 0. If not, use our own input
-  (UnityEngine.Input is unscaled) or a tiny timeScale instead of 0. (3) Full-screen backdrop canvas
-  (high sorting order) to cover the half-darkened title.
-- Done when: a 30 s hold with a visible placeholder and working key input, then release, and the game
-  continues exactly as in stock (now: to the world map with StartMap=WorldMap).
-- Switch: `[NewGame] Flow = Off | Config | Menu` (new). Existing `Hold` stays for testing.
-- Note: do this in its own chat; it is not part of the party data layer.
+## MO-1. Pause after New Game  (DONE, tag m2-mo1)
+- `[NewGame] Flow = Off | Menu` (NewGameFlow.cs). Menu: when the stock controller reaches Select, hold with
+  timeScale 0 for as long as the player wants (no time limit; `HoldFailsafeSeconds` is debug-only, 0 = none),
+  backdrop like FFI (title content_root hidden, the title's own black backrgound_image shown), placeholder
+  screen with a 2x2 slot cursor, release on Confirm; the stock flow then continues unchanged.
+- Input: MenuInput.cs (legacy UnityEngine.Input only; keyboard + DualSense at timeScale 0; pad layout picked
+  by name; d-pad, left stick and arrows with repeat on unscaled time). Keys: Enter/Cross confirm,
+  Backspace/Esc/Circle cancel, Tab/Options done, Q/Triangle suggest (Xbox: A/B/Start/Y, not measured).
+- Verified 2026-12-09: 37.5 s hold, 70 inputs from stick, d-pad and keyboard, d-pad up/down correct,
+  Cross released, world map on foot at (472,-366) with StartMap=WorldMap.
+- Config (read a party file) is not in the switch yet; it comes with MO-7.
+- Known: OnBegin/OnConfirm hooks exist for MO-7; FFV's own confirm button on a DualSense is not checked.
 
 ## MO-2. Apply the party (data layer)  (DONE as findings, tag m2-mo2)
 - Runs G, H0, H confirmed:
