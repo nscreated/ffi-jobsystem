@@ -1,25 +1,57 @@
 #!/usr/bin/env python3
 """FFV-Total-Replacement asset extractor.
 
-Reads assets from YOUR OWN Final Fantasy (FFI) Pixel Remaster install and writes
-them to <FFV folder>/BepInEx/ff1-cache/ for the plugin to use. Nothing is
-redistributed; the cache is built on your machine from your own game files.
+Reads assets from YOUR OWN Final Fantasy (FFI) and Final Fantasy III Pixel Remaster
+installs and writes them to <FFV folder>/BepInEx/ff1-cache/ for the plugin to use.
+Nothing is redistributed; the cache is built on your machine from your own game files.
+
+Output (under the cache folder):
+  title_logo_en.png                    single assets (SINGLES below)
+  chara/<game>/<bundle>/<Pose>.png     character sprites: battle poses (bc_*, 32x32) and field
+                                       frames (mo_*, 16x16), one PNG per Unity Sprite
+  chara/<game>/<bundle>/sprites.json   per sprite: size, pivot (0..1), pixels per unit
+  chara/<game>/<bundle>/anim_info.json field animation table (field bundles only)
+  chara/<game>/jobs.json               the game's jobs: id, English name, battle and field bundle
+  manifest.json                        what was written, with the source game versions' bundle names
 """
 import argparse
+import csv
 import glob
+import io
+import json
 import os
+import re
 import sys
 
-# ---- Manifest: add a line here to extract another asset ---------------------
-# (bundle base name, Unity type, asset name, output file, expected (w, h) or None)
-MANIFEST = [
-    ("common_title", "Texture2D", "TitleLogoImage_EN", "title_logo_en.png", (1728, 530)),
-]
-# -----------------------------------------------------------------------------
-
-FFI_DIRNAME = "FINAL FANTASY PR"
+# ---- Games -------------------------------------------------------------------
+GAMES = {
+    # key: (install folder name, executable name for messages)
+    "ff1": ("FINAL FANTASY PR", "FINAL FANTASY.exe"),
+    "ff3": ("FINAL FANTASY III PR", "FINAL FANTASY III.exe"),
+}
 FFV_DIRNAME = "FINAL FANTASY V PR"
 AA_REL = os.path.join("StreamingAssets", "aa", "StandaloneWindows64")
+
+# ---- Single assets: (game, bundle base name, Unity type, asset name, output file, expected (w, h)) ----
+SINGLES = [
+    ("ff1", "common_title", "Texture2D", "TitleLogoImage_EN", "title_logo_en.png", (1728, 530)),
+]
+
+# ---- Character sprite bundles (regex on the bundle base name) -----------------------
+# Every playable job of both games, battle (bc_) and field (mo_) sprites. The FFV job -> source mapping
+# lives in docs/JOB-PROGRESSION-SPEC.md section 4; extracting all jobs keeps its "or FFIII ..." options open.
+#   FFI : bc_ff1_p001..p012 / mo_ff1_p001..p012_c00 (pNNN = FFI job id NNN)
+#   FFIII: bc_ff3_p001..p021 / mo_ff3_p001..p021_c00 (pNNN = FFIII job id NNN+1),
+#          Onion Knight per character: bc_ff3_p022_c00..c03 / mo_ff3_p022_c00..c03
+CHARA = {
+    "ff1": r"^(bc_ff1_p0(0[1-9]|1[0-2])|mo_ff1_p0(0[1-9]|1[0-2])_c00)$",
+    "ff3": r"^(bc_ff3_p0(0[1-9]|1[0-9]|2[01])|bc_ff3_p022_c0[0-3]|mo_ff3_p0(0[1-9]|1[0-9]|2[01])_c00|mo_ff3_p022_c0[0-3])$",
+}
+EXPECTED = {"bc": (32, 32), "mo": (16, 16)}
+
+MASTER = "Assets/GameAssets/Serial/Data/Master/"
+TEXT = "Assets/GameAssets/Serial/Data/Message/system_en.txt"
+# -----------------------------------------------------------------------------
 
 
 def steam_common_dirs():
@@ -29,6 +61,7 @@ def steam_common_dirs():
         os.path.join(home, ".local", "share", "Steam", "steamapps", "common"),
         os.path.join(home, ".var", "app", "com.valvesoftware.Steam", ".local",
                      "share", "Steam", "steamapps", "common"),
+        r"C:\Program Files (x86)\Steam\steamapps\common",
     ]
 
 
@@ -54,20 +87,124 @@ def ask(prompt, default):
     return os.path.expanduser(ans) if ans else default
 
 
+def bundles_by_base(bdir):
+    """{base name: [paths]} for '<base>_assets_all_<hash>.bundle' files."""
+    out = {}
+    for p in glob.glob(os.path.join(bdir, "*.bundle")):
+        m = re.match(r"^(.*)_assets_all_[0-9a-f]+\.bundle$", os.path.basename(p))
+        if m:
+            out.setdefault(m.group(1), []).append(p)
+    return out
+
+
+def save_png(img, dest):
+    tmp = dest + ".tmp"
+    img.save(tmp, format="PNG")
+    os.replace(tmp, dest)
+
+
+def read_text_asset(UnityPy, paths, wanted):
+    """{container path: str} for TextAssets whose container path is in `wanted`."""
+    found = {}
+    for b in paths:
+        env = UnityPy.load(b)
+        for key, ref in env.container.items():
+            if key in wanted:
+                raw = ref.read().m_Script
+                data = raw.encode("utf-8", "surrogateescape") if isinstance(raw, str) else bytes(raw)
+                found[key] = data.decode("utf-8-sig", "replace")
+    return found
+
+
+def extract_chara(UnityPy, game, base, paths, out_dir, log):
+    """One character bundle -> PNG per Sprite + sprites.json (+ anim_info.json)."""
+    kind = base[:2]
+    dest = os.path.join(out_dir, base)
+    os.makedirs(dest, exist_ok=True)
+    meta, warn = {}, 0
+    for b in paths:
+        env = UnityPy.load(b)
+        textures = {}
+        for obj in env.objects:
+            if obj.type.name == "Texture2D":
+                t = obj.read()
+                textures[t.m_Name] = t
+        for obj in env.objects:
+            if obj.type.name == "TextAsset":
+                t = obj.read()
+                if t.m_Name == "anim_info":
+                    raw = t.m_Script
+                    data = raw.encode("utf-8", "surrogateescape") if isinstance(raw, str) else bytes(raw)
+                    with open(os.path.join(dest, "anim_info.json"), "wb") as f:
+                        f.write(data)
+            if obj.type.name != "Sprite":
+                continue
+            s = obj.read()
+            r = s.m_Rect
+            w, h = int(r.width), int(r.height)
+            # Battle poses have their own texture (full 32x32 frame, keeps the pivot exact);
+            # field frames sit in a packed atlas, cut out by UnityPy at the sprite's rect size.
+            tex = textures.get(s.m_Name)
+            img = tex.image if tex is not None else s.image
+            if img.size != (w, h):
+                # Pad a trimmed cut-out back to the rect so the pivot keeps its meaning.
+                from PIL import Image
+                canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+                canvas.paste(img, ((w - img.size[0]) // 2, h - img.size[1]))
+                img = canvas
+            if EXPECTED.get(kind) and (w, h) != EXPECTED[kind]:
+                warn += 1
+                log(f"    WARNING: {base}/{s.m_Name} is {w}x{h}, expected {EXPECTED[kind][0]}x{EXPECTED[kind][1]}")
+            save_png(img, os.path.join(dest, f"{s.m_Name}.png"))
+            meta[s.m_Name] = {"w": w, "h": h,
+                              "pivot": [round(s.m_Pivot.x, 4), round(s.m_Pivot.y, 4)],
+                              "ppu": s.m_PixelsToUnits}
+    with open(os.path.join(dest, "sprites.json"), "w") as f:
+        json.dump({"game": game, "bundle": base, "kind": "battle" if kind == "bc" else "field",
+                   "sprites": dict(sorted(meta.items()))}, f, indent=1)
+    return len(meta), warn
+
+
+def jobs_table(UnityPy, game, bmap):
+    """The game's jobs from its own master data: id, English name, battle and field bundle."""
+    master_paths = bmap.get("master", [])
+    text_paths = bmap.get("message", [])
+    files = read_text_asset(UnityPy, master_paths, {MASTER + n for n in
+                            ("job.csv", "character_asset.csv", "field_character_asset.csv")})
+    text = read_text_asset(UnityPy, text_paths, {TEXT}).get(TEXT, "")
+    names = dict(line.split("\t", 1) for line in text.splitlines() if "\t" in line)
+    rows = lambda n: list(csv.DictReader(io.StringIO(files.get(MASTER + n, ""))))
+    field = {r["id"]: r["asset_name"] for r in rows("field_character_asset.csv")}
+    battle = {}
+    for r in rows("character_asset.csv"):
+        battle.setdefault(r["job_id"], {})[r["character_id"]] = (r["asset_name"], field.get(r["field_character_asset_id"]))
+    jobs = []
+    for r in rows("job.csv"):
+        per_char = battle.get(r["id"], {})
+        assets = sorted({v for v in per_char.values()})
+        jobs.append({"job_id": int(r["id"]), "name": names.get(r["mes_id_name"], r["mes_id_name"]).strip(),
+                     "battle": sorted({a for a, _ in assets}), "field": sorted({f for _, f in assets if f})})
+    return jobs
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--ffi", help="Final Fantasy (FFI) Pixel Remaster install folder")
+    ap.add_argument("--ff3", help="Final Fantasy III Pixel Remaster install folder")
     ap.add_argument("--ffv", help="Final Fantasy V Pixel Remaster install folder")
     ap.add_argument("--out", help="override output folder (default: <ffv>/BepInEx/ff1-cache)")
     args = ap.parse_args()
 
-    print("FFV Total Replacement - FFI asset extractor\n")
+    print("FFV Total Replacement - FFI / FFIII asset extractor\n")
 
-    ffi = args.ffi or ask("Path to your FINAL FANTASY (FFI) Pixel Remaster folder", detect(FFI_DIRNAME))
-    if not ffi or not bundle_dir(ffi):
-        sys.exit(f"ERROR: no Unity bundles found under '{ffi}'. "
-                 "Point me at the folder containing 'FINAL FANTASY.exe'.")
+    installs = {}
+    for key, given in (("ff1", args.ffi), ("ff3", args.ff3)):
+        folder, exe = GAMES[key]
+        path = given or ask(f"Path to your {folder} folder", detect(folder))
+        if not path or not bundle_dir(path):
+            sys.exit(f"ERROR: no Unity bundles found under '{path}'. Point me at the folder containing '{exe}'.")
+        installs[key] = path
 
     if args.out:
         out = args.out
@@ -81,17 +218,15 @@ def main():
     print("\nLoading UnityPy (first run can take a few seconds)...")
     import UnityPy
 
-    bdir = bundle_dir(ffi)
-    failures = 0
-    for prefix, utype, name, outfile, size in MANIFEST:
-        print(f"\n- {outfile}  <-  {prefix} / {utype} / {name}")
-        bundles = sorted(glob.glob(os.path.join(bdir, f"{prefix}_assets_all_*.bundle")))
-        if not bundles:
-            print(f"  FAILED: bundle '{prefix}' not found")
-            failures += 1
-            continue
+    bmaps = {k: bundles_by_base(bundle_dir(p)) for k, p in installs.items()}
+    failures, warnings = 0, 0
+    manifest = {"singles": [], "chara": {}}
+
+    # Single assets
+    for game, prefix, utype, name, outfile, size in SINGLES:
+        print(f"\n- {outfile}  <-  {game} {prefix} / {utype} / {name}")
         done = False
-        for b in bundles:
+        for b in sorted(bmaps[game].get(prefix, [])):
             env = UnityPy.load(b)
             for obj in env.objects:
                 if obj.type.name != utype:
@@ -102,20 +237,62 @@ def main():
                 img = data.image
                 if size and (img.width, img.height) != size:
                     print(f"  WARNING: size {img.width}x{img.height}, expected {size[0]}x{size[1]}")
-                dest = os.path.join(out, outfile)
-                tmp = dest + ".tmp"
-                img.save(tmp, format="PNG")
-                os.replace(tmp, dest)
-                print(f"  OK: {img.width}x{img.height} -> {dest}")
+                    warnings += 1
+                save_png(img, os.path.join(out, outfile))
+                print(f"  OK: {img.width}x{img.height}")
+                manifest["singles"].append(outfile)
                 done = True
                 break
             if done:
                 break
         if not done:
-            print("  FAILED: asset not found in bundle")
+            print("  FAILED: asset not found")
             failures += 1
 
-    print("\nDone." if not failures else f"\nFinished with {failures} failure(s).")
+    # Character sprites + job tables
+    for game, pattern in CHARA.items():
+        rx = re.compile(pattern)
+        bases = sorted(b for b in bmaps[game] if rx.match(b))
+        game_dir = os.path.join(out, "chara", game)
+        os.makedirs(game_dir, exist_ok=True)
+        print(f"\n- chara/{game}: {len(bases)} bundles")
+        if not bases:
+            print("  FAILED: no character bundles found")
+            failures += 1
+            continue
+        manifest["chara"][game] = {}
+        for base in bases:
+            try:
+                n, w = extract_chara(UnityPy, game, base, bmaps[game][base], game_dir, print)
+                warnings += w
+                manifest["chara"][game][base] = n
+                if n == 0:
+                    print(f"  FAILED: {base} has no sprites")
+                    failures += 1
+            except Exception as e:  # keep going; report at the end
+                print(f"  FAILED: {base}: {type(e).__name__}: {e}")
+                failures += 1
+        total = sum(manifest["chara"][game].values())
+        print(f"  OK: {total} sprites")
+        try:
+            jobs = jobs_table(UnityPy, game, bmaps[game])
+            with open(os.path.join(game_dir, "jobs.json"), "w") as f:
+                json.dump(jobs, f, indent=1)
+            print(f"  jobs.json: {len(jobs)} jobs")
+            if not jobs:
+                failures += 1
+        except Exception as e:
+            print(f"  FAILED: jobs.json: {type(e).__name__}: {e}")
+            failures += 1
+
+    with open(os.path.join(out, "manifest.json"), "w") as f:
+        json.dump(manifest, f, indent=1)
+
+    print(f"\nOutput: {out}")
+    if failures:
+        print(f"Finished with {failures} failure(s), {warnings} warning(s).")
+    else:
+        print("Done." if not warnings else f"Done with {warnings} warning(s).")
     sys.exit(1 if failures else 0)
 
 

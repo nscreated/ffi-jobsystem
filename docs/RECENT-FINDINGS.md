@@ -238,3 +238,25 @@ own edge detection and repeat on unscaled time.
 - [C] Screenshot to canvas units on this 2560x1600 display: x = px*0.75, y = px*0.75 - 60 (Expand scaler,
   1080-unit canvas letterboxed 80 px).
 - Open: FFI skin (5d).
+
+## Extractor: FFI + FFIII job sprites (2026-12-09)
+- [C] tools/extractor/ff1_extract.py now reads FFI and FFIII (both required, auto-detected) and writes to
+  <FFV>/BepInEx/ff1-cache/: chara/<ff1|ff3>/<bundle>/<Pose>.png + sprites.json (+ anim_info.json for
+  field bundles), chara/<game>/jobs.json (job id, name, battle and field bundles from the game's own
+  job / character_asset / field_character_asset tables), manifest.json. 74 bundles, 826 sprites, ~3 s.
+- [C] Same format in FFI, FFIII and FFV: battle bc_* = 12 poses (Default_00, Ready_00, Win_00, Damage_00,
+  Down_00, Dying_00, LeftAttack_00/01, RightAttack_00/01, SkillReady_00/01), each its own 32x32 Texture2D;
+  field mo_* = 16x16 frames in a SpriteAtlas + anim_info.json. Pivot (0.5, 0), 1 pixel per unit everywhere.
+- [C] FFI: bc_ff1_pNNN / mo_ff1_pNNN_c00, NNN = FFI job id (1 Warrior .. 12 Black Wizard).
+- [C] FFIII: job ids do not follow MSG_JOB_NAME order; jobs.json resolves names through job.csv. Every
+  character shares one sprite per job, except Onion Knight (bc/mo_ff3_p022_c00..c03, one per character).
+  Ranger is bc_ff3_p013 with field mo_ff3_p014_c00, Scholar bc_ff3_p014 with mo_ff3_p013_c00 (as in the
+  game's own data; checked visually).
+- FFV job -> source bundle (JOB-PROGRESSION-SPEC section 4; pre / post Bahamut):
+  Knight ff1 p001 / p007; Monk ff1 p003 / p009; Thief ff1 p002; White Mage ff1 p005 / p011;
+  Black Mage ff1 p006 / p012; Red Mage ff1 p004 / p010; Ninja ff1 p008; Dragoon ff3 p016;
+  Berserker + Beastmaster ff3 p017 (Viking); Ranger ff3 p013; Chemist ff3 p014 (Scholar); Bard ff3 p018;
+  Time Mage ff3 p012 (Magus); Summoner ff3 p020 (Evoker) or p021 (Summoner); Blue Mage ff3 p011 (Devout,
+  recolor later); Mystic Knight ff3 p019 (Dark Knight); Geomancer ff3 p015; Freelancer ff3 p022_c00..c03
+  (Onion Knight). Samurai, Dancer, Mime: FFV's own sprites (no extraction).
+
