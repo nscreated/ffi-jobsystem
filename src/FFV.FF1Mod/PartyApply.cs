@@ -25,11 +25,12 @@ internal struct PartyChoice
 // The 5th owned character is a reserve outside the party (accepted, see docs/PROJECT-SPEC.md).
 internal static class PartyApply
 {
-    internal const int ReserveStatus = 5;
+    // FFV roster: Krile; new roster: the first new character (sub-milestone 2).
+    internal static int ReserveStatus => NewCharacters.On ? NewCharacters.FirstStatus : 5;
     internal const string FileName = "ff1-party.txt";
     internal const string DefaultFile =
         "# Four party members: status:job:name, comma separated (job and name optional).\n" +
-        "# Status: 1 Bartz, 2 Lenna, 3 Galuf, 4 Faris, 5 Krile. Duplicates are fine.\n" +
+        "# Status: 1 Bartz, 2 Lenna, 3 Galuf, 4 Faris, 5 Krile; 7..12 the new characters (any job). Duplicates are fine.\n" +
         "# Jobs: 1 Freelancer, 2 Thief, 3 Monk, 4 Red Mage, 5 White Mage, 6 Black Mage, 7 Knight, 20 Mystic Knight, 21 Beastmaster.\n" +
         "1:20:Bartz,2:5:Lenna,3:3:Galuf,4:2:Faris\n";
 
@@ -67,6 +68,7 @@ internal static class PartyApply
     internal static bool Apply(PartyChoice[] four)
     {
         if (four == null || four.Length != 4) { Plugin.L.LogError("[PARTY+] need exactly four choices"); return false; }
+        if (NewCharacters.On || Array.Exists(four, c => c.Status >= NewCharacters.FirstStatus)) NewCharacters.Ensure();
         Plugin.L.LogInfo($"[PARTY+] apply {string.Join(", ", four)} (reserve status {ReserveStatus})");
         try
         {

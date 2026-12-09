@@ -116,6 +116,7 @@ public class NewGameFlow : MonoBehaviour
         Time.timeScale = 0f;
         Plugin.L.LogInfo($"[FLOW {Time.realtimeSinceStartup:F3}] Begin: hold at Select (timeScale was {_prevScale})");
         Backdrop();
+        if (NewCharacters.On) NewCharacters.Ensure();
         try { _menu = new PartyMenu(MenuUi.GameFont(TitlePath), c => _pending = c); }
         catch (Exception e) { Plugin.L.LogError("[FLOW] party menu failed to open: " + e); End("error"); return; }
         try { OnBegin?.Invoke(); }

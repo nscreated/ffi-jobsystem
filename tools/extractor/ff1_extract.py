@@ -12,6 +12,7 @@ Output (under the cache folder):
   chara/<game>/<bundle>/sprites.json   per sprite: size, pivot (0..1), pixels per unit
   chara/<game>/<bundle>/anim_info.json field animation table (field bundles only)
   chara/<game>/jobs.json               the game's jobs: id, English name, battle and field bundle
+  chara/<game>/names.json              the game's suggested-name pool (initialize_name), English
   manifest.json                        what was written, with the source game versions' bundle names
 """
 import argparse
@@ -170,7 +171,7 @@ def jobs_table(UnityPy, game, bmap):
     master_paths = bmap.get("master", [])
     text_paths = bmap.get("message", [])
     files = read_text_asset(UnityPy, master_paths, {MASTER + n for n in
-                            ("job.csv", "character_asset.csv", "field_character_asset.csv")})
+                            ("job.csv", "character_asset.csv", "field_character_asset.csv", "initialize_name.csv")})
     text = read_text_asset(UnityPy, text_paths, {TEXT}).get(TEXT, "")
     names = dict(line.split("\t", 1) for line in text.splitlines() if "\t" in line)
     rows = lambda n: list(csv.DictReader(io.StringIO(files.get(MASTER + n, ""))))
@@ -184,7 +185,8 @@ def jobs_table(UnityPy, game, bmap):
         assets = sorted({v for v in per_char.values()})
         jobs.append({"job_id": int(r["id"]), "name": names.get(r["mes_id_name"], r["mes_id_name"]).strip(),
                      "battle": sorted({a for a, _ in assets}), "field": sorted({f for _, f in assets if f})})
-    return jobs
+    pool = [names.get(r["mes_id_name"], "").strip() for r in rows("initialize_name.csv")]
+    return jobs, [n for n in pool if n]
 
 
 def main():
@@ -275,10 +277,12 @@ def main():
         total = sum(manifest["chara"][game].values())
         print(f"  OK: {total} sprites")
         try:
-            jobs = jobs_table(UnityPy, game, bmaps[game])
+            jobs, pool = jobs_table(UnityPy, game, bmaps[game])
             with open(os.path.join(game_dir, "jobs.json"), "w") as f:
                 json.dump(jobs, f, indent=1)
-            print(f"  jobs.json: {len(jobs)} jobs")
+            with open(os.path.join(game_dir, "names.json"), "w") as f:
+                json.dump(pool, f, indent=1)
+            print(f"  jobs.json: {len(jobs)} jobs, names.json: {len(pool)} names")
             if not jobs:
                 failures += 1
         except Exception as e:

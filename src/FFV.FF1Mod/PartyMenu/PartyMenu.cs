@@ -22,7 +22,7 @@ internal sealed class PartyMenu
         public string Char, JobName, Desc;
     }
 
-    private static readonly Entry[] Roster =
+    private static readonly Entry[] FfvRoster =
     {
         new() { Status = 1, Job = 20, Char = "Bartz", JobName = "Mystic Knight", Desc = "Imbues a blade with magic spells." },
         new() { Status = 2, Job = 5,  Char = "Lenna", JobName = "White Mage",    Desc = "Heals and protects allies with white magic." },
@@ -31,13 +31,31 @@ internal sealed class PartyMenu
         new() { Status = 5, Job = 21, Char = "Krile", JobName = "Beastmaster",   Desc = "Tames monsters and commands them in battle." },
     };
 
+    // [NewGame] Roster = New: the six new characters, one per starting job, in FFI's grid order; no
+    // character label (the sprite is the identity). Suggested names come from FFI's pool.
+    private static Entry[] NewRoster()
+    {
+        var r = new Entry[NewCharacters.Count];
+        for (int i = 0; i < r.Length; i++)
+        {
+            var s = NewCharacters.Starting[i];
+            r[i] = new Entry { Status = NewCharacters.StatusFor(i), Job = s.Job, Char = "", JobName = s.JobName, Desc = s.Desc };
+        }
+        return r;
+    }
+
+    private readonly Entry[] Roster;
+    private readonly bool _newRoster;
+    private readonly string[] _pool;
+    private readonly System.Random _rng = new();
+
     private enum St { Select, Class, Name, NameOk, Error, Start }
 
     private const int MaxName = 12;   // FFI: "up to 6 full-width or 12 half-width characters"
     private const int DoneIndex = 8;  // cursor stops 0..7 = slot*2 + (0 name | 1 class), 8 = Done
 
     private readonly Action<PartyChoice[]> _onStart;
-    private readonly int[] _entry = { 0, 1, 2, 3 };
+    private readonly int[] _entry;
     private readonly string[] _name = { "", "", "", "" };
 
     private St _st = St.Select;
@@ -55,11 +73,11 @@ internal sealed class PartyMenu
     private Text _doneT;
     private Image _cursor;
     private Text _classTop, _classTopChar;
-    private readonly Text[] _rosterT = new Text[5], _rosterCharT = new Text[5];
+    private readonly Text[] _rosterT = new Text[6], _rosterCharT = new Text[6];
     private Text _field, _askTitle, _askQ, _askNote, _yesT, _noT, _closeT;
     private readonly Text[] _startName = new Text[4], _startClass = new Text[4];
     private readonly Image[] _startImg = new Image[4];
-    private readonly Image[] _charImg = new Image[4], _rosterImg = new Image[5];
+    private readonly Image[] _charImg = new Image[4], _rosterImg = new Image[6];
     private Image _classTopImg, _dim;
     private Image _askLine;
 
@@ -70,6 +88,10 @@ internal sealed class PartyMenu
     internal PartyMenu(Font font, Action<PartyChoice[]> onStart)
     {
         _onStart = onStart;
+        _newRoster = NewCharacters.On;
+        Roster = _newRoster ? NewRoster() : FfvRoster;
+        _entry = _newRoster ? new[] { 0, 1, 4, 5 } : new[] { 0, 1, 2, 3 };   // FFI: Warrior, Thief, White, Black
+        _pool = _newRoster ? CacheSprites.NamePool() : null;
         MenuUi.Init(font);
         var root = MenuUi.Canvas("ff1mod_party_menu", out _canvas);
         Build(root);
@@ -225,7 +247,7 @@ internal sealed class PartyMenu
             case St.Name:
                 if (k == MenuKey.Confirm) NameEnter();
                 else if (k == MenuKey.Cancel) _st = St.Select;
-                else if (k == MenuKey.Suggest) _edit = Roster[_entry[_cur / 2]].Char;
+                else if (k == MenuKey.Suggest) _edit = Suggest(_cur / 2);
                 break;
             case St.NameOk:
                 if (k == MenuKey.Left || k == MenuKey.Right) _yes = 1 - _yes;
@@ -285,9 +307,9 @@ internal sealed class PartyMenu
             case MenuKey.Suggest:
                 if (_cur == DoneIndex)
                 {
-                    for (int i = 0; i < 4; i++) if (_name[i].Length == 0) _name[i] = Roster[_entry[i]].Char;
+                    for (int i = 0; i < 4; i++) if (_name[i].Length == 0) _name[i] = Suggest(i);
                 }
-                else _name[_cur / 2] = Roster[_entry[_cur / 2]].Char;
+                else _name[_cur / 2] = Suggest(_cur / 2);
                 break;
         }
     }
@@ -449,6 +471,18 @@ internal sealed class PartyMenu
         MenuUi.Place(img.rectTransform, cx - size / 2, cy - size / 2, size, size);
         img.gameObject.SetActive(false);
         return img;
+    }
+
+    // FFV roster: the character's own name. New roster: a random pool name not used by another slot.
+    private string Suggest(int slot)
+    {
+        if (!_newRoster) return Roster[_entry[slot]].Char;
+        for (int tries = 0; tries < 50; tries++)
+        {
+            var n = _pool[_rng.Next(_pool.Length)];
+            if (Array.IndexOf(_name, n) < 0 || _name[slot] == n) return n;
+        }
+        return _pool[_rng.Next(_pool.Length)];
     }
 
     // Sprite if FFV gives one; otherwise the text label stays as the placeholder.

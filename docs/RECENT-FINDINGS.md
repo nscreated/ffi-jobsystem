@@ -286,3 +286,14 @@ own edge detection and repeat on unscaled time.
 - Tool note: Harmony postfixes with `object __result` fail on void interop methods ("Cannot get result");
   use a prefix only there.
 
+## Sub-milestone 2, stage B: six new characters ([NewGame] Roster = New) (2026-12-09)
+- [C] NewCharacters.cs adds status 7..12 (Bartz's base row, one starting job each: Knight, Thief, Monk,
+  Red Mage, White Mage, Black Mage), intermediate_growth_curve and character_asset rows 133..264 (22 per
+  character), then rebuilds CharacterAssetNameProvider. CacheSprites.cs registers 18 FFI/FFIII battle
+  groups (spec section 4 map; Samurai, Dancer, Mime keep FFV sprites).
+- [C] Party menu with Roster = New: six classes, defaults Knight/Thief/White/Black, no character label,
+  Suggested Names from FFI's pool (extractor: chara/ff1/names.json, 20 names). Party applied, menu and
+  battle (incl. victory poses) show FFI sprites; stats differ by job (str/agi/mag), job commands right.
+- [C] Open: HP 21 / MP 3 for every new character regardless of job (FFV cast gets ~35 HP and job MP);
+  field sprite is still Bartz's; the reserve (5th) character is a raw copy of status 7.
+

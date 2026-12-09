@@ -15,6 +15,7 @@ internal static class DeepTrace
         TitleFadeWhite.Start(cfg);
         InputProbe.Start(cfg);
         NewCharsProbe.Start(cfg);
+        NewCharacters.Bind(cfg);
         NewGameFlow.Start(cfg);
     }
 }
