@@ -18,17 +18,17 @@ Findings about how the game works live in docs/RECENT-FINDINGS.md.
 
 | FFI class  | FFV job          | Status |
 |------------|------------------|--------|
-| Warrior    | Knight           | decided |
-| Knight     | Mystic Knight    | decided |
-| Thief      | Thief            | proposed |
-| Monk       | Monk             | proposed |
-| Red Mage   | Red Mage         | proposed |
-| White Mage | White Mage       | proposed |
-| Black Mage | Black Mage       | proposed |
+| Warrior    | Knight (7)          | decided |
+| Knight     | Mystic Knight (20)  | decided |
+| Thief      | Thief (2)           | proposed |
+| Monk       | Monk (3)            | proposed |
+| Red Mage   | Red Mage (4)        | proposed |
+| White Mage | White Mage (5)      | proposed |
+| Black Mage | Black Mage (6)      | proposed |
 
-FFV job ids confirmed so far: Freelancer 1, Thief 2, Monk 3, White Mage 5,
-Mystic Knight 20, Beastmaster 21. Knight, Red Mage and Black Mage ids are
-still to be looked up in the job table (do not guess).
+FFV job ids (system_en, docs/CHARACTERS_AND_JOBS.md): Freelancer 1, Thief 2, Monk 3, Red Mage 4,
+White Mage 5, Black Mage 6, Knight 7, Mystic Knight 20, Beastmaster 21. All of the mapped ids were applied
+in game in MO-7 (commands 7 Knight, 12 Thief, 8 Monk, 76 Red Mage, 56 White Mage, 62 Black Mage).
 
 Note: the FFI promotion jobs (Knight, Ninja, Master and so on) are a later
 question. Using Mystic Knight for the FFI Knight class is a starting-class

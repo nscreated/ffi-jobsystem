@@ -9,7 +9,7 @@ using UnityEngine.UI;
 namespace FFV.FF1Mod;
 
 // MO-1: pause after New Game.
-// [NewGame] Flow = Off | Menu.
+// [NewGame] Flow = Off | Config | Menu.
 //  Menu: when FFV's stock new-game controller first reaches Select (the New Game click), Begin():
 //        - freeze the stock flow with Time.timeScale = 0 (open-ended; no time limit by default),
 //        - backdrop like FFI: hide title(Clone)/content_root (logo, "press any button", menu) and show the
@@ -18,7 +18,8 @@ namespace FFV.FF1Mod;
 //        Confirm on the placeholder calls End(): restore timeScale, remove the placeholder, and the stock
 //        flow continues exactly as before (MainGame, FieldMap; with StartMap=WorldMap, the world map).
 //        The backdrop stays black until the title scenes unload (~1 s), so the title never flashes back.
-//  (Config, reading the party from a file, comes with MO-7.)
+//  Config (MO-7): at Select, build the party from BepInEx/ff1-party.txt with PartyApply; no hold, no screen
+//        (the apply runs inside one frame, before MainGame loads; confirmed timing from MO-2).
 // [NewGame] HoldFailsafeSeconds: debug only; 0 = no limit (default). >0 releases automatically.
 // No Harmony hooks: the controller is polled (hooking the new-game path spins the CPU).
 // Do not run together with [NewGame] Hold=Test (both would freeze the clock).
@@ -53,8 +54,8 @@ public class NewGameFlow : MonoBehaviour
     {
         Mode = cfg.Bind("NewGame", "Flow", "Off",
             new ConfigDescription(
-                "Off = stock New Game. Menu = after New Game, hold the game on our own screen (placeholder for now) until Confirm, then continue as stock.",
-                new AcceptableValueList<string>("Off", "Menu")));
+                "Off = stock New Game. Config = after New Game, build the party from BepInEx/ff1-party.txt (created with a default party if missing). Menu = after New Game, hold the game on our own screen (placeholder for now) until Confirm, then continue as stock. Do not save while testing.",
+                new AcceptableValueList<string>("Off", "Config", "Menu")));
         Failsafe = cfg.Bind("NewGame", "HoldFailsafeSeconds", 0f,
             "Debug only. 0 = the New Game screen waits forever (normal). >0 = release automatically after that many seconds.");
         if (Mode.Value == "Off") return;
@@ -77,13 +78,22 @@ public class NewGameFlow : MonoBehaviour
             string st;
             try { st = _ctl.stateMachine != null ? _ctl.stateMachine.Current.ToString() : "?"; }
             catch { st = "?"; }
-            if (st == "Select") Begin();
+            if (st != "Select") return;
+            if (Mode.Value == "Config") { ApplyConfig(); return; }
+            Begin();
         }
         catch (Exception e)
         {
             Plugin.L.LogError("[FLOW] error: " + e);
             if (Active) End("error");
         }
+    }
+
+    private void ApplyConfig()
+    {
+        _done = true;
+        Plugin.L.LogInfo($"[FLOW {Time.realtimeSinceStartup:F3}] Config: party from {PartyApply.FilePath}");
+        PartyApply.Apply(PartyApply.ReadFile());
     }
 
     private void FindController()

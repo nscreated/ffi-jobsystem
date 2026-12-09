@@ -1,0 +1,163 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using Last.Data.User;
+using Last.Management;
+
+namespace FFV.FF1Mod;
+
+internal struct PartyChoice
+{
+    public int Status;   // character_status id (FFV: 1 Bartz, 2 Lenna, 3 Galuf, 4 Faris, 5 Krile)
+    public int Job;      // FFV job id (1 Freelancer ... 22 Mime); 0 = leave the status row's job
+    public string Name;  // null/empty = keep the status row's name
+    public override string ToString() => $"{Status}:{Job}:{Name}";
+}
+
+// MO-7: build the starting party from four choices, using the recipe confirmed in MO-2 runs F, G, H:
+//   1. DataInitializeManager.CreateSpecifyPlayerCharacters(s1, s2, s3, s4, reserve)  (needs five ids)
+//   2. corps fix: corps slots 1..4 = owned ids 1..4 (duplicates otherwise all point at the first one)
+//   3. UserDataClient.AddReleaseJob(job) once per distinct job (global: every character can then use it)
+//   4. per character: OwnedCharacterClient.ReleaseJob + SwitchJob (job stats, additive on the status row),
+//      ChangeParameter, ChangeCommand (job command), then the name.
+// Must run while the stock new-game controller is at Select (before MainGame loads).
+// The 5th owned character is a reserve outside the party (accepted, see docs/PROJECT-SPEC.md).
+internal static class PartyApply
+{
+    internal const int ReserveStatus = 5;
+    internal const string FileName = "ff1-party.txt";
+    internal const string DefaultFile =
+        "# Four party members: status:job:name, comma separated (job and name optional).\n" +
+        "# Status: 1 Bartz, 2 Lenna, 3 Galuf, 4 Faris, 5 Krile. Duplicates are fine.\n" +
+        "# Jobs: 1 Freelancer, 2 Thief, 3 Monk, 4 Red Mage, 5 White Mage, 6 Black Mage, 7 Knight, 20 Mystic Knight, 21 Beastmaster.\n" +
+        "1:20:Bartz,2:5:Lenna,3:3:Galuf,4:2:Faris\n";
+
+    internal static string FilePath => Path.Combine(BepInEx.Paths.BepInExRootPath, FileName);
+
+    // Reads BepInEx/ff1-party.txt (created with the default party if missing). First non-comment line.
+    internal static PartyChoice[] ReadFile()
+    {
+        if (!File.Exists(FilePath)) File.WriteAllText(FilePath, DefaultFile);
+        string line = null;
+        foreach (var raw in File.ReadAllLines(FilePath))
+        {
+            var l = raw.Trim();
+            if (l.Length == 0 || l.StartsWith("#")) continue;
+            line = l;
+            break;
+        }
+        var entries = (line ?? "").Split(',');
+        var four = new PartyChoice[4];
+        for (int i = 0; i < 4; i++)
+        {
+            var c = new PartyChoice { Status = i + 1, Job = 0, Name = null };
+            if (i < entries.Length)
+            {
+                var p = entries[i].Trim().Split(':');
+                if (p.Length > 0 && int.TryParse(p[0], out int s)) c.Status = s;
+                if (p.Length > 1 && int.TryParse(p[1], out int j)) c.Job = j;
+                if (p.Length > 2 && p[2].Trim().Length > 0) c.Name = p[2].Trim();
+            }
+            four[i] = c;
+        }
+        return four;
+    }
+
+    internal static bool Apply(PartyChoice[] four)
+    {
+        if (four == null || four.Length != 4) { Plugin.L.LogError("[PARTY+] need exactly four choices"); return false; }
+        Plugin.L.LogInfo($"[PARTY+] apply {string.Join(", ", four)} (reserve status {ReserveStatus})");
+        try
+        {
+            var udm = UserDataManager.Instance();
+            var dim = DataInitializeManager.Instance();
+            if (udm == null || dim == null) { Plugin.L.LogError("[PARTY+] managers not ready; nothing applied"); return false; }
+
+            dim.CreateSpecifyPlayerCharacters(four[0].Status, four[1].Status, four[2].Status, four[3].Status, ReserveStatus);
+            var list = udm.OwnedCharacterList;
+            if (list == null || list.Count < 4) { Plugin.L.LogError($"[PARTY+] owned list has {list?.Count ?? -1} entries after create"); return false; }
+
+            var corps = udm.corpsList;
+            for (int i = 0; corps != null && i < corps.Count && i < 4; i++)
+                if (corps[i] != null && list[i] != null) corps[i].CharacterId = list[i].Id;
+
+            var userClient = new UserDataClient();
+            var client = new OwnedCharacterClient();
+            var released = new HashSet<int>(ReleasedJobs(udm));
+            foreach (var c in four)
+                if (c.Job > 0 && released.Add(c.Job))
+                    Try($"AddReleaseJob({c.Job})", () => userClient.AddReleaseJob(c.Job));
+
+            bool ok = true;
+            for (int i = 0; i < 4; i++)
+            {
+                var ch = list[i];
+                var want = four[i];
+                if (ch == null) { ok = false; continue; }
+                if (want.Job > 0)
+                {
+                    int id = ch.Id, job = want.Job;
+                    ok &= Try($"[{id}] ReleaseJob({job})", () => client.ReleaseJob(id, job));
+                    ok &= Try($"[{id}] SwitchJob({job})", () => client.SwitchJob(id, job));
+                    ok &= Try($"[{id}] ChangeParameter({job})", () => client.ChangeParameter(id, job));
+                    ok &= Try($"[{id}] ChangeCommand({job})", () => client.ChangeCommand(id, job));
+                    if (ch.JobId != job) { ok = false; Plugin.L.LogWarning($"[PARTY+] [{id}] JobId is {ch.JobId}, wanted {job}"); }
+                }
+                if (!string.IsNullOrEmpty(want.Name)) ch.Name = want.Name;
+            }
+            Log(ok ? "applied" : "applied WITH PROBLEMS", udm);
+            return ok;
+        }
+        catch (Exception e)
+        {
+            Plugin.L.LogError("[PARTY+] apply failed: " + e);
+            return false;
+        }
+    }
+
+    private static bool Try(string what, Action a)
+    {
+        try { a(); return true; }
+        catch (Exception e) { Plugin.L.LogWarning($"[PARTY+] {what} failed: {e.Message}"); return false; }
+    }
+
+    private static List<int> ReleasedJobs(UserDataManager u)
+    {
+        var r = new List<int>();
+        try
+        {
+            var l = u.ReleasedJobs;
+            if (l != null) for (int i = 0; i < l.Count; i++) if (l[i] != null) r.Add(l[i].Id);
+        }
+        catch { }
+        return r;
+    }
+
+    internal static void Log(string label, UserDataManager u)
+    {
+        try
+        {
+            var l = u.OwnedCharacterList;
+            var cs = new StringBuilder();
+            var corps = u.corpsList;
+            if (corps != null) for (int i = 0; i < corps.Count; i++) cs.Append(corps[i].CharacterId).Append(' ');
+            Plugin.L.LogInfo($"[PARTY+] {label}: owned={l?.Count ?? -1} corps={cs}released=[{string.Join(" ", ReleasedJobs(u))}]");
+            if (l == null) return;
+            for (int i = 0; i < l.Count; i++)
+            {
+                var c = l[i];
+                if (c == null) continue;
+                var sb = new StringBuilder($"[PARTY+]   [{c.Id}] s{c.characterStatusId} j{c.JobId} '{c.Name}'");
+                var p = c.Parameter;
+                if (p != null)
+                    sb.Append($" lv={p.ConfirmedLevel()} exp={c.CurrentExp} hp={p.ConfirmedMaxHp()} mp={p.ConfirmedMaxMp()} str={p.NaturalPower()} vit={p.NaturalVitality()} agi={p.NaturalAgility()} mag={p.NaturalMagic()}");
+                var cmds = c.CommandList;
+                sb.Append(" cmds=");
+                if (cmds != null) for (int k = 0; k < cmds.Count; k++) sb.Append(cmds[k].PrimaryKey()).Append(',');
+                Plugin.L.LogInfo(sb.ToString());
+            }
+        }
+        catch (Exception e) { Plugin.L.LogWarning($"[PARTY+] {label}: log failed: {e.Message}"); }
+    }
+}

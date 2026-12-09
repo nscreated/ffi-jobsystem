@@ -211,3 +211,13 @@ own edge detection and repeat on unscaled time.
   game's own font (copied from the copyright Text).
 - [C] Pressing Enter/Escape/pad buttons during the hold did not disturb the stock flow after release.
 
+## MO-7 closed: PartyApply (2026-12-09, tag m2-mo7)
+- [C] Flow=Config applies four choices at Select; three configs (A default, B 3 Bartzes 20/5/6 + Galuf,
+  C Lenna Knight / Faris Red Mage / Krile Monk / Lenna White Mage) match in the log and in the party menu
+  on the world map. Corps 1 2 3 4; the reserve is Krile (status 5) even when Krile is also in the party.
+- [C] New job commands: 62 Black Mage, 7 Knight, 76 Red Mage.
+- [C] Job sprites follow the job (Lenna in Knight armour, Faris as Red Mage).
+- [C] AddReleaseJob only for jobs not yet released (released list stays without duplicates).
+- [C] FFV's own menus show Xbox button prompts (Y/A/B) with the DualSense connected.
+- Still open: Faris's row starts at level 3 / exp 50 (shows as Lv 3 Red Mage, HP 54); gear; commands 39/31.
+

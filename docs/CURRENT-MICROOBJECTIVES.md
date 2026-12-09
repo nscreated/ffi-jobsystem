@@ -7,8 +7,8 @@ gets control in stock FFV. Sub-milestones 2 (six FFI characters) and 3 (hide FFV
 Design decisions live in docs/PROJECT-SPEC.md (FFV mechanics for everything, FFI class mapping,
 large-roster goal). Findings live in docs/RECENT-FINDINGS.md.
 
-Status: MO-1, MO-2, MO-3 and MO-4 are DONE (tags m2-startmap, m2-startmap-v2, m2-mo4, m2-mo2, m2-mo1).
-Next: MO-7 (PartyApply module), then MO-5 (menu). MO-6 (job lock) is separate and
+Status: MO-1, MO-2, MO-3, MO-4 and MO-7 are DONE (tags m2-startmap, m2-startmap-v2, m2-mo4, m2-mo2, m2-mo1, m2-mo7).
+Next: MO-5 (menu). MO-6 (job lock) is separate and
 can wait.
 
 Order and why: the party data layer is needed by the menu; the pause makes the menu possible; the menu comes
@@ -92,15 +92,18 @@ until then). Skipping the opening is done, so every test now takes about 25 s fr
 - Note: AddReleaseJob is global (every character holds every released job afterwards), which is why a lock
   is needed at all.
 
-## MO-7. PartyApply module  (new, not started)
-- Do: promote PartyTest into `PartyApply` that takes four (status, job, name) choices and runs the
-  confirmed recipe: CreateSpecifyPlayerCharacters (pad the 5th), corps fix, AddReleaseJob, ReleaseJob,
-  SwitchJob, ChangeCommand, names.
-- Decide: level/exp (Faris's row is level 3 and needs normalizing, or use only rows that start at 1),
-  starting gear, the stray commands 39/31 (hidden in the menu, harmless so far).
-- Done when: PartyDump shows the exact party for 3 test configs, including 3 Bartzes + 1 Galuf with
-  different jobs. (Owned count stays 5 because of the accepted reserve.)
-- Switch: Flow = Config reads BepInEx/ff1-party.txt (same format as party_test.txt).
+## MO-7. PartyApply module  (DONE, tag m2-mo7)
+- PartyApply.cs takes four (status, job, name) choices and runs the confirmed recipe:
+  CreateSpecifyPlayerCharacters (5th = reserve status 5), corps fix, AddReleaseJob once per distinct job,
+  then per character ReleaseJob, SwitchJob, ChangeParameter, ChangeCommand, name.
+- `[NewGame] Flow = Config` applies BepInEx/ff1-party.txt at Select (no hold). Format: one line
+  `status:job:name,...` (four entries); `#` lines are comments; the file is created with a default party.
+- Verified 2026-12-09 (log + party menu on the world map, StartMap=WorldMap):
+  A 1:20 Bartz, 2:5 Lenna, 3:3 Galuf, 4:2 Faris; B three Bartzes (20/5/6) + Galuf (2);
+  C Lenna Knight 7, Faris Red Mage 4, Krile Monk 3, Lenna White Mage 5. Corps 1 2 3 4 every time.
+  Job commands: 50 Mystic Knight, 56 White Mage, 8 Monk, 12 Thief, 62 Black Mage, 7 Knight, 76 Red Mage.
+- Open decisions (not done): Faris's row starts at level 3 / exp 50; starting gear; the stray commands
+  39/31 (hidden in the menu). MO-5's menu will call PartyApply.Apply directly (Flow = Menu, OnConfirm).
 
 ## After sub-milestone 1
 - Sub-milestone 2: six FFI characters as new character_status / growth_curve / intermediate_growth_curve /
@@ -117,7 +120,7 @@ save safety after the skip and which of the Magicite mod's 15 story flags matter
 nothing after the field loaded in the skip run (tag or trigger unknown); relation between spawn pixels
 (point 1000 at 2512,2416) and entityPos (472,-366) unresolved; StartMapTest is superseded by StartMap (can be
 removed); extractor Windows build; cleanup of AdStub, Trace and AdvertisementMode; TitleLogo default to Swap;
-look up job ids for Knight, Red Mage, Black Mage (needed for the FFI class mapping).
+job ids for Knight (7), Red Mage (4), Black Mage (6) confirmed in game (MO-7 test C/B).
 
 ## Rules
 Full-file heredocs, modular files, every experiment behind an Off-by-default switch, log-only first,
