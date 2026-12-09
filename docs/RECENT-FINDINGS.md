@@ -260,3 +260,29 @@ own edge detection and repeat on unscaled time.
   recolor later); Mystic Knight ff3 p019 (Dark Knight); Geomancer ff3 p015; Freelancer ff3 p022_c00..c03
   (Onion Knight). Samurai, Dancer, Mime: FFV's own sprites (no extraction).
 
+## Sub-milestone 2, stage A: a new character with an FFI sprite (2026-12-09, NewCharsProbe)
+- [C] New master rows at runtime work: MasterManager.GetList<T>() is the live table; rows built with
+  `new CharacterStatus(csvLine)` (likewise IntermediateGrowthCurve, CharacterAsset) and `Add`ed are seen by
+  GetData and by CreateSpecifyPlayerCharacters. Status 7 (Bartz's row cloned, job 7) joined the party as a
+  Knight with Guard, own name, normal menus.
+- [C] HP 21 / MP 3 for the clone (Bartz-based Knight) vs ~35 for FFV's cast: the known HP open question;
+  the extra HP is tied to FFV's own status rows, not yet found.
+- [C] Battle sprites: FFV preloads every bc_ff5 sprite at the title into ResourceManager.completeAssetDic,
+  key `Assets/GameAssets/Serial/Res/Chara/Battle/<BUNDLE UPPER>/<Pose>` (Sprite). Each group also has _O
+  and _Z variants (subsets of poses).
+- [C] The lookup chain for a character sprite: CharacterAssetNameProvider.GetAssetName(mm, status, job)
+  -> group name (static table s_asset_names, built ONCE by SetupAssetNames) -> AssetBundlePathMatch
+  .GetPath(group, pose) (table from AssetsPath.json, `originalData`) -> ResourceManager
+  .IsLoadAssetCompleted(path) / completeAssetDic[path].
+- [C] Recipe for a new sprite group (e.g. bc_ff1_p001): register Sprites (point filter, pivot (0.5, 0),
+  1 ppu) in completeAssetDic under the address format, add the group to AssetBundlePathMatch.originalData
+  and CharacterAssetLoader.SpriteList (base, _o, _z), then CharacterAssetNameProvider.Reset() +
+  SetupAssetNames() after the master rows exist. Without the rebuild the group name is '' and battles hang
+  while loading (no error logged); with it, the menu and battle show the FFI Warrior.
+- [C] Replacing a completeAssetDic entry swaps the sprite of an existing group (not used: FFV's own sprites
+  stay untouched, user decision, to keep FFV characters playable and allow many new characters).
+- Not yet checked: field sprite (status 7 used Bartz's field asset id 1); per-job field sprites for the
+  new characters; HP formula.
+- Tool note: Harmony postfixes with `object __result` fail on void interop methods ("Cannot get result");
+  use a prefix only there.
+

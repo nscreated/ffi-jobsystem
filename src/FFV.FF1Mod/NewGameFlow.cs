@@ -87,6 +87,7 @@ public class NewGameFlow : MonoBehaviour
     {
         _done = true;
         Plugin.L.LogInfo($"[FLOW {Time.realtimeSinceStartup:F3}] Config: party from {PartyApply.FilePath}");
+        NewCharsProbe.BeforeApply();
         PartyApply.Apply(PartyApply.ReadFile());
     }
 
@@ -151,6 +152,7 @@ public class NewGameFlow : MonoBehaviour
         {
             var choices = _pending;
             _pending = null;
+            NewCharsProbe.BeforeApply();
             bool ok = PartyApply.Apply(choices);
             if (!ok) Plugin.L.LogWarning("[FLOW] party applied with problems (see [PARTY+] lines); starting anyway");
             End("confirm");
