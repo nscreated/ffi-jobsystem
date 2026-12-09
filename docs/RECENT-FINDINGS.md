@@ -221,3 +221,20 @@ own edge detection and repeat on unscaled time.
 - [C] FFV's own menus show Xbox button prompts (Y/A/B) with the DualSense connected.
 - Still open: Faris's row starts at level 3 / exp 50 (shows as Lv 3 Red Mage, HP 54); gear; commands 39/31.
 
+## MO-5 closed: party menu (2026-12-09, tag m2-mo5)
+- [C] Flow=Menu opens our uGUI party screen at Select (timeScale 0); sprites UI_Common_WindowFrame04/01,
+  Frame01, Cursor01, WhiteLine01 found via Resources.FindObjectsOfTypeAll<Sprite>; font from the title's
+  copyright Text.
+- [C] Keyboard and DualSense navigation, class change (duplicates), keyboard naming (Input.inputString
+  works at timeScale 0), suggested names, error popup on empty names, start popup No/Yes; Yes applies
+  the party via PartyApply and lands on the world map with the chosen names and jobs (user-confirmed).
+- [C] Key bar follows the last-used device (Enter/Backspace/Tab/Q or Cross/Circle/Triangle/Square).
+- [C] Character sprites: Last.UI.CharacterImageController on our own GameObject (with CharacterImageView,
+  mainImage = our Image), SetData(statusId, jobId) fills spriteList (Default_00, Dying_00, Down_00, win,
+  move) at the title, although no bc_ff5 sprite is in memory before the call. Job outfits follow the job.
+- [C] FFI popup texts: error "You must name all characters." + Close; start popup = 2x2 party (sprite,
+  name, class), "Begin the game with this party?", Yes / No with the cursor on No; the screen behind is
+  dimmed; the hint stays "Select names.". Popup window (410,198,1094,579) in 1920x1080 units.
+- [C] Screenshot to canvas units on this 2560x1600 display: x = px*0.75, y = px*0.75 - 60 (Expand scaler,
+  1080-unit canvas letterboxed 80 px).
+- Open: FFI skin (5d).

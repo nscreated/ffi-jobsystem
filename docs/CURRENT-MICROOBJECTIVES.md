@@ -7,9 +7,8 @@ gets control in stock FFV. Sub-milestones 2 (six FFI characters) and 3 (hide FFV
 Design decisions live in docs/PROJECT-SPEC.md (FFV mechanics for everything, FFI class mapping,
 large-roster goal). Findings live in docs/RECENT-FINDINGS.md.
 
-Status: MO-1, MO-2, MO-3, MO-4 and MO-7 are DONE (tags m2-startmap, m2-startmap-v2, m2-mo4, m2-mo2, m2-mo1, m2-mo7).
-Next: MO-5 (menu). MO-6 (job lock) is separate and
-can wait.
+Status: MO-1, MO-2, MO-3, MO-4, MO-5 (5a-5c, 5e) and MO-7 are DONE (tags m2-startmap, m2-startmap-v2, m2-mo4,
+m2-mo2, m2-mo1, m2-mo7, m2-mo5). Next: MO-5d (FFI skin) or MO-6 (job lock, separate).
 
 Order and why: the party data layer is needed by the menu; the pause makes the menu possible; the menu comes
 last because it only produces inputs the earlier pieces already accept (a config file stands in for it
@@ -69,7 +68,12 @@ until then). Skipping the opening is done, so every test now takes about 25 s fr
 - Untested: saving after a skipped start (story flags are not set); later story scripts (Join*,
   SaveCorps/RestoreCorps) overwriting a custom party.
 
-## MO-5. Character selection menu
+## MO-5. Character selection menu  (DONE except 5d, tag m2-mo5)
+- Built: src/FFV.FF1Mod/PartyMenu/ (MenuUi, PartyMenu), MenuInput rewrite; layout follows FFI's screens
+  (2x2 slots Name/Class, Done, class grid, name popup, Use this name?, error popup, start popup) with FFV
+  window/cursor sprites. Naming is keyboard (like FFI on PC); Q/Square = suggested name. Confirmed in game.
+- Character sprites through FFV's CharacterImageController (PartyMenu/CharSprites.cs); error and start
+  popups use FFI's wording and layout (captured from FFI). Left for later: 5d skin.
 - 5a. Placeholder screen built in code (uGUI): four slots, left/right to cycle class, confirm. First roster
   is the five FFV characters with defaults Bartz=Mystic Knight(20), Lenna=White Mage(5), Galuf=Monk(3),
   Faris=Thief(2), Krile=Beastmaster(21).
