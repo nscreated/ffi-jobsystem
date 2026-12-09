@@ -7,8 +7,9 @@ gets control in stock FFV. Sub-milestones 2 (six FFI characters) and 3 (hide FFV
 Design decisions live in docs/PROJECT-SPEC.md (FFV mechanics for everything, FFI class mapping,
 large-roster goal). Findings live in docs/RECENT-FINDINGS.md.
 
-Status: MO-1, MO-2, MO-3, MO-4, MO-5 (5a-5c, 5e) and MO-7 are DONE (tags m2-startmap, m2-startmap-v2, m2-mo4,
-m2-mo2, m2-mo1, m2-mo7, m2-mo5). Next: MO-5d (FFI skin) or MO-6 (job lock, separate).
+Status: sub-milestone 1 is COMPLETE. MO-1, MO-2, MO-3, MO-4, MO-5 and MO-7 are DONE (tags m2-startmap,
+m2-startmap-v2, m2-mo4, m2-mo2, m2-mo1, m2-mo7, m2-mo5). MO-6 is scrapped; MO-5d moved to sub-milestone 2.
+Next: sub-milestone 2.
 
 Order and why: the party data layer is needed by the menu; the pause makes the menu possible; the menu comes
 last because it only produces inputs the earlier pieces already accept (a config file stands in for it
@@ -68,25 +69,27 @@ until then). Skipping the opening is done, so every test now takes about 25 s fr
 - Untested: saving after a skipped start (story flags are not set); later story scripts (Join*,
   SaveCorps/RestoreCorps) overwriting a custom party.
 
-## MO-5. Character selection menu  (DONE except 5d, tag m2-mo5)
+## MO-5. Character selection menu  (DONE, tag m2-mo5)
 - Built: src/FFV.FF1Mod/PartyMenu/ (MenuUi, PartyMenu), MenuInput rewrite; layout follows FFI's screens
   (2x2 slots Name/Class, Done, class grid, name popup, Use this name?, error popup, start popup) with FFV
   window/cursor sprites. Naming is keyboard (like FFI on PC); Q/Square = suggested name. Confirmed in game.
 - Character sprites through FFV's CharacterImageController (PartyMenu/CharSprites.cs); error and start
-  popups use FFI's wording and layout (captured from FFI). Left for later: 5d skin.
+  popups use FFI's wording and layout (captured from FFI). 5d (skin) moved to sub-milestone 2.
 - 5a. Placeholder screen built in code (uGUI): four slots, left/right to cycle class, confirm. First roster
   is the five FFV characters with defaults Bartz=Mystic Knight(20), Lenna=White Mage(5), Galuf=Monk(3),
   Faris=Thief(2), Krile=Beastmaster(21).
 - 5b. Naming: reuse NameContentListController/KeyboardManager if usable, else a minimal text entry.
 - 5c. Duplicates in the menu (data layer already supports them).
-- 5d. FFI skin: extractor exports FFI window sprites, cursors and class images (MANIFEST entries); the
+- 5d. (MOVED to sub-milestone 2, 2026-12-09) FFI skin: extractor exports FFI window sprites, cursors and class images (MANIFEST entries); the
   screen is assembled from FFV list classes plus those sprites (Route B).
 - 5e. Confirm popup that lists the four chosen characters, like FFI's StartPopup.
 - Done when: choose four, name them, confirm, and land on the map via MO-7 (StartMap already handles
   the map).
 - Switch: Flow = Menu.
 
-## MO-6. Job lock  (new, separate, not started)
+## MO-6. Job lock  (SCRAPPED 2026-12-09)
+- Decision (user): no job lock. The party simply gets no other jobs to choose until later; nothing to
+  enforce. Notes below kept for reference.
 - Problem: FFI classes should not swap jobs, but in the skip run the Jobs menu is already grayed out at
   game start, so RemoveReleaseJob could not be tested.
 - Likely cause (INFERRED, not checked): the skipped opening does not set the story flag that enables the
@@ -113,7 +116,7 @@ until then). Skipping the opening is done, so every test now takes about 25 s fr
 - Sub-milestone 2: six FFI characters as new character_status / growth_curve / intermediate_growth_curve /
   exp_table / character_asset rows, built to fit FFV's growth system (see spec: FFV mechanics for
   everything, FFI classes mapped to FFV jobs), gear and command mapping by name, FFI sprites in the
-  extractor.
+  extractor. Includes the FFI skin for the party menu (former MO-5d).
 - Sub-milestone 3: hide the FFV characters from the menu.
 - Large owned roster (30+) and FFVI-style selector: untested goal, see spec.
 - Then discuss the worldmap and monsters.
