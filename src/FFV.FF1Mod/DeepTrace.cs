@@ -16,8 +16,10 @@ internal static class DeepTrace
         InputProbe.Start(cfg);
         NewCharsProbe.Start(cfg);
         FieldCharsProbe.Start(cfg);
+        WorldMapProbe.Start(cfg);
         NewCharacters.Bind(cfg);
         NewGameFlow.Start(cfg);
         FieldSprites.Start();
+        WorldMap.Start(cfg);
     }
 }

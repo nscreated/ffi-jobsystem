@@ -23,7 +23,7 @@ internal static class StartMap
     private const string MapKey = "INT_START_MAP_ID";
     private const string PointKey = "INT_MAP_POINTIN";
     private const int TargetMap = 1;
-    private const int TargetPoint = 1000;
+    private static int TargetPoint => WorldMap.On ? WorldMap.StartPoint : 1000;   // FFI world: outside Corneria
 
     private static bool _written;
     internal static bool FieldLoaded;

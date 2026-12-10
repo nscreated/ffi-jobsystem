@@ -324,3 +324,22 @@ own edge detection and repeat on unscaled time.
 - [C] Result (FieldSprites.cs, Roster = New): shown member's job sprite on the world map, follows L1/R1,
   no flicker. FFV's cast keeps FFV's sprites. Duplicate classes in the party also tested (two Thieves).
 
+
+## Milestone 2: FFI world map ([Map] World = FFI, default FFV) (2026-12-09, WorldMapProbe + WorldMap)
+- [C] Extractor pulls map_10010 + map_far_world (ff1-cache/map/), FFI world buildings mo_ff1_b030..b035
+  (chara/ff1/) and the minimap world1 gps_screen/gps_overlay (gps/World1/).
+- [C] FFV's world map (Map_10010) is served from ResourceManager.completeAssetDic: pre-adding our
+  TextAssets/Textures at FFV's addresses before FFV loads them makes FFV use ours (new TextAsset(string)
+  works in interop). Replaced: package, tilemap, entity_default, attribute, collision, transportation,
+  encount_grid, tileset wmap_chip_001 (FFI's Map_10010.png), water controller + ripples (Repeat wrap),
+  minimap gps_screen_1 / gps_overlay_1.
+- [C] Silent hang on the loading chocobo if transportation has fewer layers than FFV's 7 (FFI has 4):
+  pad with empty layers.
+- [C] Silent hang if a building (object_type 5) uses FFI's mapobject asset ids 163..168 in FFV. Fix: set
+  them to FFV's world-castle id 244, then put FFI's sprite on the FieldMapObjectDefault's SpriteRenderer
+  (matched by position: field = (x - 2048 + w/2, 2048 - y)).
+- [C] Start point: FFI point-in 2 (outside Corneria) on map 1 via StartMap.
+- [C] No encounters: map row 1 replaced with steps 30000 (FFV's world monsters would appear otherwise).
+- [C] Tile-animation areas (object_type 1, e.g. 橋（tileanim）) must stay, or their tiles cycle every
+  frame. The Corneria bridge is shown built by setting its 9 tiles to their last animation frame.
+- [C] Dropped for now: object types 3 (town/dungeon entrances) and 11 (FFI screen/effect ids).

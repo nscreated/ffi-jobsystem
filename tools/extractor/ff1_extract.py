@@ -13,6 +13,11 @@ Output (under the cache folder):
   chara/<game>/<bundle>/anim_info.json field animation table (field bundles only)
   chara/<game>/jobs.json               the game's jobs: id, English name, battle and field bundle
   chara/<game>/names.json              the game's suggested-name pool (initialize_name), English
+  map/<Res/Map relative path>          FFI world map: every TextAsset (tilemap, attribute, collision,
+                                       encounter grid, entities, scripts, package.json) and texture of
+                                       the MAPS bundles, at its in-game path below Res/Map/ (e.g.
+                                       map/Map_10010/Map_10010/tilemap.json, map/Map_10010/Map_10010.png)
+  gps/World1/gps_screen_N.png, gps_overlay_N.png   FFI world-map minimap images
   manifest.json                        what was written, with the source game versions' bundle names
 """
 import argparse
@@ -45,10 +50,20 @@ SINGLES = [
 #   FFIII: bc_ff3_p001..p021 / mo_ff3_p001..p021_c00 (pNNN = FFIII job id NNN+1),
 #          Onion Knight per character: bc_ff3_p022_c00..c03 / mo_ff3_p022_c00..c03
 CHARA = {
-    "ff1": r"^(bc_ff1_p0(0[1-9]|1[0-2])|mo_ff1_p0(0[1-9]|1[0-2])_c00)$",
+    # + FFI world-map buildings mo_ff1_b030..b035 (Corneria castle, Temple of Fiends, Elf castle, Castle of
+    #   Ordeals, Mirage Tower, Western castle; FFI mapobject 163..168), same format as field sprites
+    "ff1": r"^(bc_ff1_p0(0[1-9]|1[0-2])|mo_ff1_p0(0[1-9]|1[0-2])_c00|mo_ff1_b03[0-5]_c00)$",
     "ff3": r"^(bc_ff3_p0(0[1-9]|1[0-9]|2[01])|bc_ff3_p022_c0[0-3]|mo_ff3_p0(0[1-9]|1[0-9]|2[01])_c00|mo_ff3_p022_c0[0-3])$",
 }
 EXPECTED = {"bc": (32, 32), "mo": (16, 16)}
+
+# ---- Maps (bundle base names, FFI) ---------------------------------------------------
+# map_10010 = the world map; map_far_world = its far-background / water textures.
+MAPS = ["map_10010", "map_far_world"]
+# FFI world-map minimap (GPS): Res/World/Gps/World1/gps_screen_N / gps_overlay_N
+GPS = ["world1"]
+GPS_ROOT = "Assets/GameAssets/Serial/Res/World/Gps/"
+MAP_ROOT = "Assets/GameAssets/Serial/Res/Map/"
 
 MASTER = "Assets/GameAssets/Serial/Data/Master/"
 TEXT = "Assets/GameAssets/Serial/Data/Message/system_en.txt"
@@ -153,7 +168,7 @@ def extract_chara(UnityPy, game, base, paths, out_dir, log):
                 canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
                 canvas.paste(img, ((w - img.size[0]) // 2, h - img.size[1]))
                 img = canvas
-            if EXPECTED.get(kind) and (w, h) != EXPECTED[kind]:
+            if EXPECTED.get(kind) and (w, h) != EXPECTED[kind] and "_b0" not in base:
                 warn += 1
                 log(f"    WARNING: {base}/{s.m_Name} is {w}x{h}, expected {EXPECTED[kind][0]}x{EXPECTED[kind][1]}")
             save_png(img, os.path.join(dest, f"{s.m_Name}.png"))
@@ -164,6 +179,30 @@ def extract_chara(UnityPy, game, base, paths, out_dir, log):
         json.dump({"game": game, "bundle": base, "kind": "battle" if kind == "bc" else "field",
                    "sprites": dict(sorted(meta.items()))}, f, indent=1)
     return len(meta), warn
+
+
+def extract_map(UnityPy, paths, out_dir):
+    """One map bundle -> each TextAsset / Texture2D at its path below Res/Map/. Returns written paths."""
+    written = []
+    for b in paths:
+        env = UnityPy.load(b)
+        for key, ref in env.container.items():
+            if not key.startswith(MAP_ROOT) or ref.type.name not in ("TextAsset", "Texture2D"):
+                continue
+            rel = key[len(MAP_ROOT):]
+            dest = os.path.join(out_dir, *rel.split("/"))
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            o = ref.read()
+            if ref.type.name == "TextAsset":
+                raw = o.m_Script
+                data = raw.encode("utf-8", "surrogateescape") if isinstance(raw, str) else bytes(raw)
+                with open(dest + ".tmp", "wb") as f:
+                    f.write(data)
+                os.replace(dest + ".tmp", dest)
+            else:
+                save_png(o.image, dest if dest.lower().endswith(".png") else dest + ".png")
+            written.append(rel)
+    return written
 
 
 def jobs_table(UnityPy, game, bmap):
@@ -287,6 +326,45 @@ def main():
                 failures += 1
         except Exception as e:
             print(f"  FAILED: jobs.json: {type(e).__name__}: {e}")
+            failures += 1
+
+    # FFI world map
+    manifest["map"] = {}
+    for base in MAPS:
+        print(f"\n- map: ff1 {base}")
+        paths = bmaps["ff1"].get(base, [])
+        if not paths:
+            print("  FAILED: bundle not found")
+            failures += 1
+            continue
+        try:
+            files = extract_map(UnityPy, paths, os.path.join(out, "map"))
+            manifest["map"][base] = sorted(files)
+            print(f"  OK: {len(files)} files")
+        except Exception as e:
+            print(f"  FAILED: {base}: {type(e).__name__}: {e}")
+            failures += 1
+
+    # FFI world-map minimap
+    for base in GPS:
+        print(f"\n- gps: ff1 {base}")
+        paths = bmaps["ff1"].get(base, [])
+        n = 0
+        try:
+            for b in paths:
+                env = UnityPy.load(b)
+                for key, ref in env.container.items():
+                    if key.startswith(GPS_ROOT) and ref.type.name == "Texture2D":
+                        dest = os.path.join(out, "gps", *key[len(GPS_ROOT):].split("/"))
+                        os.makedirs(os.path.dirname(dest), exist_ok=True)
+                        save_png(ref.read().image, dest)
+                        manifest["map"].setdefault(base, []).append(key[len(GPS_ROOT):])
+                        n += 1
+            print(f"  OK: {n} files" if n else "  FAILED: no textures")
+            if not n:
+                failures += 1
+        except Exception as e:
+            print(f"  FAILED: {base}: {type(e).__name__}: {e}")
             failures += 1
 
     with open(os.path.join(out, "manifest.json"), "w") as f:
