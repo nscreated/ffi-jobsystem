@@ -10,7 +10,7 @@ namespace FFV.FF1Mod;
 // (docs/JOB-PROGRESSION-SPEC.md). All share Bartz's level-1 base row (user decision: identical base; jobs
 // differentiate them). The battle sprite follows the job: FFI / FFIII groups from ff1-cache (CacheSprites),
 // FFV's own sprite for Samurai, Dancer and Mime. Field sprite: Bartz's for now (not yet replaced).
-// Switch [NewGame] Roster = FFV | New (default FFV). Rows are added once, before the party menu opens.
+// Switch [NewGame] Roster = New | FFV (default New since sub-milestone 3; FFV = the old Bartz..Krile roster). Rows are added once, before the party menu opens.
 internal static class NewCharacters
 {
     internal static ConfigEntry<string> Roster;
@@ -77,7 +77,7 @@ internal static class NewCharacters
 
     internal static void Bind(ConfigFile cfg)
     {
-        Roster = cfg.Bind("NewGame", "Roster", "FFV",
+        Roster = cfg.Bind("NewGame", "Roster", "New",
             new ConfigDescription(
                 "New = the party menu offers six new characters (one per starting job, FFI/FFIII sprites per job) " +
                 "instead of FFV's cast. FFV = Bartz, Lenna, Galuf, Faris, Krile.",

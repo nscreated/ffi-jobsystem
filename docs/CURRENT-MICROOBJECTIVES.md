@@ -1,4 +1,4 @@
-# Current micro-objectives (Milestone 2, sub-milestone 1)
+# Current micro-objectives (Milestone 2)
 
 Goal: New Game shows an FFI-style four-slot party select (class + name, duplicates allowed). On confirm,
 the game starts immediately on the world map, on foot, with those four characters, at the spot where Bartz
@@ -7,9 +7,16 @@ gets control in stock FFV. Sub-milestones 2 (six FFI characters) and 3 (hide FFV
 Design decisions live in docs/PROJECT-SPEC.md (FFV mechanics for everything, FFI class mapping,
 large-roster goal). Findings live in docs/RECENT-FINDINGS.md.
 
-Status: sub-milestone 1 is COMPLETE. MO-1, MO-2, MO-3, MO-4, MO-5 and MO-7 are DONE (tags m2-startmap,
-m2-startmap-v2, m2-mo4, m2-mo2, m2-mo1, m2-mo7, m2-mo5). MO-6 is scrapped; MO-5d moved to sub-milestone 2.
-Next: sub-milestone 2.
+Status: sub-milestones 1, 2 and 3 are COMPLETE (2026-12-09).
+- Sub-milestone 1: MO-1, MO-2, MO-3, MO-4, MO-5 and MO-7 DONE (tags m2-startmap, m2-startmap-v2, m2-mo4,
+  m2-mo2, m2-mo1, m2-mo7, m2-mo5). MO-6 scrapped.
+- Sub-milestone 2: six new characters (status 7..12, no canon names, one per starting job, identical base
+  stats), FFI/FFIII battle, menu and field sprites per job, FFI's suggested-name pool, max HP/MP recomputed
+  after the job switch. Details in RECENT-FINDINGS (stage A, stage B, HP/MP, field sprites).
+- Sub-milestone 3: [NewGame] Roster defaults to New, so the party menu offers only the six new characters
+  and FFV's cast never joins. Roster = FFV keeps the old Bartz..Krile roster (kept on purpose: FFV
+  characters may become playable later).
+Next: discuss what follows (see "After sub-milestone 3").
 
 Order and why: the party data layer is needed by the menu; the pause makes the menu possible; the menu comes
 last because it only produces inputs the earlier pieces already accept (a config file stands in for it
@@ -112,21 +119,15 @@ until then). Skipping the opening is done, so every test now takes about 25 s fr
 - Open decisions (not done): Faris's row starts at level 3 / exp 50; starting gear; the stray commands
   39/31 (hidden in the menu). MO-5's menu will call PartyApply.Apply directly (Flow = Menu, OnConfirm).
 
-## After sub-milestone 1
-- Sub-milestone 2: six FFI characters as new character_status / growth_curve / intermediate_growth_curve /
-  exp_table / character_asset rows, built to fit FFV's growth system (see spec: FFV mechanics for
-  everything, FFI classes mapped to FFV jobs), gear and command mapping by name, FFI sprites in the
-  extractor. Includes the FFI skin for the party menu (former MO-5d).
-- Sub-milestone 3: hide the FFV characters from the menu.
-- Job spec (docs/JOB-PROGRESSION-SPEC.md, 2026-12-09): the party menu roster must move to the six starting
-  jobs (Knight, Monk, Thief, White Mage, Black Mage, Red Mage); today it offers Mystic Knight and
-  Beastmaster, which the spec locks behind the Earth Crystal. Sprite sources now include FFIII; the
-  extractor already pulls all FFI + FFIII job sprites (see RECENT-FINDINGS). Later sub-milestones; nothing changed yet.
+## After sub-milestone 3
+- Former MO-5d (FFI skin for the party menu) is still open; it was moved into sub-milestone 2 but not done.
+- Gear and command mapping by name (sub-milestone 2 plan) is not done; jobs are not yet changeable in game.
 - Large owned roster (30+) and FFVI-style selector: untested goal, see spec.
 - Then discuss the worldmap and monsters.
 
 ## Parking lot
-HP/MP formula (Bartz level 1 HP 36 vs curve 20); later story Join* scripts overwriting a custom party;
+Field sprites in towns, dungeons and vehicles untested; the hidden 5th (reserve) character is an
+unnamed copy of the first new character; later story Join* scripts overwriting a custom party;
 save safety after the skip and which of the Magicite mod's 15 story flags matter; DumpParty printed
 nothing after the field loaded in the skip run (tag or trigger unknown); relation between spawn pixels
 (point 1000 at 2512,2416) and entityPos (472,-366) unresolved; StartMapTest is superseded by StartMap (can be
