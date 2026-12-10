@@ -8,20 +8,22 @@ Switch: `[Monsters] Ffi = Off | On` (default Off). With it on, the FFI world map
 
 ## Pipeline
 
-1. `python3 tools/monsters/gen.py [out]` reads both games' master data, English text and monster AI
-   scripts from `extracted/` (`{ffi,ffv}-master`, `-text`, `-ai`). It writes
-   `<FFV>/BepInEx/ff1-cache/monsters/`:
+1. **The extractor** (`tools/extractor`, the `monsters` step) needs the FFV install as well, because
+   monsters are scaled against FFV's. It:
+   - copies FFI's 58 monster sprite bundles (`mn_ff1_NNN`, 520 KB) to `ff1-cache/monsters/sprites/` as-is;
+   - dumps both games' monster tables, English text and monster AI scripts to `ff1-cache/monsters/src/`;
+   - runs `tools/monsters/gen.py` on that dump.
+
+   For development, `python3 tools/monsters/gen.py [out]` does the same from `extracted/`. Both give
+   identical rows (checked). gen.py writes:
    - `rows/*.csv`: FFV-format rows.
    - `messages.tsv`: names.
    - `ai/*.json`: AI scripts.
    - `report.tsv`: every monster's FFI stats → FFV stats and its action tables, for review.
-2. `sprites/mn_ff1_NNN.bundle` holds FFI's own monster sprite bundles, copied from the FFI install
-   (58 bundles, 520 KB, loaded as-is with `AssetBundle.LoadFromFile`).
-   **TODO:** fold this copy, and the `extracted/` dumps gen.py needs, into the extractor.
-3. `src/FFV.FF1Mod/FfiMonsters.cs` adds the rows to `MasterManager` lists, the names to the message
+2. `src/FFV.FF1Mod/FfiMonsters.cs` adds the rows to `MasterManager` lists, the names to the message
    dictionary, the AI scripts (TextAssets, path group `monster_ai`) and the sprites (path groups
-   `mn_ff1_NNN`, keys `MN_FF1_NNN_C00`) to `ResourceManager`. It puts the assets back if FFV unloads
-   them.
+   `mn_ff1_NNN`, keys `MN_FF1_NNN_C00`, loaded with `AssetBundle.LoadFromFile`) to `ResourceManager`. It
+   puts the assets back if FFV unloads them.
 
 ### Ids
 

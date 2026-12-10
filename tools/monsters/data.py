@@ -1,11 +1,18 @@
 """Shared loaders for the FFI -> FFV monster port (recon + generator).
 
-Reads the extracted master CSVs, English system text and monster AI scripts of both games from
-extracted/{ffi,ffv}-master, -text, -ai (produced by the recon dumps; see docs/MONSTERS-PLAN.md).
+Reads the master CSVs, English system text and monster AI scripts of both games from
+<ROOT>/{ffi,ffv}-master/<table>, -text/system_en, -ai/<script>.json. ROOT defaults to extracted/ (recon
+dumps); the extractor writes the same layout to ff1-cache/monsters/src and calls set_root.
 """
 import csv, glob, json, os
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "extracted")
+
+
+def set_root(path):
+    """Read from another folder with the same layout (the extractor writes one: ff1-cache/monsters/src)."""
+    global ROOT
+    ROOT = path
 
 
 def table(game, name):
@@ -23,7 +30,7 @@ def text(game):
     with open(path, encoding="utf-8") as f:
         for line in f:
             if "\t" in line:
-                k, v = line.rstrip("\n").split("\t", 1)
+                k, v = line.rstrip("\r\n").split("\t", 1)
                 out[k] = v
     return out
 

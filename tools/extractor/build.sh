@@ -14,6 +14,7 @@ for pkg in UnityPy fmod_toolkit pyfmodex astc_encoder archspec texture2ddecoder 
   fi
 done
 
-.venv/bin/pyinstaller --onefile --clean --name ff1-extract "${ARGS[@]}" ff1_extract.py
+# tools/monsters (gen.py, data.py) is imported at run time for the monsters step
+.venv/bin/pyinstaller --onefile --clean --name ff1-extract --paths ../monsters --hidden-import gen --hidden-import data "${ARGS[@]}" ff1_extract.py
 echo
 echo "Built: $(pwd)/dist/ff1-extract"

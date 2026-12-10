@@ -19,6 +19,10 @@ Output (under the cache folder):
                                        map/Map_10010/Map_10010/tilemap.json, map/Map_10010/Map_10010.png)
   gps/World1/gps_screen_N.png, gps_overlay_N.png   FFI world-map minimap images
   audio/ff1_bgm.bundle                 FFI's BGM bundle (copied as is)
+  monsters/                            FFI monsters for FFV (tools/monsters/gen.py, docs/MONSTERS.md):
+                                       sprites/mn_ff1_NNN.bundle (FFI's own, copied as is), rows/*.csv,
+                                       messages.tsv, ai/*.json, report.tsv; src/ = the master tables,
+                                       English text and monster AI scripts of FFI and FFV it was built from
   manifest.json                        what was written, with the source game versions' bundle names
 """
 import argparse
@@ -68,6 +72,9 @@ GPS_ROOT = "Assets/GameAssets/Serial/Res/World/Gps/"
 MAP_ROOT = "Assets/GameAssets/Serial/Res/Map/"
 
 MASTER = "Assets/GameAssets/Serial/Data/Master/"
+MONSTER_TABLES = ["ability", "attribute_group", "condition_group", "content", "encount_area", "encount_area_grid",
+                  "function_group", "monster", "monster_ai_script", "monster_asset", "monster_party", "monster_set",
+                  "species_group"]
 TEXT = "Assets/GameAssets/Serial/Data/Message/system_en.txt"
 # -----------------------------------------------------------------------------
 
@@ -230,6 +237,48 @@ def jobs_table(UnityPy, game, bmap):
     return jobs, [n for n in pool if n]
 
 
+def extract_monsters(UnityPy, bmap_ffi, bmap_ffv, out):
+    """FFI monsters for FFV: copy FFI's monster sprite bundles, dump both games' monster data to
+    monsters/src, then run tools/monsters/gen.py on it (rows, names, AI scripts)."""
+    dest = os.path.join(out, "monsters")
+    sprites = os.path.join(dest, "sprites")
+    os.makedirs(sprites, exist_ok=True)
+    n = 0
+    for base, paths in sorted(bmap_ffi.items()):
+        if re.match(r"^mn_ff1_\d+$", base) and len(paths) == 1:
+            shutil.copyfile(paths[0], os.path.join(sprites, base + ".bundle"))
+            n += 1
+    src = os.path.join(dest, "src")
+    for game, bmap in (("ffi", bmap_ffi), ("ffv", bmap_ffv)):
+        files = read_text_asset(UnityPy, bmap.get("master", []), {MASTER + t + ".csv" for t in MONSTER_TABLES})
+        os.makedirs(os.path.join(src, game + "-master"), exist_ok=True)
+        for t in MONSTER_TABLES:
+            if MASTER + t + ".csv" not in files:
+                raise RuntimeError(f"{game}: master table {t} not found")
+            with open(os.path.join(src, game + "-master", t), "w", encoding="utf-8", newline="") as f:
+                f.write(files[MASTER + t + ".csv"])
+        text = read_text_asset(UnityPy, bmap.get("message", []), {TEXT}).get(TEXT, "")
+        os.makedirs(os.path.join(src, game + "-text"), exist_ok=True)
+        with open(os.path.join(src, game + "-text", "system_en"), "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+        ai_dir = os.path.join(src, game + "-ai")
+        os.makedirs(ai_dir, exist_ok=True)
+        for b in bmap.get("monster_ai", []):
+            env = UnityPy.load(b)
+            for key, ref in env.container.items():
+                if ref.type.name == "TextAsset" and key.endswith(".json"):
+                    raw = ref.read().m_Script
+                    data = raw.encode("utf-8", "surrogateescape") if isinstance(raw, str) else bytes(raw)
+                    with open(os.path.join(ai_dir, os.path.basename(key)), "wb") as f:
+                        f.write(data)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "monsters"))
+    import data as mdata  # tools/monsters (bundled into the executable by PyInstaller)
+    import gen as mgen
+    mdata.set_root(src)
+    mgen.Gen().run(dest)
+    return n
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -249,13 +298,12 @@ def main():
             sys.exit(f"ERROR: no Unity bundles found under '{path}'. Point me at the folder containing '{exe}'.")
         installs[key] = path
 
-    if args.out:
-        out = args.out
-    else:
-        ffv = args.ffv or ask("Path to your FINAL FANTASY V Pixel Remaster folder", detect(FFV_DIRNAME))
-        if not ffv or not os.path.isdir(ffv):
-            sys.exit(f"ERROR: FFV folder '{ffv}' not found.")
-        out = os.path.join(ffv, "BepInEx", "ff1-cache")
+    # FFV's own install: the output folder, and FFV's monster data (monsters are scaled against it)
+    ffv = args.ffv or (detect(FFV_DIRNAME) if args.out else None) or \
+        ask("Path to your FINAL FANTASY V Pixel Remaster folder", detect(FFV_DIRNAME))
+    if not args.out and (not ffv or not os.path.isdir(ffv)):
+        sys.exit(f"ERROR: FFV folder '{ffv}' not found.")
+    out = args.out or os.path.join(ffv, "BepInEx", "ff1-cache")
     os.makedirs(out, exist_ok=True)
 
     print("\nLoading UnityPy (first run can take a few seconds)...")
@@ -381,6 +429,20 @@ def main():
         print(f"  OK: {os.path.getsize(dest) // (1024 * 1024)} MiB")
     else:
         print(f"  FAILED: expected 1 ff1_bgm bundle, found {len(paths)}")
+        failures += 1
+
+    # FFI monsters (scaled against FFV's own monsters)
+    print("\n- monsters: ff1 mn_ff1_* + FFI / FFV monster data -> rows, names, AI")
+    if ffv and bundle_dir(ffv):
+        try:
+            n = extract_monsters(UnityPy, bmaps["ff1"], bundles_by_base(bundle_dir(ffv)), out)
+            manifest["monsters"] = {"sprite_bundles": n}
+            print(f"  OK: {n} sprite bundles")
+        except Exception as e:
+            print(f"  FAILED: monsters: {type(e).__name__}: {e}")
+            failures += 1
+    else:
+        print("  FAILED: FFV install not found (needed to scale the monsters); pass --ffv")
         failures += 1
 
     with open(os.path.join(out, "manifest.json"), "w") as f:
