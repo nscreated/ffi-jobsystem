@@ -22,7 +22,8 @@ namespace FFV.FF1Mod;
 // ResourceManager.completeAssetDic at its own address; a path-table group mirrors FFV's entries (MirrorGroup).
 // The map / package name stays "Map_10010": FFV derives world-map behaviour from it, and any other name
 // leaves the map entry hanging on the loading screen (tested: Map_11010, Map_10010_ff1, also with FFV's
-// own files). Row 1001: script / area of FFV's world, no random battles (steps 30000), FFI's world theme.
+// own files). Row 1001: script / area of FFV's world, FFI's world theme; random battles only with FFI's
+// monsters ([Monsters] Ffi = On: FFI's encounter grid and steps), otherwise none (steps 30000).
 // Trimmed for now (no towns, no story): the package keeps no event entities / scripts, and the default
 // entities drop object types 3 and 11 (see TrimEntities); buildings get FFI sprites (Buildings). The
 // Corneria bridge is shown built.
@@ -72,7 +73,11 @@ internal sealed class WorldMap : MonoBehaviour
     //        else FFV's (2); no random battles (steps 30000: FFI's grid numbers point at unrelated FFV areas);
     //   gps (minimap): world1 variant 1 for now, own point group with no points (FFV's town icons would be
     //        at FFV positions).
-    private const string MapRow = "{0},{1},{2},None,1,{3},0,0,30000,30000,0,0,1,1,1,3,0,1,1,0";
+    private const string MapRow = "{0},{1},{2},None,1,{3},0,0,{4},0,{5},1,1,3,0,1,1,0";
+    // encounters: without FFI monsters none (steps 30000, FFV's grid 1); with [Monsters] Ffi = On FFI's own
+    // world encounters: FFI's steps (150-200, -5) and grid 11 (FFI's grid 1 under a new id, FfiMonsters)
+    private static string Steps => FfiMonsters.On ? "150,200,5" : "30000,30000,0";
+    private static int EncounterGrid => FfiMonsters.On ? 6 : 1;
     private const string GpsRow = "{0},{0},{0}," + GpsGroup + ",gps_overlay_1,gps_screen_1,256,256";
     // minimap images: FFI's, in a path-table group of their own (FFV's world1 stays as it is)
     private const string FfvGpsGroup = "world1", GpsGroup = "world1_ff1";
@@ -100,10 +105,10 @@ internal sealed class WorldMap : MonoBehaviour
         var groups = mm?.GetList<Last.Data.Master.GpsPointGroup>();
         if (maps == null || gps == null || groups == null || maps.Count == 0 || gps.Count == 0) return false;
         int bgm = FfiMusic.Ready ? FfiMusic.WorldBgm : 2;
-        maps[MapId] = new Last.Data.Master.Map(string.Format(MapRow, MapId, MapName, Group, bgm));
+        maps[MapId] = new Last.Data.Master.Map(string.Format(MapRow, MapId, MapName, Group, bgm, Steps, EncounterGrid));
         gps[MapId] = new Last.Data.Master.Gps(string.Format(GpsRow, MapId));
         groups[MapId] = new Last.Data.Master.GpsPointGroup(string.Format(GpsGroupRow, MapId));
-        Plugin.L.LogInfo($"[WORLD] map {MapId} ({MapName}, group {Group}): bgm {maps[MapId].BgmId}, steps {maps[MapId].RequiredStepsMin}; gps row {MapId}");
+        Plugin.L.LogInfo($"[WORLD] map {MapId} ({MapName}, group {Group}): bgm {maps[MapId].BgmId}, steps {maps[MapId].RequiredStepsMin}, encounter grid {maps[MapId].EncountAreaGridId}; gps row {MapId}");
         return true;
     }
 
@@ -197,6 +202,7 @@ internal sealed class WorldMap : MonoBehaviour
             if (name == "entity_default") text = TrimEntities(text);
             if (name == "tilemap") text = FarToOwnGroup(FinalFrames(RenameTileset(text), bridge, "bridge"));
             if (name == "transportation") text = PadTransportation(text);
+            if (name == "encount_grid") text = EncounterCells(text);
             AddText($"{Root}Map_10010/Map_10010/{name}", text);
         }
 
@@ -353,6 +359,30 @@ internal sealed class WorldMap : MonoBehaviour
             var sr = b.Entity.SpriteRenderer;
             if (sr != null && sr.sprite != b.Sprite) sr.sprite = b.Sprite;
         }
+    }
+
+    // Each tile's encounter cell number (FFI's 100..): with FFI monsters on, + 1000 so it names FFI's
+    // encounter areas under their new ids (encount_area_grid_number 1100.., FfiMonsters); otherwise left
+    // alone (encounters are off then: steps 30000).
+    private static string EncounterCells(string json)
+    {
+        if (!FfiMonsters.On) return json;
+        var root = JsonNode.Parse(json)!;
+        int n = 0, u = 0;
+        // "cells": the number per tile; "unique_grid_number": the numbers used (FFV builds its tables from it)
+        foreach (var (key, count) in new[] { ("cells", 0), ("unique_grid_number", 1) })
+        {
+            var arr = root[key]?.AsArray();
+            if (arr == null) continue;
+            for (int i = 0; i < arr.Count; i++)
+                if (int.TryParse(arr[i]!.GetValue<string>(), out int v) && v > 0)
+                {
+                    arr[i] = (v + 500).ToString();
+                    if (count == 0) n++; else u++;
+                }
+        }
+        Plugin.L.LogInfo($"[WORLD] encount_grid: {n} cells, {u} area numbers moved to FFI's encounter areas (+1000)");
+        return root.ToJsonString();
     }
 
     private static string TrimEntities(string json)

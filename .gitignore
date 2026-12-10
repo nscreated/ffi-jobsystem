@@ -25,3 +25,4 @@ tools/extractor/*.spec
 
 # third-party mods kept for study only; never redistribute
 research/
+__pycache__/

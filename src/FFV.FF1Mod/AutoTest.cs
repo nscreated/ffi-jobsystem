@@ -19,19 +19,26 @@ namespace FFV.FF1Mod;
 //        [AUTOTEST] RESULT loaded map=<id> pos=(x,y) after <s> s
 //        [AUTOTEST] RESULT stuck after <s> s: tasks [...]          (no finish within TimeoutSeconds)
 //        [AUTOTEST] RESULT failed: <why>                             (title / menu never reached)
-//   4. waits HoldSeconds (time for a screenshot), then quits the game if QuitAfter.
+//   4. optional battle ([AutoTest] Battle = <monster_party id>): starts that encounter on the map through FFV's own
+//      encounter call (FieldController IMapEncounter.ExcuteEncount) and logs
+//        [AUTOTEST] RESULT battle party=<id> after <s> s: <name> #<monster id> hp a/b asset <id>; ...
+//      once every enemy has a sprite, or 'battle failed: ...' after TimeoutSeconds;
+//   5. waits HoldSeconds (time for a screenshot), then quits the game if QuitAfter.
 // Never saves.
 internal sealed class AutoTest : MonoBehaviour
 {
     internal static ConfigEntry<string> Run;
     internal static ConfigEntry<float> Timeout, Hold;
     internal static ConfigEntry<bool> QuitAfter;
-    internal static ConfigEntry<int> StartMapEntry;
+    internal static ConfigEntry<int> StartMapEntry, Battle;
+    internal static ConfigEntry<float> BattleWatch;
+    internal static ConfigEntry<int> EnemyHpPercent;
+    internal static ConfigEntry<bool> PartyRefill, Walk;
     // test only: start map for StartMap (0 = normal); applies only while Run is on
     internal static int StartMap => On && StartMapEntry != null ? StartMapEntry.Value : 0;
     internal static bool On => Run != null && Run.Value == "NewGame";
 
-    private enum Step { Title, PartyMenu, Loading, Hold, Done }
+    private enum Step { Title, PartyMenu, Loading, Battle, Walk, Watch, Hold, Done }
     private Step _step = Step.Title;
     private float _next, _stepAt, _start;
     private string _lastTitle = "";
@@ -48,7 +55,13 @@ internal sealed class AutoTest : MonoBehaviour
         Hold = cfg.Bind("AutoTest", "HoldSeconds", 3f, "Seconds to stay on the result before quitting.");
         QuitAfter = cfg.Bind("AutoTest", "QuitAfter", true, "Quit the game after the result.");
         StartMapEntry = cfg.Bind("AutoTest", "StartMap", 0, "Test only: start the new game on this map id (0 = normal; StartMap = WorldMap needed).");
+        Battle = cfg.Bind("AutoTest", "Battle", 0, "Test only: after the map loads, start a battle with this monster_party id (0 = none).");
+        BattleWatch = cfg.Bind("AutoTest", "BattleWatchSeconds", 25f, "Test only: seconds to watch the battle (pressing Confirm for the party) before the result.");
+        EnemyHpPercent = cfg.Bind("AutoTest", "EnemyHpPercent", 0, "Test only: when the battle starts, set each enemy's HP to this % of max (0 = leave), e.g. to reach a boss's low-HP phase.");
+        PartyRefill = cfg.Bind("AutoTest", "PartyRefill", false, "Test only: keep the party's HP full while watching the battle, so the AI can be watched longer.");
+        Walk = cfg.Bind("AutoTest", "Walk", false, "Test only: after the map loads, walk left/right until a random battle starts, then watch it like Battle.");
         if (!On) return;
+        if (Battle.Value > 0 || Walk.Value) BattleLog.Patch();
         try { IL2CPPChainloader.AddUnityComponent<AutoTest>(); }
         catch (Exception e) { Plugin.L.LogError("[AUTOTEST] could not start: " + e); }
     }
@@ -66,6 +79,9 @@ internal sealed class AutoTest : MonoBehaviour
                 case Step.Title: TitleStep(); break;
                 case Step.PartyMenu: MenuStep(); break;
                 case Step.Loading: LoadStep(); break;
+                case Step.Battle: BattleStep(); break;
+                case Step.Walk: WalkStep(); break;
+                case Step.Watch: WatchStep(); break;
                 case Step.Hold:
                     if (Time.unscaledTime - _stepAt >= Hold.Value) Finish();
                     break;
@@ -175,7 +191,10 @@ internal sealed class AutoTest : MonoBehaviour
             if (Time.unscaledTime - _readySince >= 1f)
             {
                 var pos = _player.GetEntityPosition();
-                Result($"loaded map={CurMap()} pos=({pos.x:F0},{pos.y:F0}) after {t:F1} s; {Gps()}");
+                string loaded = $"loaded map={CurMap()} pos=({pos.x:F0},{pos.y:F0}) after {t:F1} s; {Gps()}";
+                if (Walk.Value) { L(loaded); _fieldMap = fieldMap; Go(Step.Walk); }
+                else if (Battle.Value > 0) { L(loaded); _fieldMap = fieldMap; Go(Step.Battle); }
+                else Result(loaded);
             }
             return;
         }
@@ -186,6 +205,213 @@ internal sealed class AutoTest : MonoBehaviour
         string where = _player != null ? $"({_player.GetEntityPosition().x:F0},{_player.GetEntityPosition().y:F0})" : "-";
         Result($"stuck after {t:F0} s: map={CurMap()} fieldMap={map} player={_player != null} pos={where} " +
                $"init={init} loadingScreen={loading} taskMachine={(tm == null ? "none" : running.ToString())} tasks [{string.Join(", ", names)}]");
+    }
+
+    // ---- 4. battle ----
+    private global::FieldMap _fieldMap;
+    private bool _encountSent;
+    private float _enemiesSince = -1f;
+
+    private void BattleStep()
+    {
+        float t = Time.unscaledTime - _stepAt;
+        if (!_encountSent)
+        {
+            if (t < 1f) return;
+            _encountSent = true;
+            var party = Last.Data.Master.MasterManager.Instance.GetData<Last.Data.Master.MonsterParty>(Battle.Value);
+            if (party == null) { Result($"battle failed: no monster_party {Battle.Value}"); return; }
+            var fc = _fieldMap != null ? _fieldMap.fieldController : null;
+            if (fc == null) { Result("battle failed: no FieldController"); return; }
+            L($"encounter party {Battle.Value}");
+            fc.Last_Map_IMapEncounter_ExcuteEncount(party, 0);
+            return;
+        }
+        var bp = Last.Battle.BattlePlugManager.instance;
+        var list = bp?.BattleStatusControl?.BattleStatusControlInfo?.BattleEnemyDatasList;
+        int n = list?.Count ?? 0;
+        if (n > 0 && bp.isBattle)
+        {
+            if (_enemiesSince < 0f) { _enemiesSince = Time.unscaledTime; L($"battle up: {n} enemies"); }
+            if (Time.unscaledTime - _enemiesSince >= 3f)
+            {
+                L($"battle party={Battle.Value} after {t:F1} s: {Enemies(list)}");
+                _battleText = Enemies(list);
+                if (EnemyHpPercent.Value > 0)
+                    foreach (var e in list)
+                    {
+                        var p = e?.BattleUnitDataInfo?.Parameter;
+                        if (p != null) p.CurrentHP = Math.Max(1, p.ConfirmedMaxHp() * EnemyHpPercent.Value / 100);
+                    }
+                if (EnemyHpPercent.Value > 0) L($"enemy HP set to {EnemyHpPercent.Value}%");
+                Go(Step.Watch);
+                return;
+            }
+        }
+        if (t > Timeout.Value)
+            Result($"battle failed after {t:F0} s: isBattle={bp?.isBattle} enemies={n}");
+    }
+
+    // ---- 4b. walk until a random encounter ----
+    private int _walkDir;
+    private float _nextTurn;
+    private Vector3 _lastPos;
+    private void WalkStep()
+    {
+        float t = Time.unscaledTime - _stepAt;
+        var bp = Last.Battle.BattlePlugManager.instance;
+        if (bp != null && bp.isBattle)
+        {
+            GameInput.Release();
+            L($"encounter after {t:F1} s: party {bp.MonsterParty?.Id}");
+            _encountSent = true;          // BattleStep then waits for the enemies like a forced battle
+            Go(Step.Battle);
+            return;
+        }
+        if (t > 120f) { GameInput.Release(); Result($"walk: no encounter in 120 s (pos {(_player != null ? _player.GetEntityPosition().ToString() : "-")})"); return; }
+        if (Time.unscaledTime >= _nextTurn)
+        {
+            _nextTurn = Time.unscaledTime + 1.5f;
+            Vector3 pos = _player != null ? (Vector3)_player.GetEntityPosition() : Vector3.zero;
+            if (_walkDir > 0) L($"walk: pos {pos} (moved {(pos - _lastPos).magnitude:F0}); {EncounterHere()}");
+            else { L("walk: " + EncounterRows()); L("walk: " + EncounterBuilt()); }
+            _lastPos = pos;
+            _walkDir++;
+            // first south (away from the start town: FFI has no encounters right at Corneria's gate), then
+            // back and forth west / east over open ground
+            var (key, label) = _walkDir <= 2 ? (Il2CppSystem.Input.Key.Down, "down")
+                : (_walkDir % 2 == 1) ? (Il2CppSystem.Input.Key.Left, "left") : (Il2CppSystem.Input.Key.Right, "right");
+            GameInput.Hold(key, label, 1.5f);
+        }
+    }
+
+    // what FFV's encounter lookup gives for the player's tile (monster set id, or none)
+    private string EncounterHere()
+    {
+        try
+        {
+            var fc = _fieldMap != null ? _fieldMap.fieldController : null;
+            if (fc == null || _player == null) return "encounter ?";
+            var info = fc.GetEncountInfo(_player, false);
+            return info == null ? "encounter info none" : $"monster set {(info.Table == null ? "none" : info.Table.MonsterSetId.ToString())}";
+        }
+        catch (Exception e) { return "encounter error " + e.Message; }
+    }
+
+    // what FFV built from the map's encount_grid: per grid cell a table (monster set) or none
+    private string EncounterBuilt()
+    {
+        try
+        {
+            var model = _fieldMap?.mapManager?.CurrentMapModel;
+            var ae = model?.Attribute?.EncountData;
+            if (ae == null) return "built: no AttributeEncount";
+            var cells = ae.EncountCells;
+            var sets = new List<string>();
+            int nonNull = 0;
+            if (cells != null)
+                for (int i = 0; i < cells.Length; i++)
+                    if (cells[i] != null) { nonNull++; if (sets.Count < 10) sets.Add($"{i}:{cells[i].MonsterSetId}"); }
+            var cd = ae.CellDatas;
+            var cdSample = new List<string>();
+            if (cd != null) for (int i = 0; i < cd.Length && cdSample.Count < 8; i += Math.Max(1, cd.Length / 8)) cdSample.Add(cd[i].ToString());
+            return $"built: grid {ae.GridWidth}x{ae.GridHeight} map {ae.MapWidth}x{ae.MapHeight} start ({ae.StartPointX},{ae.StartPointY}); " +
+                   $"cells {cells?.Length ?? -1} ({nonNull} with a table: {string.Join(" ", sets)}); cellDatas {cd?.Length ?? -1} [{string.Join(" ", cdSample)}]";
+        }
+        catch (Exception e) { return "built ? " + e.Message; }
+    }
+
+    // the master rows behind map 1001's encounters, as FFV sees them now
+    private static string EncounterRows()
+    {
+        try
+        {
+            var mm = Last.Data.Master.MasterManager.Instance;
+            var map = mm.GetData<Last.Data.Master.Map>(Last.Management.UserDataManager.Instance().CurrentMapId);
+            var grid = map != null ? mm.GetData<Last.Data.Master.EncountAreaGrid>(map.EncountAreaGridId) : null;
+            int found = 0, n1144 = 0, set = 0;
+            foreach (var kv in mm.GetList<Last.Data.Master.EncountArea>())
+            {
+                if (kv.Value.EncountAreaGridNumber >= 1000) found++;
+                if (kv.Value.EncountAreaGridNumber == 1144) { n1144 = kv.Key; set = kv.Value.Foot07MonsterSet; }
+            }
+            var ms = set > 0 ? mm.GetData<Last.Data.Master.MonsterSet>(set) : null;
+            var loaded = new List<string>();
+            foreach (var kv in Last.Management.ResourceManager.Instance.completeAssetDic)
+                if (kv.Key.Contains("encount_grid"))
+                {
+                    var ta = kv.Value?.TryCast<TextAsset>();
+                    string txt = ta?.text ?? "";
+                    int i = txt.IndexOf("\"cells\"");
+                    loaded.Add($"{kv.Key} [{(i >= 0 ? txt.Substring(i, Math.Min(40, txt.Length - i)) : "?")}]");
+                }
+            return $"encount_grid assets: {string.Join(" | ", loaded)}; map grid {map?.EncountAreaGridId} base {grid?.BaseNumber}; areas >=1000: {found}; area 1144 = row {n1144} foot07 set {set} ({(ms == null ? "missing" : "party " + ms.MonsterSet1)})";
+        }
+        catch (Exception e) { return "rows ? " + e.Message; }
+    }
+
+    // ---- 5. watch the battle: press Confirm now and then (the party attacks), let the AI act ----
+    private string _battleText = "";
+    private float _nextPress;
+
+    private void WatchStep()
+    {
+        float t = Time.unscaledTime - _stepAt;
+        var bp = Last.Battle.BattlePlugManager.instance;
+        bool over = bp == null || !bp.isBattle;
+        if (t >= BattleWatch.Value || over)
+        {
+            GameInput.Release();
+            var acts = new List<string>();
+            foreach (var kv in BattleLog.Counts) acts.Add($"{kv.Key} x{kv.Value}");
+            Result($"battle party={Battle.Value}: {_battleText} || watched {t:F0} s, battle {(over ? "over" : "running")}; party {PartyHp()} || acts: {string.Join("; ", acts)}");
+            return;
+        }
+        if (PartyRefill.Value)
+        {
+            var pl = bp.BattleStatusControl?.BattleStatusControlInfo?.BattlePlayerDatasList;
+            if (pl != null) foreach (var x in pl) { var q = x?.BattleUnitDataInfo?.Parameter; if (q != null && q.CurrentHP > 0) q.CurrentHP = q.ConfirmedMaxHp(); }
+        }
+        if (Time.unscaledTime >= _nextPress)
+        {
+            _nextPress = Time.unscaledTime + 0.7f;
+            GameInput.Hold(Il2CppSystem.Input.Key.Action, "confirm", 0.12f);
+        }
+    }
+
+    private static string PartyHp()
+    {
+        var list = Last.Battle.BattlePlugManager.instance?.BattleStatusControl?.BattleStatusControlInfo?.BattlePlayerDatasList;
+        if (list == null) return "?";
+        var hp = new List<string>();
+        foreach (var p in list) { var q = p?.BattleUnitDataInfo?.Parameter; if (q != null) hp.Add($"{q.CurrentHP}/{q.ConfirmedMaxHp()}"); }
+        return string.Join(" ", hp);
+    }
+
+    private static string Enemies(Il2CppSystem.Collections.Generic.List<Last.Battle.BattleEnemyData> list)
+    {
+        var msg = Last.Management.MessageManager.Instance;
+        var parts = new List<string>();
+        foreach (var e in list)
+        {
+            try
+            {
+                var m = e.MonsterMaster;
+                var p = e.BattleUnitDataInfo?.Parameter;
+                string name = msg != null && m != null ? msg.GetMessage(m.MesIdName) : "?";
+                parts.Add($"{name} #{m?.Id} hp {p?.CurrentHP}/{p?.ConfirmedMaxHp()} asset {m?.MonsterAssetId} ai {m?.ScriptId}");
+            }
+            catch (Exception x) { parts.Add("? " + x.Message); }
+        }
+        var sprites = new List<string>();
+        // what draws each enemy: its EntityMeshRenderer's sprite
+        foreach (var be in UnityEngine.Object.FindObjectsOfType<Last.Battle.BattleEnemyEntity>())
+        {
+            if (be == null) continue;
+            var sp = be.CharacterSR != null ? be.CharacterSR.sprite : null;
+            sprites.Add(sp != null ? $"{sp.name} {sp.rect.width}x{sp.rect.height}" : $"{be.name}: none");
+        }
+        return string.Join("; ", parts) + " | sprites " + string.Join(", ", sprites);
     }
 
     // The "Now Loading" screen: any visible UI Text containing "Loading" (object names logged once).

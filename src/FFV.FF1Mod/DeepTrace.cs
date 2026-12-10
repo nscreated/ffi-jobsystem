@@ -17,10 +17,12 @@ internal static class DeepTrace
         NewCharsProbe.Start(cfg);
         FieldCharsProbe.Start(cfg);
         WorldMapProbe.Start(cfg);
+        MonsterProbe.Start(cfg);
         NewCharacters.Bind(cfg);
         NewGameFlow.Start(cfg);
         FieldSprites.Start();
         WorldMap.Start(cfg);
+        FfiMonsters.Start(cfg);
         AutoTest.Start(cfg);
     }
 }
