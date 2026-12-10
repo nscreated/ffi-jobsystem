@@ -304,3 +304,23 @@ own edge detection and repeat on unscaled time.
   directly (PlayerCharacterParameter.RestoreCurrentHpAndMp left them at 0). Lv 1 results: Knight 49/4,
   Black Mage 35/8, Lenna WM 35/7, Galuf Monk 53/3.
 
+## Sub-milestone 2: field (walking) sprites for the new characters (2026-12-09, FieldCharsProbe + FieldSprites)
+- [C] The field player (Last.Entity.Field.FieldPlayer) draws through SpriteAnimLastFieldEntity
+  (FieldSpriteEntity.SpriteAnimLastField): its spriteModel wraps FFV's SpriteAtlas (e.g. MO_FF5_P001_C00,
+  31 poses) with a name -> Sprite cache (cashSpriteList, keys = pose names like WalkL_00). Editing that cache
+  after setup changes nothing (frames are resolved at setup).
+- [C] Working route: SpriteAnimLastFieldEntity.SetupSpritesAnim(Dictionary<string, Sprite>, its animAsset,
+  empty custom-anim list) with every FFV pose name mapped to a cache PNG sprite (pivot bottom-centre, 1 ppu),
+  then FieldPlayer.UpdateSprite(true). FFI has 10 field poses (FFIII: HandUp instead of RightHandUp); the
+  rest fall back to a pose facing the same way, else Default_00.
+- [C] FFV rebuilds the player's sprite on map loads and on L1/R1; applying in LateUpdate (after FFV's Update,
+  same frame) avoids a one-frame flash of FFV's sprite.
+- [C] L1/R1 changes the member shown on the field, not the leader: FieldController
+  (FindObjectOfType<FieldMap>().fieldController).GetPickupCharacterCorpsId() = party slot index;
+  GetPickupCharacter() / GetPartyAssetMaster(i) return field_character_asset rows. The player's
+  AssetStructure.AssetId stays at the first member's id.
+- [C] Each new character has its own field_character_asset row (id 1000 + status, Bartz's atlas, as FFV does
+  for its status 6) and its character_asset rows point at it; FFV's pickup then reports the right member.
+- [C] Result (FieldSprites.cs, Roster = New): shown member's job sprite on the world map, follows L1/R1,
+  no flicker. FFV's cast keeps FFV's sprites. Duplicate classes in the party also tested (two Thieves).
+

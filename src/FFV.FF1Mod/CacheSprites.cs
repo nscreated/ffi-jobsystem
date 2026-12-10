@@ -77,16 +77,22 @@ internal static class CacheSprites
     {
         string png = Path.Combine(dir, pose + ".png");
         if (!File.Exists(png)) png = Path.Combine(dir, "Default_00.png");
+        return LoadPng(png, pose);
+    }
+
+    // A PNG from the cache as a point-filtered Sprite (pivot bottom-centre, 1 ppu), cached per path.
+    internal static Sprite LoadPng(string png, string name)
+    {
         if (!File.Exists(png)) return null;
         if (Loaded.TryGetValue(png, out var s) && s != null) return s;
         var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
         if (!ImageConversion.LoadImage(tex, File.ReadAllBytes(png))) return null;
         tex.filterMode = FilterMode.Point;
         tex.wrapMode = TextureWrapMode.Clamp;
-        tex.name = pose;
+        tex.name = name;
         tex.hideFlags = HideFlags.HideAndDontSave;
         s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0f), 1f);
-        s.name = pose;
+        s.name = name;
         s.hideFlags = HideFlags.HideAndDontSave;
         Loaded[png] = s;
         return s;

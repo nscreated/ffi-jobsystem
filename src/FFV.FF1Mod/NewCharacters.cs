@@ -17,7 +17,10 @@ internal static class NewCharacters
     internal static bool On => Roster != null && Roster.Value == "New";
 
     internal const int FirstStatus = 7, Count = 6;
-    private const int RowBase = 133;   // FFV uses intermediate_growth_curve / character_asset ids 1..132
+    private const int RowBase = 133;
+    // Own field_character_asset row per new character (FFV uses ids 1..39; its status 6 does the same: own
+    // row, Bartz's atlas), so the field player's AssetId tells which character FFV is showing (L1/R1 cycles it).
+    internal const int FieldAssetBase = 1000;   // id = 1000 + status   // FFV uses intermediate_growth_curve / character_asset ids 1..132
 
     // Bartz's character_status row (FFV master data), cloned per new character.
     private const string BartzRow =
@@ -59,6 +62,17 @@ internal static class NewCharacters
         [21] = "bc_ff3_p017",      // Beastmaster <- FFIII Viking
     };
 
+    // Field (walking) sprite group for a job: the battle group's mo_ twin (FFIII swaps Ranger/Scholar
+    // field bundles); null = keep FFV's (Samurai, Dancer, Mime).
+    internal static string FieldGroup(int job)
+    {
+        if (job == 9) return "mo_ff3_p014_c00";    // Ranger
+        if (job == 17) return "mo_ff3_p013_c00";   // Chemist <- Scholar
+        if (!JobSprite.TryGetValue(job, out var g)) return null;
+        g = "mo_" + g.Substring(3);
+        return g.EndsWith("_c00") ? g : g + "_c00";
+    }
+
     private static bool _done;
 
     internal static void Bind(ConfigFile cfg)
@@ -82,13 +96,19 @@ internal static class NewCharacters
             var cs = mm.GetList<CharacterStatus>();
             var ig = mm.GetList<IntermediateGrowthCurve>();
             var ca = mm.GetList<CharacterAsset>();
+            var fa = mm.GetList<FieldCharacterAsset>();
             int sprites = 0;
             var groups = new HashSet<string>(JobSprite.Values);
             foreach (var g in groups) if (CacheSprites.RegisterBattleGroup(g)) sprites++;
 
             for (int i = 0; i < Count; i++)
             {
-                int status = FirstStatus + i, rowBase = RowBase + i * 22;
+                int status = FirstStatus + i, rowBase = RowBase + i * 22, fieldId = FieldAssetBase + status;
+                if (!fa.ContainsKey(fieldId))
+                {
+                    var b = fa[1];   // Bartz
+                    fa.Add(fieldId, new FieldCharacterAsset($"{fieldId},{status},{b.AssetName},{b.ShadowType},{b.ShadowName}"));
+                }
                 if (!cs.ContainsKey(status))
                 {
                     var p = BartzRow.Split(',');
@@ -110,7 +130,7 @@ internal static class NewCharacters
                     {
                         var src = ca[job];   // Bartz rows 1..22 = (1, job)
                         string name = JobSprite.TryGetValue(job, out var g) && groups.Contains(g) ? g : src.AssetName;
-                        ca.Add(id, new CharacterAsset($"{id},{status},{job},{src.AssetType},{name},{src.SizeType},{src.FieldCharacterAssetId}"));
+                        ca.Add(id, new CharacterAsset($"{id},{status},{job},{src.AssetType},{name},{src.SizeType},{fieldId}"));
                     }
                 }
             }
