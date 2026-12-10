@@ -45,11 +45,16 @@ internal static class MenuInput
     private static int BtnSuggest => Pad == Layout.Xbox ? 2 : 0;
     private static int BtnDone => 3;
 
+    // Keys injected by AutoTest; delivered with the next Poll as if typed (Source "autotest").
+    private static readonly Queue<MenuKey> _injected = new();
+    internal static void Inject(MenuKey k) => _injected.Enqueue(k);
+
     internal static List<MenuEvent> Poll()
     {
         if (Time.frameCount == _frame) return _events;
         _frame = Time.frameCount;
         _events.Clear();
+        while (_injected.Count > 0) Add(_injected.Dequeue(), false, "autotest");
         try
         {
             DetectPad();

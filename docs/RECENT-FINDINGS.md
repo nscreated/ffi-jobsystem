@@ -343,3 +343,51 @@ own edge detection and repeat on unscaled time.
 - [C] Tile-animation areas (object_type 1, e.g. 橋（tileanim）) must stay, or their tiles cycle every
   frame. The Corneria bridge is shown built by setting its 9 tiles to their last animation frame.
 - [C] Dropped for now: object types 3 (town/dungeon entrances) and 11 (FFI screen/effect ids).
+
+## Milestone 2: FFI world-map music (2026-12-10, FfiMusic)
+- [C] BGM is a TextAsset per track (`Res/Audio/<group>/SWAV_BGM_xxx.win.mab`, plus `_original.win.mab` for
+  the original-soundtrack setting), found through path-table group `ff5_bgm` and bgm_asset rows
+  (id, bgm_name = group, asset_name `SWAV_BGM_FF5_03.mab`). FFV world = bgm 2; FFI world = FFI bgm 70
+  (`SWAV_BGM_FF1_04`).
+- [C] Binary TextAssets can't be made with `new TextAsset(string)`; FFI's own BGM bundle (same Unity
+  2019.4.26f1) opens in FFV with AssetBundle.LoadFromFile. The extractor copies it to
+  ff1-cache/audio/ff1_bgm.bundle (98 MiB).
+- [C] Added next to FFV's (nothing replaced): path group `ff1_bgm`, both FFI TextAssets in
+  completeAssetDic, bgm row 1070 (1000 + FFI id). A bgm id past FFV's range (1..69) plays fine. Map row 1
+  bgm = 1070 with [Map] World = FFI; FFV's track 2 is untouched.
+
+## Self-test runner (2026-12-10, AutoTest + tools/autotest.sh)
+- `tools/autotest.sh [limit] [log tags]` kills / starts FFV with `[AutoTest] Run = NewGame`, waits for the
+  mod's `[AUTOTEST] RESULT` line, prints steps, errors, tagged log lines and the result, closes the game and
+  sets Run back to Off. `SHOT=1` saves a screenshot at the result; `STARTMAP=<id>` starts on another map.
+  One run takes about 2.5 minutes, no person needed.
+- [C] Title: "press any button" is state None of `Last.UI.KeyInput.TitleWindowController`; FFV's input
+  auto mode (`InputListener.IsAutoMode` + `autoInputKey`) does not count as a press there, but
+  `SetEnableStartObject(false)` + `stateMachine.Change(State.Select)` works; New Game =
+  `commandController.OnKeyAction(TitleCommandId.NewGame)`.
+- [C] Party screen: keys injected through `MenuInput.Inject` (Done, Confirm, Suggest, Done, Left, Confirm;
+  the start prompt's cursor starts on No as in FFI).
+- [C] "Loaded" needs all of: FieldMap + FieldPlayer exist, MapLoadProcessor task machine empty or gone,
+  `FieldMap.mapManager.FieldMapInitCompleteWaitTask()` true, and no visible UI Text "Now Loading"
+  (`key_text(Clone)`). The first three alone report a hung entry as loaded (player at the unplaced
+  default (0, -6)).
+- Recon helpers: WorldMapProbe W4 (open loads), W5 (map-load task machine with handler method names),
+  W6 (FieldResourceLoader resident lists), MethodTrace (first calls of named methods; patching every
+  method of FieldMap / FieldController freezes the game).
+
+## Milestone 2: FFI world map as its own map 1001 (2026-12-10)
+- [C] FFV's world map (map 1, group map_10010, its far-BG, minimap and music) is untouched; tested: with
+  the FFI map active, a new game started on map 1 loads FFV's world (gps row 1).
+- [C] The FFI map: map row 1001, path-table group map_10010_ff1 with files at Res/Map/Map_10010_ff1/,
+  far group map_far_world_ff1 (FFI's water_controller + ripples; FFV's sea / river / noise shared by key),
+  gps row 1001 + group world1_ff1 (FFI's minimap images), bgm 1070.
+- [C] The map / package name must stay "Map_10010". With any other name (Map_11010, Map_10010_ff1) the
+  entry hangs on "Now Loading": with Map_11010 the map-load tasks never finish; with Map_10010_ff1 all load
+  tasks finish but FieldMap stops after StartFadeIn (no CampMenu / SecondMenu sub-scenes, no MapShowTitle),
+  the player stays unplaced. Same with FFV's own files under the new name, so it is the name, not FFI data.
+- [C] FFV caches gps row 1 for map 1001 (`MapUIManager.GetGpsCommonData().GpsId`); calling
+  `MapUIManager.CacheGpsData(1001, w, h, 1001)` after the map loads switches the minimap to FFI's images.
+  (A Harmony prefix on the int overload never fires; FFV uses the (IMapAccessor, MapModel) overload.)
+- [C] FFV's resident lists (FieldResourceLoader) keep far-BG sprites per group: map_far_world_ff1 gets the
+  same names. Not needed (removed after testing): a resident package entry, Map_* name aliases, an empty
+  map script.

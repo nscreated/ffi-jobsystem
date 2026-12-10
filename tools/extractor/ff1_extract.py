@@ -18,6 +18,7 @@ Output (under the cache folder):
                                        the MAPS bundles, at its in-game path below Res/Map/ (e.g.
                                        map/Map_10010/Map_10010/tilemap.json, map/Map_10010/Map_10010.png)
   gps/World1/gps_screen_N.png, gps_overlay_N.png   FFI world-map minimap images
+  audio/ff1_bgm.bundle                 FFI's BGM bundle (copied as is)
   manifest.json                        what was written, with the source game versions' bundle names
 """
 import argparse
@@ -26,6 +27,7 @@ import glob
 import io
 import json
 import os
+import shutil
 import re
 import sys
 
@@ -366,6 +368,20 @@ def main():
         except Exception as e:
             print(f"  FAILED: {base}: {type(e).__name__}: {e}")
             failures += 1
+
+    # FFI music: FFI's BGM bundle, copied as is (same Unity version as FFV; the mod opens it with
+    # AssetBundle.LoadFromFile and adds its tracks next to FFV's)
+    print("\n- audio: ff1 ff1_bgm")
+    paths = bmaps["ff1"].get("ff1_bgm", [])
+    if len(paths) == 1:
+        dest = os.path.join(out, "audio", "ff1_bgm.bundle")
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        shutil.copyfile(paths[0], dest)
+        manifest["audio"] = ["ff1_bgm.bundle"]
+        print(f"  OK: {os.path.getsize(dest) // (1024 * 1024)} MiB")
+    else:
+        print(f"  FAILED: expected 1 ff1_bgm bundle, found {len(paths)}")
+        failures += 1
 
     with open(os.path.join(out, "manifest.json"), "w") as f:
         json.dump(manifest, f, indent=1)

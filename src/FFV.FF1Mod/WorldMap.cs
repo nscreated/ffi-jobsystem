@@ -12,45 +12,98 @@ using UnityEngine;
 
 namespace FFV.FF1Mod;
 
-// FFI world map in place of FFV's (switch [Map] World = FFV | FFI, default FFV). Files come from
-// BepInEx/ff1-cache/map (tools/extractor: FFI bundles map_10010 + map_far_world, at their Res/Map paths).
-// FFV loads the world map through ResourceManager.completeAssetDic under the same addresses FFI uses
-// (recon: [Recon] WorldMap, docs/RECENT-FINDINGS.md): the package (file list) at the title, then the
-// tileset, tilemap, entities, attribute, collision, encounter grid, transportation, and the far-BG water
-// textures. Each of those addresses is pre-filled with FFI's object and re-replaced every frame if FFV's
-// own arrives. FFI's tileset (Map_10010) is renamed to FFV's wmap_chip_001 in package and tilemap.
-// No random battles for now (map row 1 steps 30000). Trimmed for now (no towns, no story): the package keeps no event entities / scripts, and the default
-// entities drop object types 3 and 11 (see TrimEntities); buildings get FFI sprites (Buildings). The Corneria bridge is shown built.
-// Start: FFI's start point, object_id 2 = outside Corneria (StartMap reads StartPoint).
+// FFI world map as its own map, next to FFV's (switch [Map] World = FFV | FFI, default FFV).
+// FFV's world map (map 1) and everything it uses stay untouched. The FFI map is map row 1001 with
+//   asset group  map_10010_ff1      files at Res/Map/Map_10010_ff1/...   (FFV: map_10010, Res/Map/Map_10010/)
+//   far BG       map_far_world_ff1  FFI's coastline mask + ripples; FFV's generic water textures shared
+//   minimap      gps row 1001, group world1_ff1 (FFI's images)
+//   music        bgm 1070 (FfiMusic)
+// served from BepInEx/ff1-cache/map + gps (tools/extractor). Each file goes into
+// ResourceManager.completeAssetDic at its own address; a path-table group mirrors FFV's entries (MirrorGroup).
+// The map / package name stays "Map_10010": FFV derives world-map behaviour from it, and any other name
+// leaves the map entry hanging on the loading screen (tested: Map_11010, Map_10010_ff1, also with FFV's
+// own files). Row 1001: script / area of FFV's world, no random battles (steps 30000), FFI's world theme.
+// Trimmed for now (no towns, no story): the package keeps no event entities / scripts, and the default
+// entities drop object types 3 and 11 (see TrimEntities); buildings get FFI sprites (Buildings). The
+// Corneria bridge is shown built.
+// Start: map 1001, FFI's start point, object_id 2 = outside Corneria (StartMap reads MapId / StartPoint).
+// Test: tools/autotest.sh (AutoTest) reports "loaded map=1001 ... gps ... id=1001".
 internal sealed class WorldMap : MonoBehaviour
 {
     internal static ConfigEntry<string> Mode;
     internal static bool On => Mode != null && Mode.Value == "FFI";
-    internal const int StartPoint = 2;          // FFI INT_MAP_POINTIN: "2:Corneria town" (2320, 2512)
+    private const int FfiStartPoint = 2;        // FFI INT_MAP_POINTIN: "2:Corneria town" (2320, 2512)
+    // a test copy of FFV's own files (SourceDir) has no point 2: FFV's opening point 1000
+    internal static int StartPoint => string.IsNullOrEmpty(SourceDir?.Value) ? FfiStartPoint : 1000;
+    internal const int MapId = 1001;            // 1000 + FFI's map id 1
+    // map / package name must stay FFV's (see top); the group and the file folder are new
+    private const string MapName = "Map_10010", Group = "map_10010_ff1", Folder = "Map_10010_ff1";
+    private const string FfvMapName = "Map_10010", FfvGroup = "map_10010";
+    // far background (water): FFI's coastline mask + ripples in a group of their own; FFV's generic sea /
+    // river / noise / vortex textures are shared (the new group's other keys point at FFV's addresses)
+    private const string FfvFarGroup = "map_far_world", FarGroup = "map_far_world_ff1";
+    private static readonly string[] Far = { "Map_10010_water_controller", "Map_10010_water_ripples" };
 
     private const string Root = "Assets/GameAssets/Serial/Res/Map/";
     private const string Tileset = "wmap_chip_001";   // FFV's tileset name; FFI's image is registered under it
     private static readonly string[] Json = { "tilemap", "entity_default", "attribute", "collision", "transportation", "encount_grid" };
-    // FFI-specific far-BG water textures (coastline mask, ripples); FFV's own sea / river / noise textures
-    // are generic and stay. The water shader scrolls them: Repeat wrap.
-    private static readonly string[] Far = { "Map_10010_water_controller", "Map_10010_water_ripples" };
+    private readonly Dictionary<string, Il2CppSystem.Object> _ours = new();     // address -> our object
+    private readonly Dictionary<string, Il2CppSystem.Object> _staged = new();   // FFV-style address -> our object
+    private bool _ready, _failed, _rows, _resident;
 
-    private readonly Dictionary<string, Il2CppSystem.Object> _ours = new();   // address -> our object
-    private readonly HashSet<string> _logged = new();
-    private bool _ready, _failed, _noEncounters;
+    // FFV keeps its far-BG sprites resident by group (FieldResourceLoader.SpriteList map_far_world): same
+    // names for our far group (FFV's entry stays as it is). True when done.
+    private static bool Resident()
+    {
+        var fr = Last.Map.FieldResourceLoader.instance;
+        if (fr?.SpriteList == null || !fr.SpriteList.ContainsKey(FfvFarGroup)) return false;
+        if (!fr.SpriteList.ContainsKey(FarGroup))
+        {
+            var names = new Il2CppSystem.Collections.Generic.List<string>();
+            foreach (var n in fr.SpriteList[FfvFarGroup]) names.Add(n);
+            fr.SpriteList.Add(FarGroup, names);
+            Plugin.L.LogInfo($"[WORLD] resident sprites: {FarGroup} added ({names.Count}, as {FfvFarGroup})");
+        }
+        return true;
+    }
 
-    // No random battles on the world map for now (FFI's grid numbers point at unrelated FFV encounter
-    // areas): replace map row 1 (Map_10010) with a copy whose required steps are 30000. True when done.
-    private const string WorldRow = "1,Map_10010,map_10010,None,1,2,0,0,{0},{0},0,0,1,1,1,3,0,1,1,0";
-    private const int NoEncounterSteps = 30000;
-    private static bool NoEncounters()
+    // Master rows for map 1001, modelled on FFV's map 1 row:
+    //   map: script 1 and area 1 (FFV's world), bgm = FFI's world theme (FfiMusic.WorldBgm) when it loaded,
+    //        else FFV's (2); no random battles (steps 30000: FFI's grid numbers point at unrelated FFV areas);
+    //   gps (minimap): world1 variant 1 for now, own point group with no points (FFV's town icons would be
+    //        at FFV positions).
+    private const string MapRow = "{0},{1},{2},None,1,{3},0,0,30000,30000,0,0,1,1,1,3,0,1,1,0";
+    private const string GpsRow = "{0},{0},{0}," + GpsGroup + ",gps_overlay_1,gps_screen_1,256,256";
+    // minimap images: FFI's, in a path-table group of their own (FFV's world1 stays as it is)
+    private const string FfvGpsGroup = "world1", GpsGroup = "world1_ff1";
+    private const string GpsGroupRow = "{0},0,1";
+    // FFV caches gps row 1 for map 1001 (it does not find our row by map id; seen in AutoTest's gps line):
+    // while on map 1001, re-cache with gps row 1001 (FFI's minimap images).
+    private float _nextGps;
+    private void FixGps()
+    {
+        if (Time.unscaledTime < _nextGps) return;
+        _nextGps = Time.unscaledTime + 0.5f;
+        var ui = Last.Map.MapUIManager.Instance;
+        var g = ui?.GetGpsCommonData();
+        if (g == null || g.MapId != MapId || g.GpsId == MapId) return;
+        int w = g.MapSize.Width, h = g.MapSize.Height;
+        ui.CacheGpsData(MapId, w, h, MapId);
+        Plugin.L.LogInfo($"[WORLD] gps for map {MapId}: row {g.GpsId} -> {ui.GetGpsCommonData()?.GpsId} ({w}x{h})");
+    }
+
+    private static bool AddRows()
     {
         var mm = Last.Data.Master.MasterManager.Instance;
         var maps = mm?.GetList<Last.Data.Master.Map>();
-        if (maps == null || !maps.ContainsKey(1)) return false;
-        if (maps[1].RequiredStepsMin == NoEncounterSteps) return true;
-        maps[1] = new Last.Data.Master.Map(string.Format(WorldRow, NoEncounterSteps));
-        Plugin.L.LogInfo($"[WORLD] map 1: encounters off (steps {maps[1].RequiredStepsMin}-{maps[1].RequiredStepsMax})");
+        var gps = mm?.GetList<Last.Data.Master.Gps>();
+        var groups = mm?.GetList<Last.Data.Master.GpsPointGroup>();
+        if (maps == null || gps == null || groups == null || maps.Count == 0 || gps.Count == 0) return false;
+        int bgm = FfiMusic.Ready ? FfiMusic.WorldBgm : 2;
+        maps[MapId] = new Last.Data.Master.Map(string.Format(MapRow, MapId, MapName, Group, bgm));
+        gps[MapId] = new Last.Data.Master.Gps(string.Format(GpsRow, MapId));
+        groups[MapId] = new Last.Data.Master.GpsPointGroup(string.Format(GpsGroupRow, MapId));
+        Plugin.L.LogInfo($"[WORLD] map {MapId} ({MapName}, group {Group}): bgm {maps[MapId].BgmId}, steps {maps[MapId].RequiredStepsMin}; gps row {MapId}");
         return true;
     }
 
@@ -58,15 +111,19 @@ internal sealed class WorldMap : MonoBehaviour
     {
         Mode = cfg.Bind("Map", "World", "FFV",
             new ConfigDescription(
-                "FFI = replace FFV's world map with FFI's (from ff1-cache/map, run the extractor), start outside Corneria; " +
-                "towns, events and encounters stay out for now. FFV = stock world map.",
+                "FFI = start on FFI's world map (map 1001, from ff1-cache/map, run the extractor) outside Corneria; " +
+                "FFV's world map stays as it is. Towns, events and encounters stay out for now. FFV = stock start.",
                 new AcceptableValueList<string>("FFV", "FFI")));
+        SourceDir = cfg.Bind("Map", "SourceDir", "", "Test only: folder with world-map files in the ff1-cache/map layout. Empty = ff1-cache/map.");
         if (!On) return;
         try { IL2CPPChainloader.AddUnityComponent<WorldMap>(); }
         catch (Exception e) { Plugin.L.LogError("[WORLD] could not start: " + e); }
     }
 
-    private static string CacheDir => Path.Combine(CacheSprites.CacheRoot, "map");
+    // Test only: [Map] SourceDir = another folder in the ff1-cache/map layout (e.g. FFV's own world map
+    // files, to bisect a load problem). Empty = ff1-cache/map.
+    internal static ConfigEntry<string> SourceDir;
+    private static string CacheDir => string.IsNullOrEmpty(SourceDir?.Value) ? Path.Combine(CacheSprites.CacheRoot, "map") : SourceDir.Value;
 
     public void Update() => Tick();
     public void LateUpdate() => Tick();
@@ -86,21 +143,15 @@ internal sealed class WorldMap : MonoBehaviour
                 if (!Build(pm)) { _failed = true; return; }
                 _ready = true;
             }
-            if (!_noEncounters) _noEncounters = NoEncounters();
+            if (!_rows && FfiMusic.Ensure()) _rows = AddRows();
+            if (!_resident) _resident = Resident();
             Buildings();
+            FixGps();
+            // our own addresses: (re-)add if anything dropped them (e.g. a cache flush)
             foreach (var kv in _ours)
             {
-                if (dic.ContainsKey(kv.Key))
-                {
-                    var cur = dic[kv.Key];
-                    if (cur != null && cur.Pointer == kv.Value.Pointer) continue;
-                    dic[kv.Key] = kv.Value;
-                    if (_logged.Add(kv.Key)) Plugin.L.LogInfo($"[WORLD f{Time.frameCount}] replaced FFV's {kv.Key} ({(cur == null ? "null" : cur.GetIl2CppType().Name)})");
-                }
-                else
-                {
-                    dic.Add(kv.Key, kv.Value);
-                }
+                if (!dic.ContainsKey(kv.Key)) dic.Add(kv.Key, kv.Value);
+                else if (dic[kv.Key] == null || dic[kv.Key].Pointer != kv.Value.Pointer) dic[kv.Key] = kv.Value;
             }
         }
         catch (Exception e)
@@ -119,13 +170,20 @@ internal sealed class WorldMap : MonoBehaviour
             Plugin.L.LogWarning($"[WORLD] missing {dir} (run the extractor); keeping FFV's world map");
             return false;
         }
-        // package: no event entities / scripts for now
+        // package: named for the new map; no event entities / scripts for now
         var pkg = JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "package.json")))!;
+        pkg["name"] = MapName;
+        pkg["asset_group_name"] = Group;
         // tileset under FFV's name (wmap_chip_001): FFV's loader / tile builder may expect it
         pkg["texture"] = new JsonArray(new JsonObject { ["name"] = Tileset, ["asset"] = Tileset });
-        foreach (var m in pkg["map"]!.AsArray())
+        var maps = pkg["map"]!.AsArray();
+        for (int i = maps.Count - 1; i >= 0; i--)
         {
-            m!["entity"] = new JsonArray();
+            var m = maps[i]!.AsObject();
+            if ((string?)m["name"] != FfvMapName) { maps.RemoveAt(i); continue; }
+            foreach (var key in m.Select(kv => kv.Key).ToList())
+                if (m[key] is JsonValue v && v.TryGetValue<string>(out var str)) m[key] = str.Replace(FfvMapName, MapName);
+            m["entity"] = new JsonArray();
             m["script"] = new JsonArray();
         }
         AddText(Root + "Map_10010/package", pkg.ToJsonString());
@@ -137,7 +195,7 @@ internal sealed class WorldMap : MonoBehaviour
             if (!File.Exists(file)) { Plugin.L.LogWarning($"[WORLD] missing {file}"); return false; }
             string text = File.ReadAllText(file);
             if (name == "entity_default") text = TrimEntities(text);
-            if (name == "tilemap") text = FinalFrames(RenameTileset(text), bridge, "bridge");
+            if (name == "tilemap") text = FarToOwnGroup(FinalFrames(RenameTileset(text), bridge, "bridge"));
             if (name == "transportation") text = PadTransportation(text);
             AddText($"{Root}Map_10010/Map_10010/{name}", text);
         }
@@ -146,31 +204,70 @@ internal sealed class WorldMap : MonoBehaviour
         var tex = LoadTexture(Path.Combine(dir, "Map_10010.png"), "Map_10010");
         if (tex == null) { Plugin.L.LogWarning("[WORLD] missing tileset Map_10010.png"); return false; }
         tex.name = Tileset;
-        _ours[Root + "Map_10010/" + Tileset] = tex;
+        _staged[Root + "Map_10010/" + Tileset] = tex;
 
-        // far-BG water textures (FFV loads them as Sprites)
+        if (!MirrorGroup(pm, FfvGroup, Group, k => k.Replace(FfvMapName, MapName),
+                a => a.Replace($"/Map/{FfvMapName}/", $"/Map/{Folder}/").Replace(FfvMapName, MapName))) return false;
+
+        // far-BG water textures (FFV loads them as Sprites; the shader scrolls them: Repeat wrap)
         foreach (var name in Far)
         {
-            var t = LoadTexture(Path.Combine(CacheDir, "Map_Far", "map_far_world", name + ".png"), name);
-            if (t == null) continue;
+            var t = LoadTexture(Path.Combine(CacheDir, "Map_Far", FfvFarGroup, name + ".png"), name);
+            if (t == null) { Plugin.L.LogWarning($"[WORLD] missing far texture {name}"); continue; }
             t.wrapMode = TextureWrapMode.Repeat;
-            var s = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100f);
-            s.name = name;
-            s.hideFlags = HideFlags.HideAndDontSave;
-            _ours[$"{Root}Map_Far/map_far_world/{name}"] = s;
+            var sp = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100f);
+            sp.name = name;
+            sp.hideFlags = HideFlags.HideAndDontSave;
+            _staged[$"{Root}Map_Far/{FfvFarGroup}/{name}"] = sp;
         }
-        // minimap (GPS): FFV's map 1 shows world1 variant 1; FFI's first map-1 row is also variant 1
+        if (!MirrorGroup(pm, FfvFarGroup, FarGroup, k => k, a => a.Replace($"/{FfvFarGroup}/", $"/{FarGroup}/"), shareRest: true)) return false;
+
+        // minimap (GPS) images: FFI's first map-1 row also uses variant 1
         foreach (var name in new[] { "gps_screen_1", "gps_overlay_1" })
         {
             var t = LoadTexture(Path.Combine(CacheSprites.CacheRoot, "gps", "World1", name + ".png"), name);
             if (t == null) { Plugin.L.LogWarning($"[WORLD] missing gps {name} (run the extractor)"); continue; }
             t.filterMode = FilterMode.Bilinear;
-            var s = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100f);
-            s.name = name;
-            s.hideFlags = HideFlags.HideAndDontSave;
-            _ours[$"Assets/GameAssets/Serial/Res/World/Gps/World1/{name}"] = s;
+            var sp = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100f);
+            sp.name = name;
+            sp.hideFlags = HideFlags.HideAndDontSave;
+            _staged[$"Assets/GameAssets/Serial/Res/World/Gps/World1/{name}"] = sp;
         }
+        if (!MirrorGroup(pm, FfvGpsGroup, GpsGroup, k => k, a => a.Replace("/Gps/World1/", "/Gps/World1_ff1/"), shareRest: true)) return false;
         Plugin.L.LogInfo($"[WORLD] FFI world map ready: {_ours.Count} addresses, {_buildings.Count} buildings");
+        return true;
+    }
+
+    // Our files were staged under FFV-style addresses. For each entry of FFV's path-table group whose address
+    // we staged, adds the renamed key / address to our own group and our object at the renamed address.
+    private bool MirrorGroup(Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Collections.Generic.Dictionary<string, string>> pm,
+        string ffvGroup, string group, Func<string, string> renameKey, Func<string, string> rename, bool shareRest = false)
+    {
+        if (!pm.ContainsKey(ffvGroup)) { Plugin.L.LogWarning($"[WORLD] path table has no {ffvGroup}"); return false; }
+        var ours = pm.ContainsKey(group) ? pm[group] : new Il2CppSystem.Collections.Generic.Dictionary<string, string>();
+        var used = new HashSet<string>();
+        foreach (var kv in pm[ffvGroup])
+        {
+            if (!_staged.TryGetValue(kv.Value, out var obj))
+            {
+                // shareRest: entries we do not replace point at FFV's own asset (shared, unchanged)
+                if (shareRest && !ours.ContainsKey(renameKey(kv.Key))) ours.Add(renameKey(kv.Key), kv.Value);
+                continue;
+            }
+            string key = renameKey(kv.Key), address = rename(kv.Value);
+            if (!ours.ContainsKey(key)) ours.Add(key, address);
+            _ours[address] = obj;
+            used.Add(kv.Value);
+            Plugin.L.LogInfo($"[WORLD] {group}[{key}] = {address}   (FFV: {ffvGroup}[{kv.Key}])");
+        }
+        foreach (var kv in _staged)
+            if (!used.Contains(kv.Key))
+            {
+                Plugin.L.LogWarning($"[WORLD] {kv.Key}: not in FFV's {ffvGroup}; added at {rename(kv.Key)} only");
+                _ours[rename(kv.Key)] = kv.Value;
+            }
+        if (!pm.ContainsKey(group)) pm.Add(group, ours);
+        _staged.Clear();
         return true;
     }
 
@@ -178,7 +275,7 @@ internal sealed class WorldMap : MonoBehaviour
     {
         var ta = new TextAsset(text) { name = address.Substring(address.LastIndexOf('/') + 1) };
         ta.hideFlags = HideFlags.HideAndDontSave;
-        _ours[address] = ta;
+        _staged[address] = ta;
     }
 
     // Object types dropped from FFI's default entities for now:
@@ -367,6 +464,26 @@ internal sealed class WorldMap : MonoBehaviour
         }
         if (root["layers"] is JsonArray top) Walk(top);
         Plugin.L.LogInfo($"[WORLD] {label}: {changed} tiles set to their final animation frame");
+        return root.ToJsonString();
+    }
+
+    // Points the tilemap's far-background layer at our far group (tex_asset_group and texture paths).
+    private static string FarToOwnGroup(string json)
+    {
+        var root = JsonNode.Parse(json)!;
+        int n = 0;
+        foreach (var l in root["layers"]!.AsArray())
+            if (l?["properties"] is JsonArray props)
+                foreach (var p in props)
+                {
+                    var name = (string?)p?["name"];
+                    if ((name == "tex_asset_group" || name == "textures") && p!["value"] is JsonValue v && v.TryGetValue<string>(out var str) && str.Contains(FfvFarGroup))
+                    {
+                        p["value"] = str.Replace(FfvFarGroup, FarGroup);
+                        n++;
+                    }
+                }
+        Plugin.L.LogInfo($"[WORLD] tilemap: far background -> {FarGroup} ({n} properties)");
         return root.ToJsonString();
     }
 

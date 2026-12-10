@@ -22,8 +22,9 @@ internal static class StartMap
 
     private const string MapKey = "INT_START_MAP_ID";
     private const string PointKey = "INT_MAP_POINTIN";
-    private const int TargetMap = 1;
-    private static int TargetPoint => WorldMap.On ? WorldMap.StartPoint : 1000;   // FFI world: outside Corneria
+    // FFI world: its own map 1001; AutoTest can override (e.g. FFV's map 1 with the FFI map active)
+    private static int TargetMap => AutoTest.StartMap > 0 ? AutoTest.StartMap : WorldMap.On ? WorldMap.MapId : 1;
+    private static int TargetPoint => TargetMap == WorldMap.MapId ? WorldMap.StartPoint : 1000;   // FFI world: outside Corneria
 
     private static bool _written;
     internal static bool FieldLoaded;

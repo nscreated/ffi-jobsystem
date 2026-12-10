@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Self-test: (re)start FFV with [AutoTest] Run = NewGame, wait for the mod's "[AUTOTEST] RESULT" line,
+# print a summary, make sure the game is closed. Usage: tools/autotest.sh [timeout_seconds] [extra grep tags]
+#   e.g. tools/autotest.sh 180 'WORLD|MUSIC'
+# STARTMAP=1 tools/autotest.sh ...  start on that map id instead (test only; StartMap = WorldMap).
+# SHOT=1 tools/autotest.sh ...  also saves a half-size screenshot at the result to $SHOTDIR/autotest.png.
+# Config is restored to Run = Off afterwards, so a normal launch is never automated by accident.
+set -u
+cd "$(dirname "$0")/.."
+GAME="$HOME/.steam/root/steamapps/common/FINAL FANTASY V PR"
+LOG="$GAME/BepInEx/LogOutput.log"
+LIMIT="${1:-180}"
+TAGS="${2:-}"
+P='FINAL FANTASY V.ex[e]'
+
+pkill -f "$P"; timeout 5 tail -f /dev/null
+python3 tools/setcfg.py AutoTest Run NewGame >/dev/null
+python3 tools/setcfg.py AutoTest StartMap "${STARTMAP:-0}" >/dev/null
+steam steam://rungameid/1173810 >/dev/null 2>&1 & disown
+# the old log is only replaced once the game starts writing
+timeout 20 tail -f /dev/null
+start=$(date +%s)
+result=""
+while [ $(( $(date +%s) - start )) -lt "$LIMIT" ]; do
+  result=$(grep -m1 "\[AUTOTEST\] RESULT" "$LOG" 2>/dev/null)
+  [ -n "$result" ] && break
+  timeout 2 tail -f /dev/null
+done
+if [ -n "$result" ] && [ "${SHOT:-0}" = 1 ]; then
+  D="${SHOTDIR:-/tmp/claude-1000/s/361572701470/scratchpad}"; mkdir -p "$D"
+  W=$(xdotool search --name "^FINAL FANTASY V$" | head -1)
+  [ -n "$W" ] && import -window "$W" "$D/autotest_full.png" && magick "$D/autotest_full.png" -resize 50% "$D/autotest.png" && echo "screenshot: $D/autotest.png"
+fi
+python3 tools/setcfg.py AutoTest Run Off >/dev/null
+python3 tools/setcfg.py AutoTest StartMap 0 >/dev/null
+# let the mod hold and quit by itself, then make sure
+for _ in 1 2 3 4 5 6 7 8; do pgrep -f "$P" >/dev/null || break; timeout 1 tail -f /dev/null; done
+pkill -f "$P"
+
+echo "== steps"
+grep -E "\[AUTOTEST [0-9.]+\] (step|title state|New Game|party confirmed)" "$LOG" | sed 's/^\[Info *:FFV FF1 Mod\] //'
+echo "== errors"
+grep -E "^\[(Error|Fatal)" "$LOG" | cut -c1-300 | head -10
+if [ -n "$TAGS" ]; then echo "== $TAGS"; grep -E "\[($TAGS)" "$LOG" | sed 's/^\[Info *:FFV FF1 Mod\] //' | cut -c1-300 | tail -40; fi
+echo "== result"
+echo "${result:-NO RESULT within ${LIMIT}s}" | sed 's/^\[Info *:FFV FF1 Mod\] //'

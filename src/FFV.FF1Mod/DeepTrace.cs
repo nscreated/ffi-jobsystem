@@ -21,5 +21,6 @@ internal static class DeepTrace
         NewGameFlow.Start(cfg);
         FieldSprites.Start();
         WorldMap.Start(cfg);
+        AutoTest.Start(cfg);
     }
 }
