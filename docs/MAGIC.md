@@ -66,21 +66,40 @@ enemies, party or self, as listed.
 - Found on the way: the FFI monster ability copies (3001+) belonged to a spell school, so FFV listed them as blank
   White Magic. `tools/monsters/gen.py` now puts them in no school, as FFV's own monster copies.
 
+## Special rules (`FfiSpellRules`)
+
+FFV's formulas run unchanged; a postfix changes only these spells' per-target results, after FFV computes them
+and before it applies them (`SerialBattleUtility.GetSerialCalcResultDic`). Only when the game is FFI.
+
+| Rule | How |
+|---|---|
+| Dia–Diaja: undead only | Result on a target without FFV race 6 (undead) becomes a miss. |
+| Kill: below 25% HP, ignores Death immunity | Result becomes a hit and the target goes to 0 HP; FFV's end-of-act check makes it KO. (Adding KO to the result is dropped by FFV's later immunity check; hiding KO in `ConfirmedResistanceCondtionList` is not consulted.) |
+| Stun: only below the caster's level | Result on a target of equal or higher level becomes a miss. |
+| Temper: up to +60% | FFV already stacks the condition (overlapped_type 1) without a limit; a 5th cast misses. |
+| Diaja: pierces Shell | The target's Shell (condition 24) is set aside while FFV computes Diaja (`ClacExecuteFF5.MainExecution` prefix / postfix). Not tested in battle. |
+
+Not done: Fear's flee on non-bosses. FFV has no morale; FFI's monsters keep their own Flee (ability 415, which
+leaves condition 3), and that is the likely route. The attack-down applies to every target for now; no runtime boss
+flag is reachable from the results.
+
 ## Status
 
 Each item below is either a test result or still to do.
 
 - Rows load, names and descriptions show, and the White list lays out by level (screenshots). **Tested.**
-- Casting in battle, and each effect: **not yet tested.** In particular, FFV's battle code may or may not act
-  on:
-  - FFI's condition types 13 / 18 / 101 / 104;
-  - functions 6 (Focus) and 27 (Fear).
+- Battle, through the test harness (`CAST=` in tools/autotest.sh; party state logged when it changes). **Tested:**
+  - Invis (eva +20), Invisira (all, eva +20), Protera (Protect 25 on all), NulShock / NulBlaze / NulFrost /
+    NulDeath / NulAll (their conditions on all), Saber (atk +30%), Temper (+15% per cast, capped at 4).
+  - Dark (Blind 9), Sleepra (Sleep 7), Hold and Stun (Paralyze 8), Slowra (Slow 27, on a low-level target),
+    Focus / Focara (evasion down: function 6 works), Fear (attack-down condition on all enemies).
+  - Dia 248, Diara / Diaga / Diaja damage; Dia family misses non-undead (Ogre) and hits undead (Mummy,
+    Specter); Quake 166, Scourge 384 + its status, Kill (kills below 25% HP through immunity; at full HP immunity
+    holds).
+  - Status hits are level-based (FFV): Slowra / Stun / Kill miss high-level targets for a level-1 party.
+- Not yet tested in battle: heals (Heal, Healara, Healaga), cures (Blindna, Vox, Stona), Diaja through Shell.
 - Still to do:
-  - Dia's undead-only rule (FFV has no species filter on spells; needs a damage hook).
-  - Kill's "ignores Death immunity below 25% HP".
-  - Stun's "only below the caster's level".
-  - Temper's four-cast cap.
-  - Diaja piercing Shell.
+  - Fear's flee (above).
   - Spellblade Dark / Hold / Quake.
   - Blue Magic Fear (Goblins and Imps).
   - The battle list layout.

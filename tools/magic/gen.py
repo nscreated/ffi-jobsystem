@@ -269,6 +269,7 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     for cid, aid, s, lv, n in SPELLS:
         f.write(f"        ({cid}, {aid}, '{s}', {lv}, {cs_str(n)}),\n")
     f.write("    };\n\n")
+    f.write(f"    public const int TemperCondition = {temper}, FearCondition = {fear_down};\n\n")
     f.write("    /// <summary>(content id, ability id) of the blank cells that pad the magic list.</summary>\n")
     f.write("    public static readonly (int Content, int Ability)[] Blanks =\n    {\n")
     for cid, aid in BLANKS:

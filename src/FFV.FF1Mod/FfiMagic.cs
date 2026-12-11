@@ -36,6 +36,7 @@ public class FfiMagic : MonoBehaviour
                 postfix: new HarmonyLib.HarmonyMethod(typeof(FfiMagic), nameof(ListPost)));
             h.Patch(HarmonyLib.AccessTools.Method(t, nameof(Serial.FF5.UI.KeyInput.AbilityContentListController.ShowUseList)),
                 postfix: new HarmonyLib.HarmonyMethod(typeof(FfiMagic), nameof(ShowUseListPost)));
+            FfiSpellRules.Patch(h);
         }
         catch (Exception e) { Plugin.L.LogError("[MAGIC] could not start: " + e); }
     }
@@ -52,6 +53,7 @@ public class FfiMagic : MonoBehaviour
         _next = Time.unscaledTime + 0.25f;
         try
         {
+            SpellTest.Tick();
             if (!GameContext.Ffi) return;
             if (!_rows) _rows = Rows();
             if (_rows) Messages();

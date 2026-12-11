@@ -16,6 +16,9 @@
 # JOBLV=7:3,6:2  give every FFI character that many learned abilities in those jobs after loading.
 # MAGIC=all|new  give the party every spell (FFV and the new FFI ones) or only the new ones after loading.
 # FIRSTJOB=5  switch the first party member to that job after loading (menus open on the first member).
+# CAST=7101,7108  with BATTLE: the party casts these ability ids instead of Fight, one per act; [CAST] state lines show the effects.
+#                 L40 in the list sets the casters' level for that battle (status spells hit by level).
+# WATCH=70   with BATTLE: seconds to watch the battle (default 25).
 # MENU=<n>   stop on the party screen after n scripted keys (0 main, 1 error popup, 3 names, 4 start popup).
 # MENUKEYS=Down,Confirm  press these party-screen keys instead and stop where they lead (end with ,Go to carry on into the game).
 # SHOT=1 tools/autotest.sh ...  also saves a half-size screenshot at the result to $SHOTDIR/autotest.png.
@@ -46,6 +49,8 @@ python3 tools/setcfg.py AutoTest Milestones "${MILESTONES:-}" >/dev/null
 python3 tools/setcfg.py AutoTest JobLevels "${JOBLV:-}" >/dev/null
 python3 tools/setcfg.py AutoTest Magic "${MAGIC:-}" >/dev/null
 python3 tools/setcfg.py AutoTest FirstJob "${FIRSTJOB:-0}" >/dev/null
+python3 tools/setcfg.py AutoTest Cast "${CAST:-}" >/dev/null
+python3 tools/setcfg.py AutoTest BattleWatchSeconds "${WATCH:-25}" >/dev/null
 steam steam://rungameid/1173810 >/dev/null 2>&1 & disown
 # the old log is only replaced once the game starts writing
 timeout 20 tail -f /dev/null
@@ -78,6 +83,7 @@ python3 tools/setcfg.py AutoTest Milestones "" >/dev/null
 python3 tools/setcfg.py AutoTest JobLevels "" >/dev/null
 python3 tools/setcfg.py AutoTest Magic "" >/dev/null
 python3 tools/setcfg.py AutoTest FirstJob 0 >/dev/null
+python3 tools/setcfg.py AutoTest Cast "" >/dev/null
 # let the mod hold and quit by itself, then make sure
 for _ in 1 2 3 4 5 6 7 8; do pgrep -f "$P" >/dev/null || break; timeout 1 tail -f /dev/null; done
 pkill -f "$P"

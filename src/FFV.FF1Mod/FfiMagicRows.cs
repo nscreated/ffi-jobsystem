@@ -297,6 +297,8 @@ internal static class FfiMagicRows
         (7131, 7131, 'T', 5, "Fear"),
     };
 
+    public const int TemperCondition = 7108, FearCondition = 7110;
+
     /// <summary>(content id, ability id) of the blank cells that pad the magic list.</summary>
     public static readonly (int Content, int Ability)[] Blanks =
     {

@@ -36,7 +36,7 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<int> EnemyHpPercent;
     internal static ConfigEntry<bool> PartyRefill, Walk, OpenMap, OpenMenu;
     internal static ConfigEntry<float> SkipOpeningAt;
-    internal static ConfigEntry<string> MainMenuKeys, Milestones, JobLevels, Magic;
+    internal static ConfigEntry<string> MainMenuKeys, Milestones, JobLevels, Magic, Cast;
     internal static ConfigEntry<int> FirstJob;
     internal static ConfigEntry<int> OpeningFrom;
     private bool _skipSent;
@@ -68,6 +68,7 @@ internal sealed class AutoTest : MonoBehaviour
         MenuShot = cfg.Bind("AutoTest", "MenuShot", -1, "Test only: stop on the party screen after this many of the scripted keys (0 main screen, 1 name error popup, 3 names filled, 4 start popup) and give the result there; -1 = off.");
         MainMenuKeys = cfg.Bind("AutoTest", "MainMenuKeys", "", "Test only: with OpenMenu, comma-separated keys (Up/Down/Left/Right/Confirm/Cancel) pressed in the main menu; the result is given there, menu open.");
         Milestones = cfg.Bind("AutoTest", "Milestones", "", "Test only: FFI progression milestones set after the map loads (Earth,Bahamut,Fire,Water,Wind; JobSystem). Never saved by tests.");
+        Cast = cfg.Bind("AutoTest", "Cast", "", "Test only: with Battle, comma-separated ability ids the party casts instead of Fight, one per act (SpellTest).");
         FirstJob = cfg.Bind("AutoTest", "FirstJob", 0, "Test only: after the map loads, switch the first party member to this job id (0 = leave; JobSystem).");
         Magic = cfg.Bind("AutoTest", "Magic", "", "Test only: after the map loads, give the party spells: all = every FFV spell and the new FFI ones, new = only the new ones (FfiMagic).");
         JobLevels = cfg.Bind("AutoTest", "JobLevels", "", "Test only: job:abilities pairs (e.g. 7:3,6:2) given to every FFI character after the map loads (JobSystem).");
@@ -79,6 +80,7 @@ internal sealed class AutoTest : MonoBehaviour
         Walk = cfg.Bind("AutoTest", "Walk", false, "Test only: after the map loads, walk left/right until a random battle starts, then watch it like Battle.");
         if (!On) return;
         if (Battle.Value > 0 || Walk.Value) BattleLog.Patch();
+        if (Battle.Value > 0 && Cast.Value.Length > 0) SpellTest.Patch(Cast.Value);
         if (OpenMap.Value) PatchGps();
         PatchNoSave();
         try { IL2CPPChainloader.AddUnityComponent<AutoTest>(); }
