@@ -79,7 +79,9 @@ and before it applies them (`SerialBattleUtility.GetSerialCalcResultDic`). Only 
 | Temper: up to +60% | FFV already stacks the condition (overlapped_type 1) without a limit; a 5th cast misses. |
 | Diaja: pierces Shell | The target's Shell (condition 24) is set aside while FFV computes Diaja (`ClacExecuteFF5.MainExecution` prefix / postfix). Not tested in battle. |
 
-Not done: Fear's flee on non-bosses. FFV has no morale; FFI's monsters keep their own Flee (ability 415, which
+Not done: Fear's flee on non-bosses. Tried: the act's results carry neither Fear's attack-down (applied outside
+them, like KO) nor a working flee (FFV's Escape condition 3 added to a Wolf's result stays on a Wolf that keeps
+fighting; FFV's escape needs its own act). The boss flag is reachable (`BattleEnemyData.MonsterMaster.IsBoss()`). FFV has no morale; FFI's monsters keep their own Flee (ability 415, which
 leaves condition 3), and that is the likely route. The attack-down applies to every target for now; no runtime boss
 flag is reachable from the results.
 
