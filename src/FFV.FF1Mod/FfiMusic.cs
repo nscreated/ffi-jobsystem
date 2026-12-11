@@ -17,22 +17,24 @@ namespace FFV.FF1Mod;
 // Tracks: world map 1070, battle 1077 ([Music] Battle = FFI: FFI's monster parties play FFI's battle theme),
 // menu 1075 ([Music] Menu = FFI: FFI plays it while the main menu is open; FFV's engine has the same code,
 // FieldMap.HaveMenuBgm, driven by game_constant_int BGM_MENU_OPEN, which FFV lacks: added as row 1212),
-// opening 1018 (FFI's opening, sc_e_0001; Opening.cs).
+// opening 1018 (FFI's opening, sc_e_0001; Opening.cs),
+// victory 1078 ([Music] Victory = FFI: FFV's fanfare, bgm 7, is swapped for it when FFI monsters are fought).
 internal static class FfiMusic
 {
     private const string FfvGroup = "ff5_bgm", FfiGroup = "ff1_bgm";
 
     // FFI world map: FFI bgm 70 = SWAV_BGM_FF1_04 (stands in for FFV's SWAV_BGM_FF5_03, bgm 2)
-    internal const int WorldBgm = 1070, BattleBgm = 1077, MenuBgm = 1075, OpeningBgm = 1018;
+    internal const int WorldBgm = 1070, BattleBgm = 1077, MenuBgm = 1075, OpeningBgm = 1018, VictoryBgm = 1078;
     // FFI bgm id -> ours (1000 + id); the FFV track is only the template for the path-table entries
     private static readonly (int id, string ffi, string ffv)[] Tracks =
     {
         (WorldBgm, "FF1_04", "FF5_03"), (BattleBgm, "FF1_16", "FF5_03"), (MenuBgm, "FF1_12", "FF5_03"), (OpeningBgm, "FF1_34", "FF5_03"),
+        (VictoryBgm, "FF1_17", "FF5_03"),
     };
-    internal static ConfigEntry<string> Battle, Menu;
+    internal static ConfigEntry<string> Battle, Menu, Victory;
     internal static bool FfiBattle => Battle == null || Battle.Value == "FFI";
     private static bool FfiMenu => Menu == null || Menu.Value == "FFI";
-    internal const int FfvBattleBgm = 6, MenuConstantRow = 1212;
+    internal const int FfvBattleBgm = 6, FfvVictoryBgm = 7, MenuConstantRow = 1212;
 
     internal static void Bind(ConfigFile cfg)
     {
@@ -40,6 +42,45 @@ internal static class FfiMusic
             new ConfigDescription("FFI = FFI's monster parties play FFI's battle theme. FFV = FFV's battle theme.", new AcceptableValueList<string>("FFI", "FFV")));
         Menu = cfg.Bind("Music", "Menu", "FFI",
             new ConfigDescription("FFI = FFI's menu theme plays while the main menu is open, as in FFI. Off = the field music keeps playing (FFV).", new AcceptableValueList<string>("FFI", "Off")));
+        Victory = cfg.Bind("Music", "Victory", "FFI",
+            new ConfigDescription("FFI = winning against FFI's monster parties plays FFI's victory fanfare. FFV = FFV's fanfare.", new AcceptableValueList<string>("FFI", "FFV")));
+    }
+
+    // Victory: FFV's battle plays its fanfare (bgm 7) without reading BGM_BATTLE_WIN again (changing that row
+    // did nothing), so the swap happens where every track starts: AudioManager.Play(BGM, 7) becomes 1078 while
+    // the battle's enemies are FFI monsters (1000+).
+    internal static void PatchVictory(HarmonyLib.Harmony h)
+    {
+        try
+        {
+            h.Patch(HarmonyLib.AccessTools.Method(typeof(Last.Management.AudioManager), nameof(Last.Management.AudioManager.Play)),
+                prefix: new HarmonyLib.HarmonyMethod(typeof(FfiMusic), nameof(PlayPre)));
+        }
+        catch (Exception e) { Plugin.L.LogError("[MUSIC] victory hook failed: " + e.Message); }
+    }
+
+    private static void PlayPre(Last.Management.AudioType type, ref int id)
+    {
+        if (type != Last.Management.AudioType.BGM || id != FfvVictoryBgm || !_done || Victory?.Value == "FFV") return;
+        try
+        {
+            if (!FfiBattleNow()) return;
+            id = VictoryBgm;
+            Plugin.L.LogInfo($"[MUSIC] victory: bgm {FfvVictoryBgm} -> {VictoryBgm}");
+        }
+        catch (Exception e) { Plugin.L.LogWarning("[MUSIC] victory: " + e.Message); }
+    }
+
+    // an FFI monster (1000+) among the battle's enemies (BattlePlugManager.MonsterParty stays null)
+    private static bool FfiBattleNow()
+    {
+        var bp = Last.Battle.BattlePlugManager.instance;
+        if (bp == null || !bp.isBattle) return false;
+        var list = bp.BattleStatusControl?.BattleStatusControlInfo?.BattleEnemyDatasList;
+        if (list == null) return false;
+        foreach (var e in list)
+            if ((e?.MonsterMaster?.Id ?? 0) >= 1000) return true;
+        return false;
     }
 
     // logs whenever the playing tracks change ([Recon] Scripts = Log); called from WorldMap's tick

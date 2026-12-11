@@ -480,3 +480,12 @@ Confirmed in tests (self-test runs with 30 fps recordings compared against a rec
     opening's tick has its own try/catch.
 - **Self-test switches:** `SKIPAT=<s>` presses Skip; `OPFROM=<n>` jumps the script to instruction n
   (scenes: 12 sandstorm, 23 Onrac, 42 dark sky, 58 crystals).
+
+## FFI victory fanfare ([Music] Victory = FFI | FFV, default FFI) (2026-12-11)
+
+- Both games list the fanfare as game_constant_int `BGM_BATTLE_WIN` (FFV 7, FFI 78). Changing FFV's row (even
+  before the battle) has no effect: FFV's battle does not read it at that point.
+- `BattlePlugManager.MonsterParty` stays null in battles started by encounters; the enemy list
+  (`BattleStatusControlInfo.BattleEnemyDatasList`, `MonsterMaster.Id`) is reliable.
+- Working: a Harmony prefix on `AudioManager.Play(AudioType, int id, ...)` turns BGM 7 into 1078 while an
+  FFI monster (1000+) is in the battle. Patches on native-called methods do take effect here.

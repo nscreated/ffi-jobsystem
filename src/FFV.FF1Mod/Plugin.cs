@@ -99,6 +99,7 @@ public class Plugin : BasePlugin
         Harmony.CreateAndPatchAll(typeof(Trace), Guid);
         AdStub.Apply(new Harmony(Guid + ".adstub"));
         DeepTrace.Apply(new Harmony(Guid + ".deep"), Config);
+        FfiMusic.PatchVictory(new Harmony(Guid + ".victory"));
 
         TitleLogo.Mode = LogoMode.Value;
         TitleLogo.Fast = LogoFast.Value == "On";
