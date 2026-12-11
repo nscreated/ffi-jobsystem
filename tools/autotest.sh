@@ -20,6 +20,7 @@
 #                 L40 in the list sets the casters' level for that battle (status spells hit by level).
 #                 HURT in the list: ally targets drop to 1 HP before each ally-targeted cast (heal tests).
 # WATCH=70   with BATTLE: seconds to watch the battle (default 25).
+# BATTLEKEYS=Wait,Wait,Down,Confirm  with BATTLE: keys pressed 0.7 s apart instead of Confirm now and then.
 # MENU=<n>   stop on the party screen after n scripted keys (0 main, 1 error popup, 3 names, 4 start popup).
 # MENUKEYS=Down,Confirm  press these party-screen keys instead and stop where they lead (end with ,Go to carry on into the game).
 # SHOT=1 tools/autotest.sh ...  also saves a half-size screenshot at the result to $SHOTDIR/autotest.png.
@@ -52,6 +53,7 @@ python3 tools/setcfg.py AutoTest Magic "${MAGIC:-}" >/dev/null
 python3 tools/setcfg.py AutoTest FirstJob "${FIRSTJOB:-0}" >/dev/null
 python3 tools/setcfg.py AutoTest Cast "${CAST:-}" >/dev/null
 python3 tools/setcfg.py AutoTest BattleWatchSeconds "${WATCH:-25}" >/dev/null
+python3 tools/setcfg.py AutoTest BattleKeys "${BATTLEKEYS:-}" >/dev/null
 steam steam://rungameid/1173810 >/dev/null 2>&1 & disown
 # the old log is only replaced once the game starts writing
 timeout 20 tail -f /dev/null
@@ -85,6 +87,7 @@ python3 tools/setcfg.py AutoTest JobLevels "" >/dev/null
 python3 tools/setcfg.py AutoTest Magic "" >/dev/null
 python3 tools/setcfg.py AutoTest FirstJob 0 >/dev/null
 python3 tools/setcfg.py AutoTest Cast "" >/dev/null
+python3 tools/setcfg.py AutoTest BattleKeys "" >/dev/null
 # let the mod hold and quit by itself, then make sure
 for _ in 1 2 3 4 5 6 7 8; do pgrep -f "$P" >/dev/null || break; timeout 1 tail -f /dev/null; done
 pkill -f "$P"

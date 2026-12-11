@@ -37,6 +37,9 @@ public class FfiMagic : MonoBehaviour
             h.Patch(HarmonyLib.AccessTools.Method(t, nameof(Serial.FF5.UI.KeyInput.AbilityContentListController.ShowUseList)),
                 postfix: new HarmonyLib.HarmonyMethod(typeof(FfiMagic), nameof(ShowUseListPost)));
             FfiSpellRules.Patch(h);
+            h.Patch(HarmonyLib.AccessTools.Method(typeof(Serial.FF5.UI.KeyInput.BattleQuantityAbilityInfomationController),
+                    nameof(Serial.FF5.UI.KeyInput.BattleQuantityAbilityInfomationController.GetAbilityListData)),
+                postfix: new HarmonyLib.HarmonyMethod(typeof(FfiMagic), nameof(BattleListPost)));
         }
         catch (Exception e) { Plugin.L.LogError("[MAGIC] could not start: " + e); }
     }
@@ -153,6 +156,26 @@ public class FfiMagic : MonoBehaviour
             __result = outList;
         }
         catch (Exception e) { Plugin.L.LogWarning("[MAGIC] list: " + e); }
+    }
+
+    // the battle's spell list (a plain list, no level labels): ordered by level, then FFV's sort order, so the new
+    // spells sit with their level instead of after every FFV spell; no padding
+    private static bool _battleLogged;
+    private static void BattleListPost(Last.Data.Master.Command command, ref Il2CppSystem.Collections.Generic.List<OwnedAbility> __result)
+    {
+        try
+        {
+            if (!GameContext.Ffi || !IsMagic(command) || __result == null || __result.Count < 2) return;
+            var l = new List<OwnedAbility>();
+            foreach (var a in __result) if (a?.Ability != null && !IsBlank(a)) l.Add(a);
+            l.Sort((x, y) => x.Ability.AbilityLv != y.Ability.AbilityLv ? x.Ability.AbilityLv.CompareTo(y.Ability.AbilityLv)
+                                                                          : x.Ability.SortId.CompareTo(y.Ability.SortId));
+            var outList = new Il2CppSystem.Collections.Generic.List<OwnedAbility>();
+            foreach (var a in l) outList.Add(a);
+            __result = outList;
+            if (!_battleLogged) { _battleLogged = true; L($"battle list for command {command.Id}: {outList.Count} spells by level"); }
+        }
+        catch (Exception e) { Plugin.L.LogWarning("[MAGIC] battle list: " + e); }
     }
 
     private static Serial.FF5.UI.KeyInput.AbilityContentListController? _list;

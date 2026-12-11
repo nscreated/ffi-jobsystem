@@ -36,7 +36,7 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<int> EnemyHpPercent;
     internal static ConfigEntry<bool> PartyRefill, Walk, OpenMap, OpenMenu;
     internal static ConfigEntry<float> SkipOpeningAt;
-    internal static ConfigEntry<string> MainMenuKeys, Milestones, JobLevels, Magic, Cast;
+    internal static ConfigEntry<string> MainMenuKeys, Milestones, JobLevels, Magic, Cast, BattleKeys;
     internal static ConfigEntry<int> FirstJob;
     internal static ConfigEntry<int> OpeningFrom;
     private bool _skipSent;
@@ -68,6 +68,7 @@ internal sealed class AutoTest : MonoBehaviour
         MenuShot = cfg.Bind("AutoTest", "MenuShot", -1, "Test only: stop on the party screen after this many of the scripted keys (0 main screen, 1 name error popup, 3 names filled, 4 start popup) and give the result there; -1 = off.");
         MainMenuKeys = cfg.Bind("AutoTest", "MainMenuKeys", "", "Test only: with OpenMenu, comma-separated keys (Up/Down/Left/Right/Confirm/Cancel) pressed in the main menu; the result is given there, menu open.");
         Milestones = cfg.Bind("AutoTest", "Milestones", "", "Test only: FFI progression milestones set after the map loads (Earth,Bahamut,Fire,Water,Wind; JobSystem). Never saved by tests.");
+        BattleKeys = cfg.Bind("AutoTest", "BattleKeys", "", "Test only: with Battle, comma-separated keys (Confirm/Cancel/Up/Down/Left/Right/Wait) pressed in the battle, 0.7 s apart, instead of Confirm now and then; afterwards nothing is pressed (for a screenshot of the screen they lead to).");
         Cast = cfg.Bind("AutoTest", "Cast", "", "Test only: with Battle, comma-separated ability ids the party casts instead of Fight, one per act (SpellTest).");
         FirstJob = cfg.Bind("AutoTest", "FirstJob", 0, "Test only: after the map loads, switch the first party member to this job id (0 = leave; JobSystem).");
         Magic = cfg.Bind("AutoTest", "Magic", "", "Test only: after the map loads, give the party spells: all = every FFV spell and the new FFI ones, new = only the new ones (FfiMagic).");
@@ -514,6 +515,7 @@ internal sealed class AutoTest : MonoBehaviour
     // ---- 5. watch the battle: press Confirm now and then (the party attacks), let the AI act ----
     private string _battleText = "";
     private float _nextPress;
+    private int _battleKey;
 
     private void WatchStep()
     {
@@ -536,7 +538,17 @@ internal sealed class AutoTest : MonoBehaviour
         if (Time.unscaledTime >= _nextPress)
         {
             _nextPress = Time.unscaledTime + 0.7f;
-            GameInput.Hold(Il2CppSystem.Input.Key.Action, "confirm", 0.12f);
+            if (BattleKeys.Value.Length == 0) GameInput.Hold(Il2CppSystem.Input.Key.Action, "confirm", 0.12f);
+            else
+            {
+                var keys = BattleKeys.Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                if (_battleKey < keys.Length)
+                {
+                    string k = keys[_battleKey++];
+                    if (!k.Equals("wait", StringComparison.OrdinalIgnoreCase)) GameInput.Hold(GameInput.ByName(k), k, 0.12f);
+                    Plugin.L.LogInfo($"[AUTOTEST] battle key {k}");
+                }
+            }
         }
     }
 

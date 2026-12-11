@@ -104,7 +104,10 @@ Each item below is either a test result or still to do.
   - Spellblade Dark / Hold / Quake (deferred: FFV picks a blade's on-hit status by ability id in its battle code,
     `ClacExecuteFF5.CheckMagicSwordForAddCondition`; new blades need that mapped).
   - Blue Magic Fear (deferred: the Goblin / Imp AI scripts need to cast it so Blue Mages can learn it).
-  - The battle list layout.
+  - The battle list (a plain list, `BattleQuantityAbilityInfomationController.GetAbilityListData`): FfiMagic
+    orders it by level, then FFV's order, so new spells sit with their level. Not yet seen on screen: the scripted
+    battle keys (`BATTLEKEYS=`) race the ATB, and a job switched by the test helper (`FIRSTJOB=`) shows Guard
+    where its magic command should be in battle (the helper does not refresh battle commands).
   - FFI spell effects (GameContext): the six spells where FFV drew its own ef_ff5 effects now use FFI's ef_ff0
     ones in FFI mode (FfiSpellEffects; Thundaga seen in a frame sheet).
   - The 31 new spells use FFI's own animations and sounds (FfiBattleEffects): FFI's 27 effect bundles (ef_ff1_*
