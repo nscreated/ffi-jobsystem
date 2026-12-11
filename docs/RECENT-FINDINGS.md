@@ -500,3 +500,36 @@ Confirmed in tests (self-test runs with 30 fps recordings compared against a rec
   (`SetupSpritesAnim` works on any `FieldCharaEntity`).
 - The minimap appearing only after the script exits is FFV's normal event behaviour, and FFI's opening does
   the same (checked on FFI's recording).
+
+## FFI job progression (2026-12-11, JobSystem, GameContext)
+
+- **Which game:** `[Game] Current = FFI` (GameContext). FFI presentation features check it: FFI world, menu,
+  battle and victory music now do; battle backgrounds and spell effects will.
+- **Jobs menu:** FFV greys Jobs and Abilities through `Serial.FF5.Management.SpcialFlagData.IsUsableCommand
+  (MenuCommandId)`. It is not the crystal flags: `UserDataManager.OwendCrystalFlags` 0–3 all set changed nothing.
+  A postfix returns true for Job and Ability in an FFI game.
+- **Release:** `UserDataClient.AddReleaseJob` (global) plus `OwnedCharacterClient.ReleaseJob` per character;
+  `RemoveReleaseJob(1)` withdraws FFV's initial Freelancer.
+- **Per-character lock:** `Serial.FF5.UI.KeyInput.JobContentController.SetData(characterStatusId, jobId)` sets
+  up each entry. `SetEnableView(false)` makes FFV refuse it (Confirm does nothing) but does not look different,
+  so the mod dims the entry's graphics as well.
+- **Levels:**
+  - `OwnedJobData.Level` = displayed job level + 1 (1 = nothing learned).
+  - `CurrentProficiency` = total ABP; the menu shows ABP relative to the next `exp_table` threshold (type 101,
+    group = job).
+  - Learned abilities are stored per character (`OwnedCharacterData.AbilityDictionary`), not derived from the level.
+- **Cap:** a postfix on `BattleResultProvider.Genelate` clamps the result data. The stored data still received the
+  ABP (91), so the job system clamps the stored data too (every 0.5 s outside battle) and removes abilities above
+  the 3rd. Tested: a Knight at 90 ABP stays at 90, other jobs gain normally. Untested: one battle that crosses a
+  level threshold while capped.
+- **New learning rows:** they must exist before FFV builds its job tables (added as soon as the master data
+  loads; added later, the job's maximum level stayed at 6). A learnable ability needs its own content id: FFV
+  maps content to job (`GetAbilityLearningJob(contentId)`).
+- **Promoted sprites:** the new characters' `character_asset` rows for the six starting jobs are rewritten
+  in place (our own rows), then `CharacterAssetNameProvider.Reset()` and `SetupAssetNames()`. The field sprite
+  follows `NewCharacters.Promoted`.
+- **Self-test switches:**
+  - `MMKEYS=Job,Confirm,...` opens main-menu commands by name (never Save/Load) and presses keys.
+  - `MILESTONES=Earth,Bahamut`, `JOBLV=7:3`.
+  - Tests can never save: `SaveSlotManager.Save`/`SaveSlot` are refused under AutoTest. Added after a key
+    sequence landed on Save (no file was written).

@@ -66,10 +66,51 @@ internal static class NewCharacters
         [21] = "bc_ff3_p017",      // Beastmaster <- FFIII Viking
     };
 
+    // FFI's promoted classes for the six starting jobs, shown after Bahamut (JobSystem.Promote): Warrior -> Knight,
+    // Thief -> Ninja, Monk -> Master, Red / White / Black Mage -> Red / White / Black Wizard.
+    private static readonly Dictionary<int, string> PromotedSprite = new()
+    {
+        [7] = "bc_ff1_p007", [2] = "bc_ff1_p008", [3] = "bc_ff1_p009",
+        [4] = "bc_ff1_p010", [5] = "bc_ff1_p011", [6] = "bc_ff1_p012",
+    };
+    internal static bool Promoted { get; private set; }
+
+    private static string? BattleGroup(int job) =>
+        Promoted && PromotedSprite.TryGetValue(job, out var p) ? p : JobSprite.TryGetValue(job, out var g) ? g : null;
+
+    // Switches the six starting jobs' sprites (battle, menu via character_asset; field via FieldGroup) for every new character.
+    internal static void Promote(bool on)
+    {
+        if (on == Promoted) return;
+        Promoted = on;
+        try
+        {
+            var mm = MasterManager.Instance;
+            var ca = mm.GetList<CharacterAsset>();
+            int n = 0;
+            for (int i = 0; i < Rows; i++)
+                foreach (var job in PromotedSprite.Keys)
+                {
+                    int id = RowBase + i * 22 + job - 1;
+                    if (!ca.ContainsKey(id)) continue;
+                    var r = ca[id];
+                    string name = BattleGroup(job)!;
+                    if (r.AssetName == name) continue;
+                    ca[id] = new CharacterAsset($"{id},{r.CharacterStatusId},{r.JobId},{r.AssetType},{name},{r.SizeType},{r.FieldCharacterAssetId}");
+                    n++;
+                }
+            Last.Data.CharacterAssetNameProvider.Reset();
+            Last.Data.CharacterAssetNameProvider.SetupAssetNames();
+            Plugin.L.LogInfo($"[NEWCHAR] promoted sprites {(on ? "on" : "off")}: {n} character_asset rows");
+        }
+        catch (Exception e) { Plugin.L.LogError("[NEWCHAR] promote: " + e); }
+    }
+
     // Field (walking) sprite group for a job: the battle group's mo_ twin (FFIII swaps Ranger/Scholar
     // field bundles); null = keep FFV's (Samurai, Dancer, Mime).
     internal static string FieldGroup(int job)
     {
+        if (Promoted && PromotedSprite.TryGetValue(job, out var pg)) return "mo_" + pg.Substring(3) + "_c00";
         if (job == 9) return "mo_ff3_p014_c00";    // Ranger
         if (job == 17) return "mo_ff3_p013_c00";   // Chemist <- Scholar
         if (!JobSprite.TryGetValue(job, out var g)) return null;
@@ -132,6 +173,7 @@ internal static class NewCharacters
             var fa = mm.GetList<FieldCharacterAsset>();
             int sprites = 0;
             var groups = new HashSet<string>(JobSprite.Values);
+            foreach (var g in PromotedSprite.Values) groups.Add(g);
             foreach (var g in groups) if (CacheSprites.RegisterBattleGroup(g)) sprites++;
 
             for (int i = 0; i < Rows; i++)

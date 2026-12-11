@@ -56,7 +56,7 @@ internal sealed class FieldSprites : MonoBehaviour
             StandIn();
 
             var (status, job) = Shown(_fc);
-            string key = $"{status}:{job}";
+            string key = $"{status}:{job}:{NewCharacters.Promoted}";
             if (key == _applied && (ours || _keepFfv)) return;
             _applied = key;
             _keepFfv = true;                                         // FFV's own sprite for this member / job

@@ -115,7 +115,7 @@ coexistence rules in section 2.
 
 **2.1 Opening**
 - FFI title logo; splash-to-title fades in white and an instant splash fade-out, as in FFI. **DONE**
-- Opening skipped: the game starts on the world map, on foot. **DONE**
+- FFI's opening (stormy sea, sandstorm, dark sky, crystals) on FFV's interpreter, with a Skip button (`[NewGame] Opening`). **DONE**
 
 **2.2 Party**
 - PartyApply data layer: duplicates, jobs, job commands, max HP/MP recomputed. **DONE**
@@ -127,7 +127,7 @@ coexistence rules in section 2.
 - `[NewGame] Roster = New` by default, so FFV's cast never joins. **DONE**
 
 **2.4 Starting state**
-- No equipment and 500 gil, as in FFI (`[NewGame] StartEquipment = None`). **DONE**
+- Knife and Clothes for everybody and 500 gil, as in FFI (`[NewGame] StartEquipment = FFI`). **DONE**
 - Starting items as in FFI: an empty bag; FFV's 3 Potions and Memento removed (`[NewGame] StartItems = FFI`;
   FFV's "Empty"/"None" slot placeholder items are kept). **DONE**
 
@@ -179,15 +179,22 @@ coexistence rules in section 2.
 - Balance pass, done during playthroughs. **PLANNED**
 
 **4.3 Battle presentation**
-- FFI battle backgrounds per terrain, plus FFI battle, boss and victory music, as new assets.
-  **PLANNED**
+- FFI battle and victory music. **DONE**
+- FFI battle backgrounds per terrain and FFI boss music, as new assets. **PLANNED**
 
 **4.4 Jobs** (JOB-PROGRESSION-SPEC) — the largest mechanical stage; recon first.
-- Job level 3 cap before Bahamut, one secondary ability slot, no passive inheritance. **PLANNED**
-- Crystal unlock tree (Earth / Fire / Water / Wind) and the Bahamut limit break. **PLANNED**
-- Freelancer and Mime unlocks. **PLANNED**
-- Promoted sprites after Bahamut: Warrior → Knight and the others. **PLANNED**
-- Job changing in the menu: currently not available. **PLANNED**
+- FFI progression milestones (Earth, Bahamut, Fire, Water, Wind) as story flags; FFI's story events set them later
+  (6.3), tests set them with `MILESTONES=`. **DONE**
+- Job changing in the menu from the start; the six starting jobs released, Freelancer withdrawn. **DONE**
+- Crystal unlock tree with per-character prerequisites: locked jobs are dimmed and refused in the job window. **DONE**
+- Job level 3 cap before Bahamut (ABP and level held at the 3rd ability; no level-up announced). **DONE**. One
+  secondary slot and no passive inheritance need no code: FFV's jobs already have one slot, and Freelancer and Mime
+  only unlock after Bahamut.
+- Knight learns White Magic Lv. 3 as a 7th ability (post-Bahamut perk). **DONE**
+- Promoted sprites after Bahamut: Warrior → Knight, Thief → Ninja, Monk → Master, Red / White / Black Mage → Wizards
+  (battle, menus, field). **DONE**
+- Sprites follow the job for the new characters (FFI / FFIII per job). **DONE**
+- Prerequisite text in the job window for locked jobs. **PLANNED**
 
 **4.5 Magic**
 - FFI's spell list mapped onto FFV spells. Both games sell spells in shops. **PLANNED**
@@ -229,7 +236,8 @@ coexistence rules in section 2.
 - FFI dialogue and system text as `MSG_FF1_*` keys. **PLANNED**
 
 **6.3 Event scripts**
-- Recon: FFI's and FFV's script formats. **PLANNED**
+- Recon: FFI's and FFV's script formats. **DONE**: the formats are the same; FFV ran FFI's opening script with only
+  id remaps and FFI's own system calls added (RECENT-FINDINGS, FFI opening). This makes event translation much cheaper.
 - Translate FFI's events to FFV's instruction set: messages, flags, battles, map changes, key-item gates.
   **PLANNED**
 
@@ -285,6 +293,10 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | battle_equipment_asset | 1000 + FFI id | 1060 `wp_ff1_pu00_c00` (FFI fist) |
 | attribute group, condition group | 3001+ (rows 10001+) | |
 | species group | 101+ (rows 1001+) | |
+| game flag | `[Game] Current = FFI` | GameContext: FFI presentation (music, backgrounds, spell effects, jobs) |
+| story flags | ScenarioFlag4 224–228 | FFI milestones Earth, Bahamut, Fire, Water, Wind (JobSystem); FFI flag block = ScenarioFlag4 192–255 |
+| learning / exp_table | 1001 | Knight's 7th ability: White Magic Lv. 3 at 990 ABP |
+| content (job abilities) | 7001+ | 7001 Knight's White Magic Lv. 3 (copy of 926) |
 | bgm_asset | 1000 + FFI id | 1070 world, 1077 battle, 1078 victory, 1075 menu/shop, 1018 opening (group `ff1_bgm`) |
 | game_constant_int | 1212 | `BGM_MENU_OPEN` = 1075 (FFV has no such row) |
 | se_asset | 1000 + FFI id | 1120–1123, 1145, 1156 opening sounds (FFV's own `ff1_se` bundle) |

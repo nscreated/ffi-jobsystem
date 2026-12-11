@@ -189,7 +189,9 @@ internal sealed class JobSystem : MonoBehaviour
         _next = Time.unscaledTime + 0.5f;
         try
         {
-            if (!GameContext.Ffi || !FfiGame()) return;
+            if (!GameContext.Ffi) return;
+            KnightWhite();   // as early as the master data exists (FFV caches the job tables)
+            if (!FfiGame()) return;
             var u = UserDataManager.Instance();
             if (u == null || Last.Interpreter.DataStorage.instance == null) return;
             var bp = Last.Battle.BattlePlugManager.instance;
@@ -202,7 +204,8 @@ internal sealed class JobSystem : MonoBehaviour
 
     private static void Upkeep(UserDataManager u)
     {
-
+        CapAll(u);
+        NewCharacters.Promote(Has(Milestone.Bahamut));
         var m = Milestones();
         var have = new HashSet<int>();
         if (u.ReleasedJobs != null) foreach (var j in u.ReleasedJobs) have.Add(j.Id);
@@ -249,6 +252,12 @@ internal sealed class JobSystem : MonoBehaviour
             var sb = new System.Text.StringBuilder($"[{c.Id}] s{c.characterStatusId} job {c.JobId}:");
             if (c.OwnedJobDataList != null)
                 foreach (var j in c.OwnedJobDataList) sb.Append($" {j.Id}:L{j.Level}/{j.CurrentProficiency}");
+            var ad = c.AbilityDictionary;
+            if (ad != null)
+            {
+                sb.Append("; abilities");
+                foreach (var kv in ad) if (kv.Value != null) foreach (var ab in kv.Value) sb.Append(' ').Append(ab?.Content?.Id);
+            }
             L(sb.ToString());
         }
     }
@@ -278,10 +287,114 @@ internal sealed class JobSystem : MonoBehaviour
         if (jl.Length > 0) LogJobs(u);
     }
 
+    // ---------- job level cap before Bahamut ----------
+    // Spec section 1: jobs stop at their 3rd ability until Bahamut. FFV keeps OwnedJobData.Level (= abilities learned + 1)
+    // and CurrentProficiency (total ABP); learned abilities follow from the level. Over the cap, the level and the ABP are
+    // held at the 3rd ability's threshold ("halts cleanly"; nothing is banked). Clamped in the battle result FFV
+    // builds (so no level-up is announced) and on the stored data as a safety net.
+    internal static bool Capped => !Has(Milestone.Bahamut);
+
+    private static bool Cap(OwnedJobData j)
+    {
+        if (j == null || MaxLevel(j.Id) <= CapAbilities) return false;
+        int lim = Threshold(j.Id, CapAbilities);
+        bool changed = false;
+        if (j.Level > CapAbilities + 1) { j.Level = CapAbilities + 1; changed = true; }
+        if (lim != int.MaxValue && j.CurrentProficiency > lim) { j.CurrentProficiency = lim; changed = true; }
+        return changed;
+    }
+
+    // content ids of abilities at learning level 4+ in jobs that have more than 3
+    private static HashSet<int>? _aboveCap;
+    private static HashSet<int> AboveCap()
+    {
+        if (_aboveCap != null) return _aboveCap;
+        var set = new HashSet<int>();
+        var lr = MasterManager.Instance?.GetList<Learning>();
+        if (lr == null) return set;
+        foreach (var kv in lr) if (kv.Value.Value1 > CapAbilities) set.Add(kv.Value.ContentId);
+        return _aboveCap = set;
+    }
+
+    private static void CapAll(UserDataManager u)
+    {
+        if (!Capped) return;
+        foreach (var c in u.OwnedCharacterList)
+        {
+            if (c == null || c.characterStatusId < NewCharacters.FirstStatus || c.OwnedJobDataList == null) continue;
+            foreach (var j in c.OwnedJobDataList)
+                if (Cap(j)) L($"cap: [{c.Id}] job {j.Id} held at {CapAbilities} abilities (stored data)");
+            // abilities above the cap that slipped through (FFV stores learned abilities per character)
+            var ad = c.AbilityDictionary;
+            if (ad == null) continue;
+            foreach (var kv in ad)
+            {
+                var l = kv.Value;
+                if (l == null) continue;
+                for (int i = l.Count - 1; i >= 0; i--)
+                {
+                    int id = l[i]?.Content?.Id ?? 0;
+                    if (AboveCap().Contains(id)) { l.RemoveAt(i); L($"cap: [{c.Id}] ability content {id} removed (above the cap)"); }
+                }
+            }
+        }
+    }
+
+    private static void ResultPost(Last.Data.BattleResultData __result)
+    {
+        try
+        {
+            if (!Active || __result?.CharacterList == null) return;
+            foreach (var cd in __result.CharacterList)
+            {
+                var a = cd?.AfterData;
+                var b = cd?.BeforData;
+                if (a == null || a.characterStatusId < NewCharacters.FirstStatus) continue;
+                var ja = JobData(a, a.JobId);
+                var jb = b != null ? JobData(b, b.JobId) : null;
+                string before = jb != null ? $"L{jb.Level}/{jb.CurrentProficiency}" : "?";
+                string after = ja != null ? $"L{ja.Level}/{ja.CurrentProficiency}" : "?";
+                bool capped = Capped && ja != null && Cap(ja);
+                if (capped && jb != null && ja.Level <= jb.Level) cd.IsJobLevelUp = false;
+                L($"result: [{a.Id}] job {a.JobId} {before} -> {after}{(capped ? $" capped to L{ja!.Level}/{ja.CurrentProficiency}" : "")}, level-up {cd.IsJobLevelUp}");
+            }
+        }
+        catch (Exception e) { Plugin.L.LogWarning("[JOBS] result: " + e.Message); }
+    }
+
+    // ---------- Knight's White Magic Lv. 3 (spec: Bahamut perk, Job Lv. 4+) ----------
+    // A 7th Knight ability after FFV's six (learning row 1001, exp_table row 1001 at 990 ABP): new rows only, so it is
+    // learnable once the cap lifts. Same content as White Mage's "White Magic Lv. 3" (command ability: !White Lv. 1-3).
+    internal const int KnightWhiteRow = 1001, KnightWhiteAbp = 990, KnightWhiteContent = 7001;
+    private static bool _knightWhite;
+    private static void KnightWhite()
+    {
+        if (_knightWhite) return;
+        var mm = MasterManager.Instance;
+        var lr = mm?.GetList<Learning>();
+        var et = mm?.GetList<ExpTable>();
+        var ct = mm?.GetList<Content>();
+        if (lr == null || et == null || ct == null || !lr.ContainsKey(21)) return;
+        int src = lr[21].ContentId;   // White Mage lv 3 = White Magic Lv. 3
+        // own content row: FFV looks abilities up by content id (content -> learning job), so the Knight's copy needs its own id
+        int content = KnightWhiteContent;
+        if (!ct.ContainsKey(content))
+        {
+            var c = ct[src];
+            ct.Add(content, new Content($"{content},{c.MesIdName},{c.MesIdBattle},{c.MesIdDescription},{c.IconId},{c.TypeId},{c.TypeValue}"));
+        }
+        if (!lr.ContainsKey(KnightWhiteRow)) lr.Add(KnightWhiteRow, new Learning($"{KnightWhiteRow},5,7,0,{Knight},{content}"));
+        if (!et.ContainsKey(KnightWhiteRow)) et.Add(KnightWhiteRow, new ExpTable($"{KnightWhiteRow},101,{Knight},7,{KnightWhiteAbp}"));
+        _knightWhite = true;
+        L($"Knight learns content {content} (White Magic Lv. 3) at job level 7, {KnightWhiteAbp} ABP");
+    }
+
     // ---------- job window lock ----------
 
     private static void Patch(HarmonyLib.Harmony h)
     {
+        h.Patch(HarmonyLib.AccessTools.Method(typeof(Serial.FF5.Management.BattleResultProvider), nameof(Serial.FF5.Management.BattleResultProvider.Genelate)),
+            postfix: new HarmonyLib.HarmonyMethod(typeof(JobSystem), nameof(ResultPost)));
         h.Patch(HarmonyLib.AccessTools.Method(typeof(Serial.FF5.Management.SpcialFlagData), nameof(Serial.FF5.Management.SpcialFlagData.IsUsableCommand)),
             postfix: new HarmonyLib.HarmonyMethod(typeof(JobSystem), nameof(UsablePost)));
         h.Patch(HarmonyLib.AccessTools.Method(typeof(Serial.FF5.UI.KeyInput.JobContentController), nameof(Serial.FF5.UI.KeyInput.JobContentController.SetData)),
