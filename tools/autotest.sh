@@ -3,6 +3,7 @@
 # print a summary, make sure the game is closed. Usage: tools/autotest.sh [timeout_seconds] [extra grep tags]
 #   e.g. tools/autotest.sh 180 'WORLD|MUSIC'
 # STARTMAP=1 tools/autotest.sh ...  start on that map id instead (test only; StartMap = WorldMap).
+# MAP=true   open the full-screen world map after loading (result + SHOT there).
 # SHOT=1 tools/autotest.sh ...  also saves a half-size screenshot at the result to $SHOTDIR/autotest.png.
 # Config is restored to Run = Off afterwards, so a normal launch is never automated by accident.
 set -u
@@ -16,6 +17,7 @@ P='FINAL FANTASY V.ex[e]'
 pkill -f "$P"; timeout 5 tail -f /dev/null
 python3 tools/setcfg.py AutoTest Run NewGame >/dev/null
 python3 tools/setcfg.py AutoTest StartMap "${STARTMAP:-0}" >/dev/null
+python3 tools/setcfg.py AutoTest OpenMap "${MAP:-false}" >/dev/null
 steam steam://rungameid/1173810 >/dev/null 2>&1 & disown
 # the old log is only replaced once the game starts writing
 timeout 20 tail -f /dev/null
@@ -33,6 +35,7 @@ if [ -n "$result" ] && [ "${SHOT:-0}" = 1 ]; then
 fi
 python3 tools/setcfg.py AutoTest Run Off >/dev/null
 python3 tools/setcfg.py AutoTest StartMap 0 >/dev/null
+python3 tools/setcfg.py AutoTest OpenMap false >/dev/null
 # let the mod hold and quit by itself, then make sure
 for _ in 1 2 3 4 5 6 7 8; do pgrep -f "$P" >/dev/null || break; timeout 1 tail -f /dev/null; done
 pkill -f "$P"

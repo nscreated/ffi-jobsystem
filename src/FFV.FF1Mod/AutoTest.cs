@@ -27,11 +27,12 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<float> Timeout, Hold;
     internal static ConfigEntry<bool> QuitAfter;
     internal static ConfigEntry<int> StartMapEntry;
+    internal static ConfigEntry<bool> OpenMap;
     // test only: start map for StartMap (0 = normal); applies only while Run is on
     internal static int StartMap => On && StartMapEntry != null ? StartMapEntry.Value : 0;
     internal static bool On => Run != null && Run.Value == "NewGame";
 
-    private enum Step { Title, PartyMenu, Loading, Hold, Done }
+    private enum Step { Title, PartyMenu, Loading, MapView, Hold, Done }
     private Step _step = Step.Title;
     private float _next, _stepAt, _start;
     private string _lastTitle = "";
@@ -48,6 +49,7 @@ internal sealed class AutoTest : MonoBehaviour
         Hold = cfg.Bind("AutoTest", "HoldSeconds", 3f, "Seconds to stay on the result before quitting.");
         QuitAfter = cfg.Bind("AutoTest", "QuitAfter", true, "Quit the game after the result.");
         StartMapEntry = cfg.Bind("AutoTest", "StartMap", 0, "Test only: start the new game on this map id (0 = normal; StartMap = WorldMap needed).");
+        OpenMap = cfg.Bind("AutoTest", "OpenMap", false, "Test only: after the map loads, open the full-screen world map (the minimap button) and give the result there.");
         if (!On) return;
         try { IL2CPPChainloader.AddUnityComponent<AutoTest>(); }
         catch (Exception e) { Plugin.L.LogError("[AUTOTEST] could not start: " + e); }
@@ -66,6 +68,7 @@ internal sealed class AutoTest : MonoBehaviour
                 case Step.Title: TitleStep(); break;
                 case Step.PartyMenu: MenuStep(); break;
                 case Step.Loading: LoadStep(); break;
+                case Step.MapView: MapViewStep(); break;
                 case Step.Hold:
                     if (Time.unscaledTime - _stepAt >= Hold.Value) Finish();
                     break;
@@ -76,6 +79,22 @@ internal sealed class AutoTest : MonoBehaviour
             Result("failed: exception " + e.Message);
             Plugin.L.LogError("[AUTOTEST] " + e);
         }
+    }
+
+    // Full-screen world map: press the minimap button (FFV's own callback), wait for it to open, result.
+    private bool _mapOpened;
+    private void MapViewStep()
+    {
+        float t = Time.unscaledTime - _stepAt;
+        if (!_mapOpened && t > 1f)
+        {
+            _mapOpened = true;
+            var ui = Last.Map.MapUIManager.Instance;
+            if (ui == null) { Result("openmap: no MapUIManager"); return; }
+            ui.CallClickMinimapButtonCallback();
+            L("openmap: minimap button pressed");
+        }
+        if (t > 4f) Result($"openmap: {Gps()}");
     }
 
     private void Go(Step s) { _step = s; _stepAt = Time.unscaledTime; L($"step {s}"); }
@@ -175,7 +194,9 @@ internal sealed class AutoTest : MonoBehaviour
             if (Time.unscaledTime - _readySince >= 1f)
             {
                 var pos = _player.GetEntityPosition();
-                Result($"loaded map={CurMap()} pos=({pos.x:F0},{pos.y:F0}) after {t:F1} s; {Gps()}; {StartEquipment.Summary()}");
+                string loaded = $"loaded map={CurMap()} pos=({pos.x:F0},{pos.y:F0}) after {t:F1} s; {Gps()}; {StartEquipment.Summary()}";
+                if (OpenMap.Value) { L(loaded); Go(Step.MapView); }
+                else Result(loaded);
             }
             return;
         }
