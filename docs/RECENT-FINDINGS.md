@@ -430,3 +430,53 @@ own edge detection and repeat on unscaled time.
 - [I] Knife equip groups are FFV's (group 5). A job that FFV forbids knives still wears one, because SetEquip
   does not check; the equipment menu may then refuse to put it back on.
 - [C] `GetPositioningByType` postfix values are garbage (ValueTuple marshaling); not usable.
+
+## FFI opening ([NewGame] Opening = FFI | Skip, default FFI) (2026-12-11, Opening + OpeningEffects)
+
+Confirmed in tests (self-test runs with 30 fps recordings compared against a recording of FFI's own opening):
+
+- **FFV's engine already looks for the opening.** On a new game it runs the start map's `sc_e_0001`
+  (`EventActionScript.RunScript("")` -> `MapModel.GetScript("sc_e_0001")`). On map 1001 that script was
+  missing. Putting FFI's `sc_e_0001` (and the entity set `ev_e_0005` it switches to) into map 1001's
+  package, with path keys of their own in `map_10010_ff1`, is enough: FFV's interpreter plays FFI's script.
+  The script format and all its mnemonics are shared.
+- **FFI's own system calls** (opening text, sandstorm, stormy/normal sea, dark/normal sky) are FFI code, not
+  in FFV. They are added to `SystemCallTable` (a public static `Dictionary<string, External.Instruction>`)
+  under FFI's Japanese names. A call that must wait returns `Core.Blank` (the instruction runs again next
+  step); `Core.Next` moves on.
+- **Ids:** `PlayBGM` 18 -> 1018 and 70 -> 1070. `PlaySE` n -> 1000 + n, rows naming FFI's sounds in FFV's own
+  `ff1_se` bundle.
+- **Self-tests:** `AutoSave` and `ShowHelpAndExit` become `Nop` (tests never save; a test cannot close the
+  help window: `GameInput` key holds do not reach it).
+- **Crystal effect** (entity 144, screen effect, FFI mapobject 184 = `ef_ff1_e_015`):
+  - FFI's bundle depends on three CABs. FFV has the shader CAB too. The effect-meshes and effect-textures CABs
+    are FFI's only, so the extractor copies those two FFI bundles (0.5 + 16.5 MB) and they are loaded first.
+  - FFV builds a `FieldEffectParticleEntity` that renders into a 512x512 texture, shown on a board on the map
+    at (0,0), under the fades. So the mod shows that texture on its overlay instead: square texture across
+    the screen width, top and bottom cropped, which gives FFI's crystal size.
+  - FFI's materials as loaded draw nothing. A copy (`new Material(m)`) draws correctly. Found with a
+    render-texture dump: same shader, same keywords; the cause is unknown.
+  - The effect camera clears to transparent. The overlay needs opaque black, or the premultiplied crystals
+    vanish.
+- **Stormy sea:** the world water is `Last/WorldmapFarBgWarterSurfaceShader` in both games. The ocean and
+  fresh-water colours are tinted (0.14, 0.24, 0.26); scroll, displacement and wave speeds x3;
+  `_SubSolarRadius` x6 (0 makes the sea black). Values matched to FFI's frame. Bird view has its own
+  material instance, so all instances are rescanned every 0.25 s.
+- **Dark sky:** FFV's bird view uses FFI-named textures (`bird_view_skybox/skyfog/fogtex_Map_10010_normal`).
+  Every material slot holding one gets FFI's `_dark` PNG; restored afterwards. 23 slots, including
+  per-entity `_FogTex`.
+- **Sandstorm:** FFI shows it as `NearBGLayer2`, which FFV does not build. It is drawn on the overlay instead
+  (sand haze plus FFI's grain texture magnified, drifting), matched by eye.
+- **Skip** (Done key: Tab / Triangle / Y; key bar "Skip"):
+  - A program-counter jump from outside is not enough: the core keeps running its current instruction (a
+    Wait, a Call waiting on puppets) and then moves on from the new address.
+  - The mod jumps, calls `Fetch()` and clears the call stack, between interpreter steps.
+  - The target is a skip block appended to the script: white fade-out, `FinishPuppet`, stop SE 22/23,
+    `ChangeView 0`, normal sky, no sandstorm, normal sea, `Jump` to FFI's ending.
+  - `Jump n` continues at n + 1, so the normal-sea call is in the block itself.
+- **Not working / not used:**
+  - A Harmony prefix on `MainCore.Execute` (returns `Nullable<int>`) stopped the script from running at all.
+  - `Effects` errors must not escape: an exception in WorldMap's tick disables the whole FFI world map. The
+    opening's tick has its own try/catch.
+- **Self-test switches:** `SKIPAT=<s>` presses Skip; `OPFROM=<n>` jumps the script to instruction n
+  (scenes: 12 sandstorm, 23 Onrac, 42 dark sky, 58 crystals).

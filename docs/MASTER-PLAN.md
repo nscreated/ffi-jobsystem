@@ -285,7 +285,12 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | battle_equipment_asset | 1000 + FFI id | 1060 `wp_ff1_pu00_c00` (FFI fist) |
 | attribute group, condition group | 3001+ (rows 10001+) | |
 | species group | 101+ (rows 1001+) | |
-| bgm | 1070+ | FFI music |
+| bgm_asset | 1000 + FFI id | 1070 world, 1077 battle, 1075 menu/shop, 1018 opening (group `ff1_bgm`) |
+| game_constant_int | 1212 | `BGM_MENU_OPEN` = 1075 (FFV has no such row) |
+| se_asset | 1000 + FFI id | 1120–1123, 1145, 1156 opening sounds (FFV's own `ff1_se` bundle) |
+| mapobject | 1000 + FFI id | 1184 `ef_ff1_e_015` (opening crystal effect, FFI bundle) |
+| map script / entity set on map 1001 | FFI names | `sc_e_0001` (opening; skip block appended), `ev_e_0005` |
+| system calls | FFI's names | opening text, sandstorm, stormy/normal sea, dark/normal sky (SystemCallTable) |
 | message keys | `MSG_FF1_*` | |
 
 **OPEN (decide before Phase 5):** one scheme for every future game, recorded here.

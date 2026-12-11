@@ -6,9 +6,148 @@ namespace FFV.FF1Mod;
 // The opening's screen effects (FFI system calls with no FFV counterpart; Opening.cs). First version: logged.
 internal static class Effects
 {
-    internal static void Sandstorm(bool on) => Plugin.L.LogInfo($"[OPENING] sandstorm {(on ? "on" : "off")}");
-    internal static void StormySea(bool on) => Plugin.L.LogInfo($"[OPENING] stormy sea {(on ? "on" : "off")}");
-    internal static void DarkSky(bool on) => Plugin.L.LogInfo($"[OPENING] dark sky {(on ? "on" : "off")}");
+    // Sandstorm: FFI shows bg_near_sandstorm (a 128x128 tile of sand grains) as a scrolling near layer over the
+    // screen (its tilemap's NearBGLayer2, which FFV does not build here); drawn on the opening's overlay.
+    internal static void Sandstorm(bool on)
+    {
+        Opening.Sand(on);
+        Plugin.L.LogInfo($"[OPENING] sandstorm {(on ? "on" : "off")}");
+    }
+
+    private static Texture2D _sandTex;
+    internal static Texture2D SandTexture()
+    {
+        if (_sandTex != null) return _sandTex;
+        string f = System.IO.Path.Combine(CacheSprites.CacheRoot, "map", "Map_Near", "map_near_opening", "bg_near_sandstorm.png");
+        if (!System.IO.File.Exists(f)) { Plugin.L.LogWarning($"[OPENING] missing {f}"); return null; }
+        var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        if (!ImageConversion.LoadImage(t, System.IO.File.ReadAllBytes(f))) return null;
+        t.wrapMode = TextureWrapMode.Repeat;
+        t.filterMode = FilterMode.Point;
+        t.hideFlags = HideFlags.DontUnloadUnusedAsset;
+        return _sandTex = t;
+    }
+    // Dark sky (bird view): FFI swaps its world skybox textures to the "_dark" set. FFV's bird view uses the same
+    // texture names (bird_view_skybox / skyfog / fogtex_Map_10010...), so every material slot holding one of
+    // them gets FFI's dark texture (ff1-cache/opening/skybox, extracted from FFI's world_skybox); restored after.
+    private static readonly System.Collections.Generic.List<(Material m, string prop, Texture tex)> _skySwaps = new();
+    private static readonly System.Collections.Generic.Dictionary<string, Texture2D> _darkSky = new();
+
+    // The call comes before the switch to bird view (whose materials may not exist yet): while wanted, new
+    // bird-view textures are swapped every quarter second (Opening's tick calls SkyTick).
+    private static bool _darkWanted;
+    private static float _nextSkyScan;
+    private static readonly System.Collections.Generic.HashSet<IntPtr> _skyDone = new();
+
+    internal static void DarkSky(bool on)
+    {
+        _darkWanted = on;
+        if (on) { _nextSkyScan = 0f; SkyTick(); }
+        else
+        {
+            if (_skySwaps.Count > 0) Plugin.L.LogInfo($"[OPENING] dark sky: {_skySwaps.Count} textures restored");
+            try { foreach (var (m, prop, tex) in _skySwaps) if (m != null) m.SetTexture(prop, tex); }
+            catch (Exception e) { Plugin.L.LogWarning("[OPENING] dark sky: " + e.Message); }
+            _skySwaps.Clear();
+            _skyDone.Clear();
+        }
+        Plugin.L.LogInfo($"[OPENING] dark sky {(on ? "on" : "off")}");
+    }
+
+    internal static void SkyTick()
+    {
+        if ((!_darkWanted && !_stormWanted) || Time.unscaledTime < _nextSkyScan) return;
+        _nextSkyScan = Time.unscaledTime + 0.25f;
+        if (_stormWanted) StormScan();
+        if (!_darkWanted) return;
+        try
+        {
+            foreach (var m in Resources.FindObjectsOfTypeAll<Material>())
+            {
+                if (m == null || _skyDone.Contains(m.Pointer)) continue;
+                foreach (var prop in m.GetTexturePropertyNames())
+                {
+                    var t = m.GetTexture(prop);
+                    if (t == null || !t.name.StartsWith("bird_view_") || t.name.EndsWith("_dark")) continue;
+                    var dark = DarkSkyTexture(t.name);
+                    if (dark == null) { Plugin.L.LogWarning($"[OPENING] dark sky: no dark texture for {t.name}"); _skyDone.Add(m.Pointer); continue; }
+                    _skySwaps.Add((m, prop, t));
+                    m.SetTexture(prop, dark);
+                    _skyDone.Add(m.Pointer);
+                }
+            }
+        }
+        catch (Exception e) { Plugin.L.LogWarning("[OPENING] dark sky: " + e.Message); _darkWanted = false; }
+    }
+
+    // bird_view_skybox_Map_10010(_normal) -> bird_view_skybox_Map_10010_dark.png
+    private static Texture2D DarkSkyTexture(string name)
+    {
+        string kind = name.StartsWith("bird_view_skybox") ? "skybox" : name.StartsWith("bird_view_skyfog") ? "skyfog" : name.StartsWith("bird_view_fogtex") ? "fogtex" : null;
+        if (kind == null) return null;
+        if (_darkSky.TryGetValue(kind, out var have)) return have;
+        string f = System.IO.Path.Combine(CacheSprites.CacheRoot, "opening", "skybox", $"bird_view_{kind}_Map_10010_dark.png");
+        Texture2D t = null;
+        if (System.IO.File.Exists(f))
+        {
+            t = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = $"bird_view_{kind}_Map_10010_dark" };
+            if (!ImageConversion.LoadImage(t, System.IO.File.ReadAllBytes(f))) t = null;
+            else { t.wrapMode = TextureWrapMode.Clamp; t.hideFlags = HideFlags.DontUnloadUnusedAsset; }
+        }
+        return _darkSky[kind] = t;
+    }
+
+    // Stormy sea: FFI's world water uses the same shader as FFV's (Last/WorldmapFarBgWarterSurfaceShader on the
+    // far background); FFI's opening darkens it and makes it choppy. Values matched to the FFI recording
+    // (sea colour at the same moment, measured and tuned against FFI's frame at 18 s); restored on "normal sea".
+    private const string WaterShader = "Last/WorldmapFarBgWarterSurfaceShader";
+    private static readonly Color StormTint = new(0.14f, 0.24f, 0.26f, 1f);
+    private static readonly string[] Colors = { "_OceanBaseColor", "_OceanAddColor", "_FreshBaseColor", "_FreshAddColor" };   // sea and rivers
+    // speeds x3 (rough water); _SubSolarRadius x6: light spread evenly (FFI's stormy sea has no bright patch; 0 = unlit)
+    private static readonly (string name, float k)[] Speeds = { ("_OceanScrollSpeed", 3f), ("_OceanDisplacementSpeed", 3f), ("_WaveSpeed", 3f), ("_SubSolarRadius", 6f) };
+    // every material with the water shader (the bird view has its own instance): originals kept per material;
+    // while on, new instances are picked up every quarter second (SkyTick)
+    private static bool _stormWanted;
+    private static readonly System.Collections.Generic.Dictionary<IntPtr, (Material m, Color[] colors, float[] floats)> _storm = new();
+
+    internal static void StormySea(bool on)
+    {
+        _stormWanted = on;
+        if (on) StormScan();
+        else
+        {
+            try
+            {
+                foreach (var (m, colors, floats) in _storm.Values)
+                {
+                    if (m == null) continue;
+                    for (int c = 0; c < Colors.Length; c++) m.SetColor(Colors[c], colors[c]);
+                    for (int f = 0; f < Speeds.Length; f++) m.SetFloat(Speeds[f].name, floats[f]);
+                }
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[OPENING] stormy sea: " + e.Message); }
+            _storm.Clear();
+        }
+        Plugin.L.LogInfo($"[OPENING] stormy sea {(on ? "on" : "off")}");
+    }
+
+    private static void StormScan()
+    {
+        try
+        {
+            foreach (var m in Resources.FindObjectsOfTypeAll<Material>())
+            {
+                if (m == null || m.shader == null || m.shader.name != WaterShader || _storm.ContainsKey(m.Pointer)) continue;
+                var colors = new Color[Colors.Length];
+                var floats = new float[Speeds.Length];
+                for (int c = 0; c < Colors.Length; c++) { colors[c] = m.GetColor(Colors[c]); m.SetColor(Colors[c], colors[c] * StormTint); }
+                for (int f = 0; f < Speeds.Length; f++) { floats[f] = m.GetFloat(Speeds[f].name); m.SetFloat(Speeds[f].name, floats[f] * Speeds[f].k); }
+                _storm[m.Pointer] = (m, colors, floats);
+                Plugin.L.LogInfo($"[OPENING] stormy sea: {m.name}");
+            }
+        }
+        catch (Exception e) { Plugin.L.LogWarning("[OPENING] stormy sea: " + e.Message); _stormWanted = false; }
+    }
 
     // The crystal effect renders into a camera's texture; FFV would show it on a board on the map at (0,0),
     // below the fades. FFI shows this screen effect over the whole screen, so the texture is shown on our

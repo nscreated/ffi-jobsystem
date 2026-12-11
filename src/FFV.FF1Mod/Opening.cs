@@ -249,6 +249,8 @@ internal static class Opening
         _began = Time.unscaledTime;
         _skip = false;
         _skipped = false;
+        _sandOn = false;
+        _sandAlpha = 0f;
         _message = 0;
         Overlay.Show();
         Plugin.L.LogInfo("[OPENING] started");
@@ -279,6 +281,16 @@ internal static class Opening
     // per frame (WorldMap's tick): skip key, key bar
     internal static void Tick()
     {
+        try { TickInner(); }
+        catch (Exception e)
+        {
+            if (_tickErrors++ < 3) Plugin.L.LogError("[OPENING] tick: " + e);
+        }
+    }
+
+    private static int _tickErrors;
+    private static void TickInner()
+    {
         if (!Playing) return;
         SkipNow();
         // guard: the main script is in its ending block (after the normal-sea call)
@@ -293,6 +305,8 @@ internal static class Opening
         }
         Overlay.Tick();
         Crystals();
+        SandTick();
+        Effects.SkyTick();
         foreach (var ev in MenuInput.Poll())
             if (ev.Key == MenuKey.Done) { Skip(); break; }
     }
@@ -307,6 +321,19 @@ internal static class Opening
         int pc = Core.programCounter.currentAddress;
         bool on = (pc >= _effectFrom && pc <= _effectTo) || (pc > _effectCall && pc <= _whiteFade);
         Overlay.Crystal(on ? Effects.CrystalTexture() : null, 1f);
+    }
+
+    // sandstorm overlay (Effects.Sandstorm): fades in / out, scrolls with the wind
+    internal const float SandFade = 0.5f, SandScale = 3f;
+    private static readonly Vector2 SandWind = new(-0.9f, 0.25f);   // texture repeats per second
+    private static bool _sandOn;
+    private static float _sandAlpha;
+    internal static void Sand(bool on) => _sandOn = on;
+    private static void SandTick()
+    {
+        float target = _sandOn ? 1f : 0f;
+        _sandAlpha = Mathf.MoveTowards(_sandAlpha, target, Time.unscaledDeltaTime / SandFade);
+        Overlay.Sand(_sandAlpha);
     }
 
     // ---- skip ----
@@ -357,6 +384,56 @@ internal static class Opening
         private static Text _line;
         private static KeyBar _keys;
         private static RawImage _crystal;
+        // sandstorm (matched by eye to FFI's recording: washed-out ripples, soft drifting patches): a flat sand
+        // haze plus FFI's grain texture magnified and smoothed, drifting with the wind.
+        private static RawImage _sand, _dust;
+        private static Vector2 _sandOffset, _dustOffset;
+        private static readonly Color Grain = new(0.86f, 0.76f, 0.50f, 1f), Dust = new(1f, 1f, 1f, 1f);
+        private const float GrainAlpha = 0.3f, DustAlpha = 0.3f, DustScale = 8f;
+
+        private static RawImage SandLayer(string name, Texture2D tex)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(_go.transform, false);
+            go.transform.SetSiblingIndex(0);
+            var ri = go.AddComponent<RawImage>();
+            ri.raycastTarget = false;
+            ri.texture = tex;
+            ri.rectTransform.anchorMin = Vector2.zero;
+            ri.rectTransform.anchorMax = Vector2.one;
+            ri.rectTransform.offsetMin = ri.rectTransform.offsetMax = Vector2.zero;
+            return ri;
+        }
+
+        internal static void Sand(float a)
+        {
+            if (_go == null) return;
+            if (_sand == null)
+            {
+                var tex = Effects.SandTexture();
+                if (tex == null) return;
+                var soft = UnityEngine.Object.Instantiate(tex);
+                soft.filterMode = FilterMode.Bilinear;
+                soft.wrapMode = TextureWrapMode.Repeat;
+                _sand = SandLayer("sandstorm", null);
+                _dust = SandLayer("sandstorm_dust", soft);
+            }
+            _sand.gameObject.SetActive(a > 0f);
+            _dust.gameObject.SetActive(a > 0f);
+            if (a <= 0f) return;
+            var size = _go.GetComponent<RectTransform>().rect.size;
+            float dt = Time.unscaledDeltaTime;
+            _sandOffset = Wrap(_sandOffset + SandWind * dt);
+            _dustOffset = Wrap(_dustOffset + SandWind * (dt * 0.25f));
+            float px = 128f * SandScale, dpx = 128f * DustScale;
+            _sand.uvRect = new Rect(_sandOffset.x, _sandOffset.y, size.x / px, size.y / px);
+            _dust.uvRect = new Rect(_dustOffset.x, _dustOffset.y, size.x / dpx, size.y / dpx);
+            _sand.color = new Color(Grain.r, Grain.g, Grain.b, a * GrainAlpha);
+            _dust.color = new Color(Dust.r, Dust.g, Dust.b, a * DustAlpha);
+        }
+
+        private static Vector2 Wrap(Vector2 v) => new(Mathf.Repeat(v.x, 1f), Mathf.Repeat(v.y, 1f));
+
         private static Image _crystalBack;
         internal static void Crystal(Texture tex, float a)
         {
@@ -398,7 +475,8 @@ internal static class Opening
             _crystal.rectTransform.anchorMax = Vector2.one;
             _crystal.rectTransform.offsetMin = _crystal.rectTransform.offsetMax = Vector2.zero;
             Crystal(null, 0f);
-            _line = MenuUi.Label(root, "", 0, 520, 1920, 60, 36, MenuUi.White, TextAnchor.MiddleCenter);
+            // FFI's opening text: centred, about a third of the screen wide for the first line
+            _line = MenuUi.Label(root, "", 0, 510, 1920, 80, 51, MenuUi.White, TextAnchor.MiddleCenter);
             _line.color = new Color(1, 1, 1, 0);
             _keys = new KeyBar(root, 30, 980, 1860, 88);
             Tick();
@@ -439,6 +517,8 @@ internal static class Opening
             _keys = null;
             _crystal = null;
             _crystalBack = null;
+            _sand = null;
+            _dust = null;
         }
     }
 }
