@@ -89,6 +89,8 @@ internal sealed class WorldMap : MonoBehaviour
         if (g == null || g.MapId != MapId || g.GpsId == MapId) return;
         int w = g.MapSize.Width, h = g.MapSize.Height;
         ui.CacheGpsData(MapId, w, h, MapId);
+        // the minimap overlay was already loaded from row 1 (FFV's world) during map setup: load again
+        ui.LoadGpsAsset(null);
         Plugin.L.LogInfo($"[WORLD] gps for map {MapId}: row {g.GpsId} -> {ui.GetGpsCommonData()?.GpsId} ({w}x{h})");
     }
 
