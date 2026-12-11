@@ -279,6 +279,10 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | encounter grid numbers | 600–763 | |
 | ability | 3001+ | |
 | content | 5001+ | |
+| content (FFI equipment) | 6000 + FFI content id | 6134 Clothes |
+| armor | 1000 + FFI armor id | 1005 Clothes (equip group 1 = every job) |
+| weapon | 1001 | FFI bare hand (picture only) -> battle_equipment_asset 1060 |
+| battle_equipment_asset | 1000 + FFI id | 1060 `wp_ff1_pu00_c00` (FFI fist) |
 | attribute group, condition group | 3001+ (rows 10001+) | |
 | species group | 101+ (rows 1001+) | |
 | bgm | 1070+ | FFI music |

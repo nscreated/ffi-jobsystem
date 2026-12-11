@@ -413,3 +413,20 @@ own edge detection and repeat on unscaled time.
   command of the creation job (White Mage from a Monk row: cmds 2,4,5,8,1,56,3). So each member's row is
   set to the picked job just before CreateSpecifyPlayerCharacters (NewCharacters.SetCreationJob).
 - Not re-run this time: Roster = FFV (its code path is unchanged).
+
+## Battle weapon views and starting gear (2026-12-10)
+- [C] Every unarmed battle character calls `BattleWeapon.Init(1)` (bare hand) for both its right and left
+  weapon views. Weapon 1 -> battle_equipment_asset 70 `wp_ff5_pu00_c00` (8x8 gray glove), type 3, motion 2.
+  `LoadWeaponAsset.LoadAsset` gets the asset id (70), not the weapon id.
+- [C] All 12 FFI battle groups (`bc_ff1_p001..p012`) have fully transparent `LeftAttack_00/01` frames
+  (p003 and p010 also `_02/_03`), because FFI shows one punch only. FFV's second (left) hit then showed a
+  blank or half sprite. CacheSprites now shows RightAttack in place of empty frames.
+- [C] UnarmedFist: Init(1) for FFI characters becomes Init(1001), and weapon 1001 uses asset 1060
+  `wp_ff1_pu00_c00` (FFI's 16x16 skin-tone fist). FFI's fist placement (+5,+4 px against FFV's
+  equipment_asset_posture) is built into the sprite pivot. Seen in a 60 fps recording.
+- [C] FFI PR start: Knife + Clothes for each character. StartEquipment = FFI uses FFV's Knife (content 60)
+  and adds FFI's Clothes (armor 1005 / content 6134). It runs after StartItems, which empties the bag.
+  The user confirmed it in game. Slot1 = right hand, Slot3 = body.
+- [I] Knife equip groups are FFV's (group 5). A job that FFV forbids knives still wears one, because SetEquip
+  does not check; the equipment menu may then refuse to put it back on.
+- [C] `GetPositioningByType` postfix values are garbage (ValueTuple marshaling); not usable.

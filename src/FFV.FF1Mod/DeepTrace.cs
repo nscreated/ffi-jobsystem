@@ -18,6 +18,7 @@ internal static class DeepTrace
         FieldCharsProbe.Start(cfg);
         WorldMapProbe.Start(cfg);
         MonsterProbe.Start(cfg);
+        WeaponProbe.Start(cfg);
         NewCharacters.Bind(cfg);
         NewGameFlow.Start(cfg);
         FieldSprites.Start();

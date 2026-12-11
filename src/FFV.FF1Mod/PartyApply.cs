@@ -126,6 +126,7 @@ internal static class PartyApply
             }
             ok &= StartEquipment.Apply(udm);
             ok &= StartItems.Apply(udm);
+            ok &= StartEquipment.Give(udm);
             ok &= UpdateHpMp(list);
             Log(ok ? "applied" : "applied WITH PROBLEMS", udm);
             return ok;

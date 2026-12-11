@@ -8,7 +8,8 @@ Nothing is redistributed; the cache is built on your machine from your own game 
 Output (under the cache folder):
   title_logo_en.png                    single assets (SINGLES below)
   chara/<game>/<bundle>/<Pose>.png     character sprites: battle poses (bc_*, 32x32) and field
-                                       frames (mo_*, 16x16), one PNG per Unity Sprite
+                                       frames (mo_*, 16x16), one PNG per Unity Sprite; also FFI's
+                                       bare-hand fist (wp_ff1_pu00_c00 / _c01, 16x16)
   chara/<game>/<bundle>/sprites.json   per sprite: size, pivot (0..1), pixels per unit
   chara/<game>/<bundle>/anim_info.json field animation table (field bundles only)
   chara/<game>/jobs.json               the game's jobs: id, English name, battle and field bundle
@@ -60,7 +61,9 @@ SINGLES = [
 CHARA = {
     # + FFI world-map buildings mo_ff1_b030..b035 (Corneria castle, Temple of Fiends, Elf castle, Castle of
     #   Ordeals, Mirage Tower, Western castle; FFI mapobject 163..168), same format as field sprites
-    "ff1": r"^(bc_ff1_p0(0[1-9]|1[0-2])|mo_ff1_p0(0[1-9]|1[0-2])_c00|mo_ff1_b03[0-5]_c00)$",
+    # + FFI's bare-hand fist wp_ff1_pu00_c00 / _c01 (battle_equipment_asset 60, drawn by the battle's weapon view
+    #   when unarmed), same format
+    "ff1": r"^(bc_ff1_p0(0[1-9]|1[0-2])|mo_ff1_p0(0[1-9]|1[0-2])_c00|mo_ff1_b03[0-5]_c00|wp_ff1_pu00_c0[01])$",
     "ff3": r"^(bc_ff3_p0(0[1-9]|1[0-9]|2[01])|bc_ff3_p022_c0[0-3]|mo_ff3_p0(0[1-9]|1[0-9]|2[01])_c00|mo_ff3_p022_c0[0-3])$",
 }
 EXPECTED = {"bc": (32, 32), "mo": (16, 16)}
@@ -187,7 +190,7 @@ def extract_chara(UnityPy, game, base, paths, out_dir, log):
                               "pivot": [round(s.m_Pivot.x, 4), round(s.m_Pivot.y, 4)],
                               "ppu": s.m_PixelsToUnits}
     with open(os.path.join(dest, "sprites.json"), "w") as f:
-        json.dump({"game": game, "bundle": base, "kind": "battle" if kind == "bc" else "field",
+        json.dump({"game": game, "bundle": base, "kind": {"bc": "battle", "wp": "weapon"}.get(kind, "field"),
                    "sprites": dict(sorted(meta.items()))}, f, indent=1)
     return len(meta), warn
 

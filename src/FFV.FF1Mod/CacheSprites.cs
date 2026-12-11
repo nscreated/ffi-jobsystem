@@ -21,6 +21,7 @@ internal static class CacheSprites
     private static readonly string[] Variants = { "", "_o", "_z" };
     private static readonly HashSet<string> Done = new();
     private static readonly Dictionary<string, Sprite> Loaded = new();   // png path -> sprite
+    private static readonly SortedSet<string> StandIns = new();          // poses given a stand-in (per group, for the log)
 
     internal static string CacheRoot => Path.Combine(BepInEx.Paths.BepInExRootPath, "ff1-cache");
 
@@ -44,6 +45,7 @@ internal static class CacheSprites
             return false;
         }
         int n = 0;
+        StandIns.Clear();
         foreach (var v in Variants)
         {
             string src = Template + v, dst = group + v;
@@ -68,33 +70,52 @@ internal static class CacheSprites
             }
         }
         Done.Add(group);
-        Plugin.L.LogInfo($"[SPRITES] {group}: {n} sprites registered");
+        Plugin.L.LogInfo($"[SPRITES] {group}: {n} sprites registered" + (StandIns.Count > 0 ? $" (empty frames shown as RightAttack: {string.Join(", ", StandIns)})" : ""));
         return n > 0;
     }
 
-    // The pose's PNG (FFI/FFIII have no _o/_z variants: the same pose serves all three); Default_00 if missing.
+    // The pose's PNG (FFI/FFIII have no _o/_z variants: the same pose serves all three).
+    // Missing or empty frames get a stand-in: FFI never attacks left-handed, so its LeftAttack_NN frames are
+    // fully transparent, but FFV's unarmed attack hits with both hands -> RightAttack_NN (the same punch);
+    // anything else -> Default_00.
     private static Sprite Load(string dir, string pose)
     {
-        string png = Path.Combine(dir, pose + ".png");
-        if (!File.Exists(png)) png = Path.Combine(dir, "Default_00.png");
-        return LoadPng(png, pose);
+        var s = Usable(LoadPng(Path.Combine(dir, pose + ".png"), pose));
+        if (s == null && pose.StartsWith("LeftAttack_"))
+        {
+            s = Usable(LoadPng(Path.Combine(dir, "RightAttack_" + pose.Substring(11) + ".png"), pose))
+                ?? Usable(LoadPng(Path.Combine(dir, "RightAttack_00.png"), pose));
+            if (s != null) StandIns.Add(pose);
+        }
+        if (s == null && pose != "Default_00") Plugin.L.LogInfo($"[SPRITES] {Path.GetFileName(dir)}/{pose}: missing or empty, using Default_00");
+        return s ?? LoadPng(Path.Combine(dir, "Default_00.png"), pose);
     }
 
-    // A PNG from the cache as a point-filtered Sprite (pivot bottom-centre, 1 ppu), cached per path.
-    internal static Sprite LoadPng(string png, string name)
+    // null if the sprite is missing or has no visible pixel.
+    private static Sprite Usable(Sprite s)
+    {
+        if (s == null) return null;
+        foreach (var c in s.texture.GetPixels32()) if (c.a != 0) return s;
+        return null;
+    }
+
+    // A PNG from the cache as a point-filtered Sprite (pivot bottom-centre unless given, 1 ppu), cached per path + pivot.
+    internal static Sprite LoadPng(string png, string name, Vector2? pivot = null)
     {
         if (!File.Exists(png)) return null;
-        if (Loaded.TryGetValue(png, out var s) && s != null) return s;
+        var pv = pivot ?? new Vector2(0.5f, 0f);
+        string key = pivot == null ? png : $"{png}|{pv.x},{pv.y}";
+        if (Loaded.TryGetValue(key, out var s) && s != null) return s;
         var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
         if (!ImageConversion.LoadImage(tex, File.ReadAllBytes(png))) return null;
         tex.filterMode = FilterMode.Point;
         tex.wrapMode = TextureWrapMode.Clamp;
         tex.name = name;
         tex.hideFlags = HideFlags.HideAndDontSave;
-        s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0f), 1f);
+        s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), pv, 1f);
         s.name = name;
         s.hideFlags = HideFlags.HideAndDontSave;
-        Loaded[png] = s;
+        Loaded[key] = s;
         return s;
     }
 

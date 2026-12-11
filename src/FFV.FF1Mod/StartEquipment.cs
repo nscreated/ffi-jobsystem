@@ -2,25 +2,97 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using BepInEx.Configuration;
+using Last.Data.Master;
+using Last.Defaine;
 using Last.Management;
 
 namespace FFV.FF1Mod;
 
-// Starting equipment (switch [NewGame] StartEquipment = None | FFV, default None: user request 2026-12-10,
-// "no equipment for the party on start, they need to buy it", as in FFI).
+// Starting equipment (switch [NewGame] StartEquipment = FFI | None | FFV, default FFI).
+// FFI (user request 2026-12-10, "give everybody the knife and clothes", FFI PR's start): FFV's equipment is
+// taken off as for None, then (after StartItems has emptied the bag) every owned character gets a Knife and
+// Clothes, equipped. Knife = FFV's own Knife (content 60, same name and role). FFV has no Clothes, so FFI's is
+// added: armor 1005 (1000 + FFI armor 5; equip group 1 = every job) and content 6134 (6000 + FFI content 134),
+// names MSG_FF1_ARMOR_NAME_01 / INF_01. FFV's rows are untouched. (Plan 6.1 - FFI items as new rows - is
+// still open; the Knife would move to a new row with it.)
 // None: after the party is built (PartyApply), every owned character's equipment is taken off
 // (OwnedCharacterClient.RemoveAllEquip) and the pieces taken off are removed from the bag as well, so they
 // are gone rather than moved to the bag. Other starting items (Potions etc.) stay.
 internal static class StartEquipment
 {
     internal static ConfigEntry<string> Mode;
-    internal static bool Strip => Mode == null || Mode.Value == "None";
+    internal static bool Strip => Mode == null || Mode.Value != "FFV";
+    private static bool Ffi => Mode == null || Mode.Value == "FFI";
+
+    internal const int Knife = 60, Clothes = 6134, ClothesArmor = 1005;
+    // FFI's armor row 5 (Clothes), equip_job_group 13 (FFI: everyone) -> FFV's group 1 (every job); same columns
+    private const string ClothesRow = "1005,5,1,1,3,1,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,4,0,None";
+    private const string ClothesName = "MSG_FF1_ARMOR_NAME_01", ClothesInfo = "MSG_FF1_ARMOR_INF_01";
 
     internal static void Bind(ConfigFile cfg)
     {
-        Mode = cfg.Bind("NewGame", "StartEquipment", "None",
-            new ConfigDescription("None = the party starts with no equipment (buy it in town, as in FFI). FFV = FFV's starting equipment.",
-                new AcceptableValueList<string>("None", "FFV")));
+        Mode = cfg.Bind("NewGame", "StartEquipment", "FFI",
+            new ConfigDescription("FFI = everybody starts with a Knife and Clothes, as in FFI. None = no equipment (buy it in town). FFV = FFV's starting equipment.",
+                new AcceptableValueList<string>("FFI", "None", "FFV")));
+    }
+
+    // FFI's Clothes as new rows + text; safe to call more than once.
+    private static void EnsureRows()
+    {
+        var mm = MasterManager.Instance;
+        var armors = mm.GetList<Armor>();
+        var contents = mm.GetList<Content>();
+        if (!armors.ContainsKey(ClothesArmor)) armors.Add(ClothesArmor, new Armor(ClothesRow));
+        if (!contents.ContainsKey(Clothes)) contents.Add(Clothes, new Content($"{Clothes},{ClothesName},None,{ClothesInfo},0,3,{ClothesArmor}"));
+        var dict = MessageManager.Instance?.GetMessageDictionary();
+        if (dict != null)
+        {
+            if (!dict.ContainsKey(ClothesName)) dict.Add(ClothesName, "<IC_CLTH>Clothes");
+            if (!dict.ContainsKey(ClothesInfo)) dict.Add(ClothesInfo, "Ordinary clothing.");
+        }
+    }
+
+    // FFI: Knife (right hand) and Clothes (body) for every owned character. Runs after StartItems.Apply,
+    // which would otherwise empty them out of the bag. Returns false if something failed (logged).
+    internal static bool Give(UserDataManager udm)
+    {
+        if (!Ffi) return true;
+        var list = udm.OwnedCharacterList;
+        if (list == null) return false;
+        bool ok = true;
+        try
+        {
+            EnsureRows();
+            int n = 0;
+            for (int i = 0; i < list.Count; i++) if (list[i] != null) n++;
+            var items = new OwnedItemClient();
+            items.AddOwnedItem(Knife, n);
+            items.AddOwnedItem(Clothes, n);
+            var client = new OwnedCharacterClient();
+            for (int i = 0; i < list.Count; i++)
+            {
+                var c = list[i];
+                if (c == null) continue;
+                int id = c.Id;
+                foreach (var (slot, content) in new[] { (EquipSlotType.Slot1, Knife), (EquipSlotType.Slot3, Clothes) })
+                {
+                    var item = BagItem(udm, content);
+                    if (item == null) { ok = false; Plugin.L.LogWarning($"[EQUIP] [{id}] item {content} not in the bag"); continue; }
+                    try { client.SetEquip(id, slot, item); }
+                    catch (Exception e) { ok = false; Plugin.L.LogWarning($"[EQUIP] [{id}] SetEquip({slot}, {content}) failed: {e.Message}"); }
+                }
+            }
+        }
+        catch (Exception e) { ok = false; Plugin.L.LogError("[EQUIP] FFI start equipment failed: " + e); }
+        Plugin.L.LogInfo($"[EQUIP] FFI start equipment: {Summary()} | bag: {StartItems.Summary()}");
+        return ok;
+    }
+
+    private static Last.Data.User.OwnedItemData BagItem(UserDataManager udm, int content)
+    {
+        var bag = udm.normalOwnedItems;
+        if (bag != null) foreach (var b in bag) if (b.Value != null && b.Value.ContentId == content) return b.Value;
+        return null;
     }
 
     // Returns false if something failed (logged).
