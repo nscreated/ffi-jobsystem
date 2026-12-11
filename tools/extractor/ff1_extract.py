@@ -22,6 +22,7 @@ Output (under the cache folder):
   gps/World1/points.json               FFI's world-map points (town / dungeon icons: gps_point of point group
                                        1) with their area row and English area name
   audio/ff1_bgm.bundle                 FFI's BGM bundle (copied as is)
+  battlebg/bg_ff1_NN.bundle            FFI's battle backgrounds (copied as is)
   opening/                             FFI's opening extras: skybox/*.png (dark + normal world sky),
                                        ef_ff1_e_015.bundle (crystal effect), messages.tsv (MSG_OP_*);
                                        the sandstorm image is map/Map_Near/map_near_opening/
@@ -469,6 +470,20 @@ def main():
         print(f"  OK: {os.path.getsize(dest) // (1024 * 1024)} MiB")
     else:
         print(f"  FAILED: expected 1 ff1_bgm bundle, found {len(paths)}")
+        failures += 1
+
+    # FFI battle backgrounds: FFI's bg_ff1_NN bundles, copied as is (FFV's own layout and dependency; the mod
+    # registers them as backgrounds 1000 + NN, FfiBattleBg)
+    print("\n- battlebg: ff1 bg_ff1_*")
+    bgs = sorted(b for b in bmaps["ff1"] if re.match(r"^bg_ff1_\d+$", b) and len(bmaps["ff1"][b]) == 1)
+    if bgs:
+        os.makedirs(os.path.join(out, "battlebg"), exist_ok=True)
+        for b in bgs:
+            shutil.copyfile(bmaps["ff1"][b][0], os.path.join(out, "battlebg", b + ".bundle"))
+        manifest["battlebg"] = [b + ".bundle" for b in bgs]
+        print(f"  OK: {len(bgs)} backgrounds")
+    else:
+        print("  FAILED: no bg_ff1 bundles found")
         failures += 1
 
     # FFI opening (sc_e_0001 is in the world map's files): what its system calls show

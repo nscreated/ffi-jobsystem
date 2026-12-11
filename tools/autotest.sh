@@ -18,6 +18,7 @@
 # FIRSTJOB=5  switch the first party member to that job after loading (menus open on the first member).
 # CAST=7101,7108  with BATTLE: the party casts these ability ids instead of Fight, one per act; [CAST] state lines show the effects.
 #                 L40 in the list sets the casters' level for that battle (status spells hit by level).
+#                 HURT in the list: ally targets drop to 1 HP before each ally-targeted cast (heal tests).
 # WATCH=70   with BATTLE: seconds to watch the battle (default 25).
 # MENU=<n>   stop on the party screen after n scripted keys (0 main, 1 error popup, 3 names, 4 start popup).
 # MENUKEYS=Down,Confirm  press these party-screen keys instead and stop where they lead (end with ,Go to carry on into the game).

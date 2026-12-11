@@ -180,7 +180,8 @@ coexistence rules in section 2.
 
 **4.3 Battle presentation**
 - FFI battle and victory music. **DONE**
-- FFI battle backgrounds per terrain and FFI boss music, as new assets. **PLANNED**
+- FFI battle backgrounds per terrain (FFI's 31 bg_ff1 bundles as backgrounds 1001–1031, each party with its FFI
+  background) and FFI boss music (Garland / Astos / Vampire, Fiends, Chaos), both following GameContext. **DONE**
 
 **4.4 Jobs** (JOB-PROGRESSION-SPEC) — the largest mechanical stage; recon first.
 - FFI progression milestones (Earth, Bahamut, Fire, Water, Wind) as story flags; FFI's story events set them later
@@ -199,8 +200,10 @@ coexistence rules in section 2.
 **4.5 Magic**
 - The magic plan's 31 new White / Black / Time spells as new rows on FFV's six levels (docs/MAGIC.md). **DONE**
 - Magic list: 4-7 spells a level, padded rows, labels and scrolling follow. **DONE**
-- Each spell's effect checked in battle; Dia undead-only, Kill / Stun / Temper rules. **PLANNED**
-- Spellblade Dark / Hold / Quake; Blue Magic Fear. **PLANNED**
+- Each spell's effect checked in battle (test harness `CAST=`); Dia undead-only, Kill / Stun / Temper / Diaja rules
+  (FfiSpellRules). **DONE** (Diaja through Shell untested; Fear's flee open)
+- Spellblade Dark / Hold / Quake; Blue Magic Fear. **DEFERRED**: Spellblade's on-hit status is chosen by ability
+  id inside FFV's battle code (`CheckMagicSwordForAddCondition`); Blue Fear needs the Goblin / Imp AI to cast it.
 - FFI spell effects (GameContext). **PLANNED**
 - Spells sold in FFI's shops (5.3). **PLANNED**
 
@@ -304,7 +307,8 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | ability / content (spells) | 7101–7131, blanks 7181–7200 | FFI spells of the magic plan (docs/MAGIC.md); blank list cells |
 | condition / function_group | 7101+ | the new spells' statuses and function groups |
 | attribute / condition / parameter group | groups 7101+, rows 17101+ | Nul spells, NulDeath immunity, buffs |
-| bgm_asset | 1000 + FFI id | 1070 world, 1077 battle, 1078 victory, 1075 menu/shop, 1018 opening (group `ff1_bgm`) |
+| bgm_asset | 1000 + FFI id | 1070 world, 1077 battle, 1078 victory, 1075 menu/shop, 1018 opening; bosses 1015 / 1016 / 1017 / 1082 (group `ff1_bgm`) |
+| battle_background_asset | 1000 + FFI id (1001–1031) | FFI's backgrounds, path groups `bg_ff1_NN` (FfiBattleBg) |
 | game_constant_int | 1212 | `BGM_MENU_OPEN` = 1075 (FFV has no such row) |
 | se_asset | 1000 + FFI id | 1120–1123, 1145, 1156 opening sounds (FFV's own `ff1_se` bundle) |
 | mapobject | 1000 + FFI id | 1184 `ef_ff1_e_015` (opening crystal effect, FFI bundle) |

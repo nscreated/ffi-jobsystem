@@ -19,6 +19,7 @@ internal static class SpellTest
 {
     private static readonly List<int> _queue = new();
     private static int _level;
+    private static bool _hurt;
     private static int _next;
 
     internal static void Patch(string list)
@@ -26,6 +27,7 @@ internal static class SpellTest
         foreach (var s in list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             if (int.TryParse(s, out int id)) _queue.Add(id);
             else if (s.StartsWith("L") && int.TryParse(s.Substring(1), out int lv)) _level = lv;   // L<n>: casters' level
+            else if (s == "HURT") _hurt = true;   // ally targets go to 1 HP before an ally-targeted cast (heal tests)
         if (_queue.Count == 0) return;
         try
         {
@@ -67,6 +69,7 @@ internal static class SpellTest
             // test only, in memory: the spell costs no MP (test casters' MP pools are tiny, and FFV caps a raised MP
             // at the maximum); master data is never saved, and tests never save
             ab.UseValue = 0;
+            if (_hurt && ally) foreach (var t in targets) t.BattleUnitDataInfo.Parameter.CurrentHP = 1;   // test only
             if (_level > 0) battleActData.AttackUnitData.BattleUnitDataInfo.Parameter.BaseLevel = _level;   // test only, this battle
             int content = 0;
             foreach (var kv in mm.GetList<Content>()) if (kv.Value.TypeId == 4 && kv.Value.TypeValue == id) { content = kv.Key; break; }

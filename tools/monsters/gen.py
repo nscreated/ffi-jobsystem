@@ -438,8 +438,6 @@ class Gen:
         pat = lambda r: tuple(r[f"battle_pattern{i}"] for i in range(1, 7))
         nes = sorted({r["not_escape"] for r in vp})       # same codes in both games (FFI uses 0 and 2)
         common = {ne: collections.Counter(pat(r) for r in vp if r["not_escape"] == ne).most_common(1)[0][0] for ne in nes}
-        bgm = {ne: collections.Counter(r["battle_bgm_asset_id"] for r in vp if r["not_escape"] == ne).most_common(1)[0][0]
-               for ne in nes}
         fexp = {num(m, "id"): num(m, "exp") for m in self.fm}
         fparty = table("ffi", "monster_party")
         totals = [sum(fexp.get(num(r, f"monster{i}"), 0) for i in range(1, 10)) for r in fparty]
@@ -447,8 +445,12 @@ class Gen:
         for r, tot in zip(fparty, totals):
             ne = r["not_escape"] if r["not_escape"] in common else "0"
             out = {c: "0" for c in cols}
-            out.update(id=num(r, "id") + IDS["party"], battle_background_asset_id=1,
-                       battle_bgm_asset_id=bgm[ne], appearance_production=r["appearance_production"],
+            # FFI's background for the party's terrain, as row 1000 + FFI id (FfiBattleBg adds those rows; it puts
+            # FFV's background 1 back when the game is not FFI or the bundles are missing)
+            out.update(id=num(r, "id") + IDS["party"], battle_background_asset_id=1000 + num(r, "battle_background_asset_id"),
+                       # FFI's own track as 1000 + FFI's bgm id (FfiMusic adds those tracks; without FFI battle music
+                       # it puts FFV's battle / boss theme back)
+                       battle_bgm_asset_id=1000 + num(r, "battle_bgm_asset_id"), appearance_production=r["appearance_production"],
                        script_name=0, not_escape=ne, get_ap=round(qmap(tot, totals, vap)))
             for i, v in enumerate(common[ne], 1): out[f"battle_pattern{i}"] = v
             for i in range(1, 10):

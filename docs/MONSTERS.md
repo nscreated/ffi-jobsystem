@@ -157,7 +157,9 @@ monster's ATB fills.
   - Battle pattern and BGM: FFV's most common for that `not_escape`, i.e. FFV battle and boss themes.
   - Background: FFV 1 for forced battles; random battles use the terrain's.
   - AP: FFI party exp ranked against FFV AP.
-  - **TODO:** FFI's battle backgrounds (bg_ff1 bundles) and FFI battle and boss music.
+  - FFI's battle backgrounds and boss music: each party keeps FFI's background (row 1000 + FFI id, FfiBattleBg)
+    and track (1000 + FFI bgm id, FfiMusic); without them, or when the game is not FFI, FFV's background 1 and
+    battle / boss theme (6 / 18).
 
 ## Testing (tools/autotest.sh)
 

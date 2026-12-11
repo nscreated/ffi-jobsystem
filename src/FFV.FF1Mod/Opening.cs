@@ -50,6 +50,8 @@ internal static class Opening
 
     // ---- script / entities for WorldMap's package ----
     private static readonly Dictionary<int, int> Bgm = new() { [18] = FfiMusic.OpeningBgm, [70] = FfiMusic.WorldBgm };
+    // the game is not FFI (GameContext): FFV's own tracks (56 = FFV's prelude, SWAV_BGM_FF5_01; 2 = its world theme)
+    private static readonly Dictionary<int, int> FfvBgm = new() { [18] = 56, [70] = 2 };
     internal const int SeBase = 1000;
     // FFI's opening sounds (FFI se_asset rows; the sounds are in FFV's own ff1_se bundle)
     private static readonly (int id, string asset)[] Sounds =
@@ -74,7 +76,7 @@ internal static class Opening
             var m = mn[i]!;
             string op = (string)m["mnemonic"]!;
             var iv = m["operands"]!["iValues"]!.AsArray();
-            if (op == "PlayBGM" && Bgm.TryGetValue((int)iv[0]!, out int b)) { iv[0] = b; bgm++; }
+            if (op == "PlayBGM" && (GameContext.Ffi ? Bgm : FfvBgm).TryGetValue((int)iv[0]!, out int b)) { iv[0] = b; bgm++; }
             else if (op == "PlaySE" && (int)iv[0]! > 0 && (int)iv[0]! < SeBase) { iv[0] = SeBase + (int)iv[0]!; se++; }
             // self-tests never save, and skip the closing help window (a test cannot press its keys)
             else if ((op == "AutoSave" || op == "ShowHelpAndExit") && AutoTest.On) { m["mnemonic"] = "Nop"; nop++; }

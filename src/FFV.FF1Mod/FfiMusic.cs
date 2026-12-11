@@ -30,12 +30,15 @@ internal static class FfiMusic
     {
         (WorldBgm, "FF1_04", "FF5_03"), (BattleBgm, "FF1_16", "FF5_03"), (MenuBgm, "FF1_12", "FF5_03"), (OpeningBgm, "FF1_34", "FF5_03"),
         (VictoryBgm, "FF1_17", "FF5_03"),
+        // boss themes, as FFI's parties name them: 1015 Garland / Astos / Vampire, 1082 Lich / Kraken,
+        // 1016 Marilith / Tiamat, 1017 Chaos
+        (1015, "FF1_30", "FF5_03"), (1082, "FF1_31", "FF5_03"), (1016, "FF1_32", "FF5_03"), (1017, "FF1_33", "FF5_03"),
     };
     internal static ConfigEntry<string> Battle, Menu, Victory;
     internal static bool FfiBattle => GameContext.Ffi && (Battle == null || Battle.Value == "FFI");
     private static bool FfiMenu => GameContext.Ffi && (Menu == null || Menu.Value == "FFI");
     private static bool FfiVictory => GameContext.Ffi && Victory?.Value != "FFV";
-    internal const int FfvBattleBgm = 6, FfvVictoryBgm = 7, MenuConstantRow = 1212;
+    internal const int FfvBattleBgm = 6, FfvBossBgm = 18, FfvVictoryBgm = 7, MenuConstantRow = 1212;
 
     internal static void Bind(ConfigFile cfg)
     {
@@ -125,13 +128,15 @@ internal static class FfiMusic
         catch (Exception e) { return "bgm ?" + e.Message; }
     }
 
-    // monster_party rows from ff1-cache carry FFV's battle theme (6) where FFI has its own (77)
+    // monster_party rows from ff1-cache carry FFI's own track as 1000 + FFI's bgm id (battle 1077, bosses 1015 / 1016 /
+    // 1017 / 1082); without FFI battle music, FFV's battle theme (6) or boss theme (18) instead
     internal static string PartyRow(string line)
     {
-        if (!FfiBattle || !File.Exists(Path.Combine(CacheSprites.CacheRoot, "audio", FfiGroup + ".bundle"))) return line;
         var p = line.Split(',');
-        if (p.Length > 2 && p[2] == FfvBattleBgm.ToString()) { p[2] = BattleBgm.ToString(); return string.Join(",", p); }
-        return line;
+        if (p.Length < 3 || !int.TryParse(p[2], out int bgm) || bgm <= 1000) return line;
+        if (FfiBattle && File.Exists(Path.Combine(CacheSprites.CacheRoot, "audio", FfiGroup + ".bundle"))) return line;
+        p[2] = (bgm == BattleBgm ? FfvBattleBgm : FfvBossBgm).ToString();
+        return string.Join(",", p);
     }
 
     private static AssetBundle? _bundle;

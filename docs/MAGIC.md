@@ -97,10 +97,12 @@ Each item below is either a test result or still to do.
     Specter); Quake 166, Scourge 384 + its status, Kill (kills below 25% HP through immunity; at full HP immunity
     holds).
   - Status hits are level-based (FFV): Slowra / Stun / Kill miss high-level targets for a level-1 party.
-- Not yet tested in battle: heals (Heal, Healara, Healaga), cures (Blindna, Vox, Stona), Diaja through Shell.
+  - Heal / Healara / Healaga bring the whole party from 1 HP back up (`HURT` token).
+- Not yet tested in battle: cures (Blindna, Vox, Stona), Diaja through Shell.
 - Still to do:
   - Fear's flee (above).
-  - Spellblade Dark / Hold / Quake.
-  - Blue Magic Fear (Goblins and Imps).
+  - Spellblade Dark / Hold / Quake (deferred: FFV picks a blade's on-hit status by ability id in its battle code,
+    `ClacExecuteFF5.CheckMagicSwordForAddCondition`; new blades need that mapped).
+  - Blue Magic Fear (deferred: the Goblin / Imp AI scripts need to cast it so Blue Mages can learn it).
   - The battle list layout.
   - FFI spell effects (GameContext).

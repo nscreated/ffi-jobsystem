@@ -59,6 +59,7 @@ internal sealed class FfiMonsters : MonoBehaviour
             if (!_assets) _assets = Assets();
             Ready = _rows && _messages && _assets;
             if (_assets) Restore();
+            FfiBattleBg.Ensure();
         }
         catch (Exception e)
         {
@@ -78,7 +79,7 @@ internal sealed class FfiMonsters : MonoBehaviour
         n += Add("monster", mm.GetList<Monster>(), l => new Monster(l));
         n += Add("monster_asset", mm.GetList<MonsterAsset>(), l => new MonsterAsset(l));
         n += Add("monster_ai_script", mm.GetList<MonsterAiScript>(), l => new MonsterAiScript(l));
-        n += Add("monster_party", mm.GetList<MonsterParty>(), l => new MonsterParty(FfiMusic.PartyRow(l)));
+        n += Add("monster_party", mm.GetList<MonsterParty>(), l => new MonsterParty(FfiBattleBg.PartyRow(FfiMusic.PartyRow(l))));
         n += Add("ability", mm.GetList<Ability>(), l => new Ability(l));
         n += Add("content", mm.GetList<Content>(), l => new Content(l));
         n += Add("attribute_group", mm.GetList<AttributeGroup>(), l => new AttributeGroup(l));
