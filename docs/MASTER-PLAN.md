@@ -64,9 +64,8 @@ coexistence rules in section 2.
    - **Every character has its own id** (decided 2026-12-10). Each future character gets its own
      `character_status` row (and its own field / battle asset ids); characters never share a row. Each game's
      character block has room for dozens of characters (section 5).
-     - Known exception today: FFI's party members use one row per *class* (7–12), so two Fighters, or
-       a Fighter and the hidden 5th character, share row 7. This fits FFI's nameless class-based party; whether
-       FFI's four keep it is decided before saves are locked in (7.1).
+     - FFI's party follows this too: rows 7–10 are party members 1–4, whatever class each picks (the class
+       is only their job); row 11 is the hidden 5th character. Two Knights are two rows (checked in battle).
    - **Saves.** Save/load tests (7.1) include a save with more than five owned characters.
 
 ## 3. Status legend
@@ -272,7 +271,7 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | gps / gps point group | 1001 | |
 | gps point | 1001–1033 | |
 | area | 1001+ (1000 + FFI area id) | names `MSG_FF1_AREA_NN` |
-| character_status | 7–12 | the six FFI classes (one row per class). Full: future characters, one row each (rule 7), go in a new roomy block |
+| character_status | 7–11 | 7–10 FFI party members 1–4, 11 the hidden 5th; 12 free. Future characters, one row each (rule 7), go in a new roomy block |
 | field_character_asset | 1000 + status | |
 | character_asset, intermediate_growth_curve | 133+ | |
 | monster, monster_asset, monster_ai_script, monster_party, monster_set, encount_area | 1000 + FFI id | |

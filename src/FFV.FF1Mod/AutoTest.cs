@@ -61,7 +61,7 @@ internal sealed class AutoTest : MonoBehaviour
         EnemyHpPercent = cfg.Bind("AutoTest", "EnemyHpPercent", 0, "Test only: when the battle starts, set each enemy's HP to this % of max (0 = leave), e.g. to reach a boss's low-HP phase.");
         PartyRefill = cfg.Bind("AutoTest", "PartyRefill", false, "Test only: keep the party's HP full while watching the battle, so the AI can be watched longer.");
         MenuShot = cfg.Bind("AutoTest", "MenuShot", -1, "Test only: stop on the party screen after this many of the scripted keys (0 main screen, 1 name error popup, 3 names filled, 4 start popup) and give the result there; -1 = off.");
-        MenuKeys = cfg.Bind("AutoTest", "MenuKeys", "", "Test only: comma-separated party-screen keys (MenuKey names, e.g. Down,Confirm) to press instead of the scripted ones; the result is given on the screen they lead to.");
+        MenuKeys = cfg.Bind("AutoTest", "MenuKeys", "", "Test only: comma-separated party-screen keys (MenuKey names, e.g. Down,Confirm) to press instead of the scripted ones; the result is given on the screen they lead to (a last key Go carries on into the game).");
         OpenMap = cfg.Bind("AutoTest", "OpenMap", false, "Test only: after the map loads, open the full-screen world map (the minimap button) and give the result there.");
         Walk = cfg.Bind("AutoTest", "Walk", false, "Test only: after the map loads, walk left/right until a random battle starts, then watch it like Battle.");
         if (!On) return;
@@ -224,10 +224,13 @@ internal sealed class AutoTest : MonoBehaviour
             if (!string.IsNullOrWhiteSpace(MenuKeys.Value))
             {
                 // MenuKeys: press these instead, then stop on the screen they lead to
-                foreach (var name in MenuKeys.Value.Split(','))
+                // a last key "Go" plays the keys and carries on into the game instead of stopping
+                var names = MenuKeys.Value.Split(',');
+                bool go = names[^1].Trim().Equals("Go", StringComparison.OrdinalIgnoreCase);
+                foreach (var name in go ? names[..^1] : names)
                     if (Enum.TryParse<MenuKey>(name.Trim(), true, out var mk)) _keys.Enqueue(mk);
                     else L($"menu key '{name}' unknown");
-                MenuShot.Value = _keys.Count;
+                if (!go) MenuShot.Value = _keys.Count;
             }
             else
                 foreach (var k in new[] { MenuKey.Done, MenuKey.Confirm, MenuKey.Suggest, MenuKey.Done, MenuKey.Left, MenuKey.Confirm }) _keys.Enqueue(k);

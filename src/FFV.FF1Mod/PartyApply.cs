@@ -29,11 +29,11 @@ internal struct PartyChoice
 internal static class PartyApply
 {
     // FFV roster: Krile; new roster: the first new character (sub-milestone 2).
-    internal static int ReserveStatus => NewCharacters.On ? NewCharacters.FirstStatus : 5;
+    internal static int ReserveStatus => NewCharacters.On ? NewCharacters.ReserveStatus : 5;
     internal const string FileName = "ff1-party.txt";
     internal const string DefaultFile =
         "# Four party members: status:job:name, comma separated (job and name optional).\n" +
-        "# Status: 1 Bartz, 2 Lenna, 3 Galuf, 4 Faris, 5 Krile; 7..12 the new characters (any job). Duplicates are fine.\n" +
+        "# Status: 1 Bartz, 2 Lenna, 3 Galuf, 4 Faris, 5 Krile; 7..10 the new party members' own rows (any job), 11 the hidden 5th's. Duplicates work but break rule 7.\n" +
         "# Jobs: 1 Freelancer, 2 Thief, 3 Monk, 4 Red Mage, 5 White Mage, 6 Black Mage, 7 Knight, 20 Mystic Knight, 21 Beastmaster.\n" +
         "1:20:Bartz,2:5:Lenna,3:3:Galuf,4:2:Faris\n";
 
@@ -79,6 +79,7 @@ internal static class PartyApply
             var dim = DataInitializeManager.Instance();
             if (udm == null || dim == null) { Plugin.L.LogError("[PARTY+] managers not ready; nothing applied"); return false; }
 
+            foreach (var c in four) NewCharacters.SetCreationJob(c.Status, c.Job);
             dim.CreateSpecifyPlayerCharacters(four[0].Status, four[1].Status, four[2].Status, four[3].Status, ReserveStatus);
             var list = udm.OwnedCharacterList;
             if (list == null || list.Count < 4) { Plugin.L.LogError($"[PARTY+] owned list has {list?.Count ?? -1} entries after create"); return false; }

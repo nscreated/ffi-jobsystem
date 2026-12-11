@@ -405,3 +405,11 @@ own edge detection and repeat on unscaled time.
 - Self-test: MENU=<n> stops on the party screen after n scripted keys; MENUKEYS=Down,Confirm presses
   given keys and stops there (screenshots of any party-screen state).
 - Untested: our key bar in pad mode (the self-test drives the keyboard path).
+
+## One character_status row per character (2026-12-10)
+- [C] FFI party members now use rows 7–10 by party slot (the picked class only sets the job), the hidden
+  5th uses 11. Two Knights = rows 7 and 8, both with Knight sprites and commands in battle.
+- [C] A character created from a row with one job and then switched (SwitchJob + ChangeCommand) keeps a
+  command of the creation job (White Mage from a Monk row: cmds 2,4,5,8,1,56,3). So each member's row is
+  set to the picked job just before CreateSpecifyPlayerCharacters (NewCharacters.SetCreationJob).
+- Not re-run this time: Roster = FFV (its code path is unchanged).

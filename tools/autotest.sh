@@ -8,7 +8,7 @@
 # WALK=true  walk the map until a random battle starts, then watch it (test only).
 # MAP=true   open the full-screen world map after loading (result + SHOT there).
 # MENU=<n>   stop on the party screen after n scripted keys (0 main, 1 error popup, 3 names, 4 start popup).
-# MENUKEYS=Down,Confirm  press these party-screen keys instead and stop where they lead.
+# MENUKEYS=Down,Confirm  press these party-screen keys instead and stop where they lead (end with ,Go to carry on into the game).
 # SHOT=1 tools/autotest.sh ...  also saves a half-size screenshot at the result to $SHOTDIR/autotest.png.
 # Config is restored to Run = Off afterwards, so a normal launch is never automated by accident.
 set -u

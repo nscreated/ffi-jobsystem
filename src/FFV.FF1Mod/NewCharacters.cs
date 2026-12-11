@@ -6,8 +6,9 @@ using Last.Management;
 
 namespace FFV.FF1Mod;
 
-// Sub-milestone 2: six new characters (character_status 7..12), no canon names, one per starting job
-// (docs/JOB-PROGRESSION-SPEC.md). All share Bartz's level-1 base row (user decision: identical base; jobs
+// New characters: one character_status row per character (MASTER-PLAN rule 7: every character has its own id).
+// Rows 7..10 = FFI party members 1..4, row 11 = the hidden 5th character FFV's new-game call creates; 12 is free.
+// The class picked in the party menu (one of six starting jobs, docs/JOB-PROGRESSION-SPEC.md) only sets the job. All share Bartz's level-1 base row (user decision: identical base; jobs
 // differentiate them). The battle sprite follows the job: FFI / FFIII groups from ff1-cache (CacheSprites),
 // FFV's own sprite for Samurai, Dancer and Mime. Field sprite: Bartz's for now (not yet replaced).
 // Switch [NewGame] Roster = New | FFV (default New since sub-milestone 3; FFV = the old Bartz..Krile roster). Rows are added once, before the party menu opens.
@@ -16,7 +17,9 @@ internal static class NewCharacters
     internal static ConfigEntry<string> Roster;
     internal static bool On => Roster != null && Roster.Value == "New";
 
-    internal const int FirstStatus = 7, Count = 6;
+    internal const int FirstStatus = 7, Members = 4, Rows = Members + 1;   // 7..10 party members, 11 hidden 5th
+    internal static int ReserveStatus => FirstStatus + Members;
+    internal static int LastStatus => FirstStatus + Rows - 1;
     private const int RowBase = 133;
     // Own field_character_asset row per new character (FFV uses ids 1..39; its status 6 does the same: own
     // row, Bartz's atlas), so the field player's AssetId tells which character FFV is showing (L1/R1 cycles it).
@@ -85,7 +88,36 @@ internal static class NewCharacters
                 new AcceptableValueList<string>("FFV", "New")));
     }
 
-    internal static int StatusFor(int slot) => FirstStatus + slot;
+    // Party slot (0..3) -> that member's own row.
+    internal static int MemberStatus(int slot) => FirstStatus + slot;
+
+    // character_status row i (status FirstStatus + i) created with `job`: Bartz's row with its own ids.
+    private static string Row(int i, int job)
+    {
+        int status = FirstStatus + i;
+        var p = BartzRow.Split(',');
+        p[0] = status.ToString();                     // id
+        p[5] = (RowBase + i * 22).ToString();         // growth_curve_group_id -> own job-1 row
+        p[6] = job.ToString();                        // job_id at creation
+        p[p.Length - 1] = status.ToString();          // character_asset_id
+        // command_id1..4 = Attack, 39 Reveal, 31 Release, Items in Bartz's row: our characters get
+        // Attack and Items only (the stray 39 / 31 were hidden by FFV's release conditions; MASTER-PLAN 2.5)
+        p[CommandId1 + 1] = "0";
+        p[CommandId1 + 2] = "0";
+        return string.Join(",", p);
+    }
+
+    // A member's row is created with the job picked for it, so it starts with only that job's commands
+    // (creating with one job and switching leaves the first job's command behind). Call before
+    // CreateSpecifyPlayerCharacters.
+    internal static void SetCreationJob(int status, int job)
+    {
+        var cs = MasterManager.Instance.GetList<CharacterStatus>();
+        int i = status - FirstStatus;
+        if (i < 0 || i >= Rows || job <= 0 || !cs.ContainsKey(status)) return;
+        if (cs[status].JobId == job) return;
+        cs[status] = new CharacterStatus(Row(i, job));
+    }
 
     // Adds the rows and registers the sprites; safe to call more than once.
     internal static bool Ensure()
@@ -102,7 +134,7 @@ internal static class NewCharacters
             var groups = new HashSet<string>(JobSprite.Values);
             foreach (var g in groups) if (CacheSprites.RegisterBattleGroup(g)) sprites++;
 
-            for (int i = 0; i < Count; i++)
+            for (int i = 0; i < Rows; i++)
             {
                 int status = FirstStatus + i, rowBase = RowBase + i * 22, fieldId = FieldAssetBase + status;
                 if (!fa.ContainsKey(fieldId))
@@ -111,18 +143,7 @@ internal static class NewCharacters
                     fa.Add(fieldId, new FieldCharacterAsset($"{fieldId},{status},{b.AssetName},{b.ShadowType},{b.ShadowName}"));
                 }
                 if (!cs.ContainsKey(status))
-                {
-                    var p = BartzRow.Split(',');
-                    p[0] = status.ToString();                     // id
-                    p[5] = rowBase.ToString();                    // growth_curve_group_id -> own job-1 row
-                    p[6] = Starting[i].Job.ToString();            // job_id
-                    p[p.Length - 1] = status.ToString();          // character_asset_id
-                    // command_id1..4 = Attack, 39 Reveal, 31 Release, Items in Bartz's row: our characters get
-                    // Attack and Items only (the stray 39 / 31 were hidden by FFV's release conditions; MASTER-PLAN 2.5)
-                    p[CommandId1 + 1] = "0";
-                    p[CommandId1 + 2] = "0";
-                    cs.Add(status, new CharacterStatus(string.Join(",", p)));
-                }
+                    cs.Add(status, new CharacterStatus(Row(i, Starting[i < Members ? i : 0].Job)));   // hidden 5th: a Knight
                 for (int job = 1; job <= 22; job++)
                 {
                     int id = rowBase + job - 1;
@@ -143,7 +164,7 @@ internal static class NewCharacters
             Last.Data.CharacterAssetNameProvider.Reset();
             Last.Data.CharacterAssetNameProvider.SetupAssetNames();
             string chk = Last.Data.CharacterAssetNameProvider.GetAssetName(mm, FirstStatus, Starting[0].Job);
-            Plugin.L.LogInfo($"[NEWCHAR] status {FirstStatus}..{FirstStatus + Count - 1} added; {sprites}/{groups.Count} sprite groups; " +
+            Plugin.L.LogInfo($"[NEWCHAR] status {FirstStatus}..{LastStatus} added (members {FirstStatus}..{FirstStatus + Members - 1}, hidden 5th {ReserveStatus}); {sprites}/{groups.Count} sprite groups; " +
                              $"asset({FirstStatus}, {Starting[0].Job}) = '{chk}'");
             _done = true;
             return true;

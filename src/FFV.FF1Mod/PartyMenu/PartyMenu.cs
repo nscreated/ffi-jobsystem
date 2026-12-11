@@ -35,11 +35,12 @@ internal sealed class PartyMenu
     // character label (the sprite is the identity). Suggested names come from FFI's pool.
     private static Entry[] NewRoster()
     {
-        var r = new Entry[NewCharacters.Count];
+        var r = new Entry[NewCharacters.Starting.Length];
         for (int i = 0; i < r.Length; i++)
         {
             var s = NewCharacters.Starting[i];
-            r[i] = new Entry { Status = NewCharacters.StatusFor(i), Job = s.Job, Char = "", JobName = s.JobName, Desc = s.Desc };
+            // Status here only picks sprites (all member rows share them); the real row is the slot's own (Choices)
+            r[i] = new Entry { Status = NewCharacters.MemberStatus(0), Job = s.Job, Char = "", JobName = s.JobName, Desc = s.Desc };
         }
         return r;
     }
@@ -356,7 +357,8 @@ internal sealed class PartyMenu
     {
         var c = new PartyChoice[4];
         for (int i = 0; i < 4; i++)
-            c[i] = new PartyChoice { Status = Roster[_entry[i]].Status, Job = Roster[_entry[i]].Job, Name = _name[i] };
+            // New roster: each slot is its own character with its own row; the picked class is only its job
+            c[i] = new PartyChoice { Status = _newRoster ? NewCharacters.MemberStatus(i) : Roster[_entry[i]].Status, Job = Roster[_entry[i]].Job, Name = _name[i] };
         return c;
     }
 
