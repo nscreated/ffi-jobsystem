@@ -1,0 +1,281 @@
+# Master plan: FFI on the FFV engine
+
+This is the top-level plan. Detail lives in the other docs:
+- **docs/PROJECT-SPEC.md:** design decisions.
+- **docs/JOB-PROGRESSION-SPEC.md:** jobs and progression; authoritative for those.
+- **docs/MONSTERS.md:** monsters.
+- **docs/RECENT-FINDINGS.md:** how the engine works.
+- **docs/CURRENT-MICROOBJECTIVES.md:** the stage being worked on now.
+
+## 1. Goals
+
+**Intermediate goal (this plan):** a complete, playable Final Fantasy I, from New Game to Chaos and the
+ending, running on Final Fantasy V's engine:
+- FFV's mechanics: ATB, jobs and ABP, FFV formulas.
+- FFI's world, story, monsters and look.
+- The job design in JOB-PROGRESSION-SPEC.
+
+**Final goal (not worked on now):** all six Pixel Remaster games combined into one game, with characters
+able to travel between games. Nothing is built toward it yet, but every decision is checked against the
+coexistence rules in section 2.
+
+**The intermediate goal is done when:**
+- New Game → party select → all of FFI → Chaos → ending can be played through;
+- saving and loading work throughout;
+- with every switch Off, FFV itself still runs untouched.
+
+## 2. Coexistence rules (from the final goal)
+
+1. **Add, never overwrite.** FFI content gets new master-row ids, new asset groups and addresses (`*_ff1`),
+   new message keys (`MSG_FF1_*`) and new flags. FFV's rows and assets stay as they are.
+   - Any exception is listed here with its reason. Current exceptions:
+     - The FFI world map's package keeps the name `Map_10010`: FFV derives world-map behaviour from that
+       name and hangs on any other.
+     - FFI's world tileset is registered under FFV's tileset *name* (`wmap_chip_001`), inside FFI's own
+       group `map_10010_ff1`. FFV's own tileset is untouched.
+2. **An id registry per game** (section 5). Each game owns its own block in every table, so combining games
+   later means loading several blocks side by side.
+3. **Built from the player's own installs.** The extractor reads the installed games into
+   `BepInEx/ff1-cache`, and generators (`tools/<domain>/gen.py`) turn a game's data into FFV-format rows.
+   Nothing from the games is redistributed. Generators take the source game as an input, so FFII–FFVI can
+   plug in later.
+4. **FFV's engine is the common engine.** Mechanics stay FFV's. Other games' numbers are scaled into
+   FFV's ranges: monsters by rank, and prices, equipment and so on the same way.
+5. **Switches.** Every feature sits behind a config switch, Off (stock) by default until it is accepted.
+   With everything Off, the game is plain FFV.
+6. **Game-aware data.** Characters, maps, items and flags carry their game of origin, by id block or name
+   prefix, so travel between games can be added later without migrating data.
+
+## 3. Status legend
+
+| Status | Meaning |
+|---|---|
+| **DONE** | built and verified in game |
+| **PARTIAL** | some of it is built |
+| **NEXT** | being worked on |
+| **PLANNED** | not started |
+| **OPEN** | a decision is needed first |
+
+## 4. Phases, stages and steps
+
+### Phase 1 — Foundation and tooling (DONE)
+
+**1.1 Mod skeleton**
+- BepInEx IL2CPP plugin; the build deploys to the game; config switches. **DONE**
+- Recon probes (log-only, Off by default) for input, new game, world map, monsters and more. **DONE**
+
+**1.2 Extractor** (`tools/extractor`)
+- Reads the FFI and FFIII installs into ff1-cache: title logo, all job sprites (battle and field), world
+  map, minimap and map points, FFI music, monster sprites and data (with gen.py). Linux binary.
+  **DONE**
+- Windows build. **PLANNED**
+
+**1.3 Self-test runner** (`tools/autotest.sh`)
+- New Game → party → map, unattended, with a one-line result and an optional screenshot. **DONE**
+- Options:
+
+  | Option | What it does | Status |
+  |---|---|---|
+  | `STARTMAP` | start on a given map | **DONE** |
+  | `BATTLE` | start a given battle | **DONE** |
+  | `ENEMYHP` | set enemy HP, to reach boss phases | **DONE** |
+  | `REFILL` | keep the party's HP full | **DONE** |
+  | `WALK` | walk the map until a random battle | **DONE** |
+  | `MAP` | open the full-screen map | **DONE** |
+
+- Save/load tests, menu-navigation tests, scripted routes. **PLANNED**
+
+**1.4 Docs**
+- Spec, findings, job spec, monsters. **DONE**
+- This master plan. **DONE**
+
+### Phase 2 — New game and party (DONE, small items open)
+
+**2.1 Opening**
+- FFI title logo; splash-to-title fades in white and an instant splash fade-out, as in FFI. **DONE**
+- Opening skipped: the game starts on the world map, on foot. **DONE**
+
+**2.2 Party**
+- PartyApply data layer: duplicates, jobs, job commands, max HP/MP recomputed. **DONE**
+- FFI-style party menu: four slots, class grid, naming, suggested-name pool. **DONE**
+
+**2.3 Six new characters**
+- Status rows 7–12, identical base stats, one per starting job. **DONE**
+- FFI/FFIII battle, menu and field sprites per job. **DONE**
+- `[NewGame] Roster = New` by default, so FFV's cast never joins. **DONE**
+
+**2.4 Starting state**
+- No equipment and 500 gil, as in FFI. **DONE**
+- Starting items as in FFI. **PLANNED**
+
+**2.5 Leftovers**
+- FFI skin for the party menu (windows, cursor). **PLANNED**
+- Hidden reserve (5th) character created by FFV's party call. **OPEN**
+- Stray commands 39/31 in the command list. **PLANNED**
+
+### Phase 3 — The world (PARTIAL)
+
+**3.1 FFI world map as its own map 1001**
+- Tiles, collision, buildings with FFI sprites, the Corneria bridge built, far-background water. **DONE**
+- FFI's world-map theme. **DONE**
+
+**3.2 Navigation UI**
+- Minimap shows FFI's world. **DONE**
+- Full-screen map with FFI's 33 town and dungeon icons and names. **DONE**
+- Minimap icons. **PLANNED** (they come from map entrances, 3.3)
+- Icons revealed as places are visited, instead of all shown. **PLANNED** (needs FFI flags, 6.2)
+
+**3.3 Entrances**
+- Map-change entities from the world map into FFI towns and dungeons. These are FFI's type-3 objects,
+  dropped for now; they get retargeted to our map ids. **PLANNED** (needs 5.1)
+
+**3.4 Vehicles**
+- FFI's ship, canoe and airship on FFV's transportation system. FFI has 4 vehicle layers and FFV has 7.
+  **PLANNED**
+- Mapping onto FFV vehicle types, and boarding / landing rules. **OPEN**
+
+**3.5 World encounters**
+- FFI's encounter grid → FFI monster sets. **DONE**
+- Per-region checks of the encounter mix. **PLANNED**
+
+### Phase 4 — Combat (PARTIAL)
+
+**4.1 Monsters** (docs/MONSTERS.md) **DONE**
+- All 129 FFI monsters with FFI sprites, names and abilities.
+- Stats rank-scaled into FFV's ranges.
+- New ATB AI with boss phases.
+- 830 battle parties; generator and extractor.
+
+**4.2 Monster gaps**
+- Touch-status attacks (FFI on-hit status) and counters. **PLANNED**
+- In-game checks: resist → half damage, status hit rates, drops and steals. **PLANNED**
+- Balance pass, done during playthroughs. **PLANNED**
+
+**4.3 Battle presentation**
+- FFI battle backgrounds per terrain, plus FFI battle, boss and victory music, as new assets.
+  **PLANNED**
+
+**4.4 Jobs** (JOB-PROGRESSION-SPEC) — the largest mechanical stage; recon first.
+- Job level 3 cap before Bahamut, one secondary ability slot, no passive inheritance. **PLANNED**
+- Crystal unlock tree (Earth / Fire / Water / Wind) and the Bahamut limit break. **PLANNED**
+- Freelancer and Mime unlocks. **PLANNED**
+- Promoted sprites after Bahamut: Warrior → Knight and the others. **PLANNED**
+- Job changing in the menu: currently not available. **PLANNED**
+
+**4.5 Magic**
+- FFI's spell list mapped onto FFV spells. Both games sell spells in shops. **PLANNED**
+- Spell levels per job, from the job spec. **PLANNED**
+
+### Phase 5 — Places (PLANNED)
+
+**5.1 Map import pipeline**
+- Recon: how FFV binds map ids, asset groups, entities and scripts for towns and dungeons. **PLANNED**
+- Generalise the world-map loader so any FFI map loads as map 1000 + FFI map id, with its own asset
+  group. Covers tilemap, attribute, collision, entities and tilesets. **PLANNED**
+
+**5.2 NPCs and objects**
+- NPCs with FFI field sprites (the extractor gets FFI's NPC sprite bundles). **PLANNED**
+- Doors, chests, switches, floor damage, teleporters, save points. **PLANNED**
+
+**5.3 Services**
+- Shops (lists and prices). **PLANNED**
+- Inns. **PLANNED**
+- Tent and Cottage behaviour. **PLANNED**
+
+**5.4 Treasure**
+- FFI chest contents mapped to items, with new treasure flags. **PLANNED**
+
+**5.5 Dungeon encounters**
+- Each dungeon's encounter grid → FFI monster sets. The monster generator already writes the tables.
+  **PLANNED**
+
+### Phase 6 — Items, story and progression (PLANNED)
+
+**6.1 Items and equipment**
+- FFI's weapons, armor, items and key items as new item rows: FFI names, stats scaled into FFV's ranges
+  as the monsters are. **PLANNED**
+- Which job equips what. **PLANNED**
+- Approach: new rows (proposed) vs mapping onto FFV items. **OPEN**
+
+**6.2 Flags and text**
+- An FFI flag block in the registry. **PLANNED**
+- FFI dialogue and system text as `MSG_FF1_*` keys. **PLANNED**
+
+**6.3 Event scripts**
+- Recon: FFI's and FFV's script formats. **PLANNED**
+- Translate FFI's events to FFV's instruction set: messages, flags, battles, map changes, key-item gates.
+  **PLANNED**
+
+**6.4 Story chain**
+- Garland → bridge → ship → canoe → Earth, Fire, Water and Wind crystals → airship → Citadel of Trials
+  (Bahamut) → Lufenia → Chaos Shrine 2000 years ago → Chaos. **PLANNED**
+- Crystal events trigger the job unlocks (4.4). **PLANNED**
+
+**6.5 Ending and credits** **PLANNED**
+
+### Phase 7 — Whole game and release (PLANNED)
+
+**7.1 Saves** — recon early, before Phase 5 work piles up.
+- Saving after the skipped opening; new ids in save data. **PLANNED**
+- What happens with the mod, or a switch, turned off. **PLANNED**
+
+**7.2 Playthrough checks**
+- Self-test scenarios per region and per boss. **PLANNED**
+
+**7.3 UI polish**
+- Menu skins, and FFI fonts and colours where they fit. **PLANNED**
+
+**7.4 Packaging**
+- Windows extractor, install guide. **PLANNED**
+- Config defaults switched to the FFI experience. **OPEN** (when to switch them)
+
+**7.5 Large owned roster**
+- 30+ owned characters with an FFVI-style party selector. It is an untested goal; it matters for the
+  final goal's travel between games. **PLANNED**
+
+## 5. Id registry (FFI)
+
+FFI's blocks as built. These are frozen once saves exist, because changing them would break saves.
+
+| Table | FFI block | Notes |
+|---|---|---|
+| map | 1001 (1000 + FFI map id) | asset groups `map_10010_ff1`, `map_far_world_ff1` |
+| gps / gps point group | 1001 | |
+| gps point | 1001–1033 | |
+| area | 1001+ (1000 + FFI area id) | names `MSG_FF1_AREA_NN` |
+| character_status | 7–12 | the six new characters |
+| field_character_asset | 1000 + status | |
+| character_asset, intermediate_growth_curve | 133+ | |
+| monster, monster_asset, monster_ai_script, monster_party, monster_set, encount_area | 1000 + FFI id | |
+| encount_area_grid | 6–7 | |
+| encounter grid numbers | 600–763 | |
+| ability | 3001+ | |
+| content | 5001+ | |
+| attribute group, condition group | 3001+ (rows 10001+) | |
+| species group | 101+ (rows 1001+) | |
+| bgm | 1070+ | FFI music |
+| message keys | `MSG_FF1_*` | |
+
+**OPEN (decide before Phase 5):** one scheme for every future game, recorded here.
+- Proposal: for each table, each game gets a range above FFV's current maximum, sized for that game.
+- FFI keeps its current ranges.
+
+## 6. Open decisions
+
+| Decision | Stage |
+|---|---|
+| Hidden reserve (5th) character | 2.5 |
+| Vehicle mapping and boarding rules | 3.4 |
+| FFI items as new rows (proposed) vs mapped onto FFV items | 6.1 |
+| How closely to follow FFI's story text vs FFV-style event pacing | 6.3 / 6.4 |
+| Id-registry scheme for future games | section 5 |
+| When to switch config defaults to the FFI experience | 7.4 |
+
+## 7. How we work
+
+- One change per run.
+- Recon (log-only) before building.
+- Every change verified with the self-test; logs first, screenshots sparingly.
+- Feature work on its own branch, merged to main once verified, then pushed.
+- Never save during tests.
+- Docs say what is confirmed and what is inferred.

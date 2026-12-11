@@ -1,4 +1,9 @@
-# Current micro-objectives (Milestone 2)
+# Current stage tracker
+
+> Phases and stages: docs/MASTER-PLAN.md. This file tracks the stage being worked on in detail.
+> Below: the record of Milestone 2 (now MASTER-PLAN phase 2, DONE).
+
+## Milestone 2 micro-objectives (done)
 
 Goal: New Game shows an FFI-style four-slot party select (class + name, duplicates allowed). On confirm,
 the game starts immediately on the world map, on foot, with those four characters, at the spot where Bartz

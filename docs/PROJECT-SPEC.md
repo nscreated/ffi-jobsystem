@@ -1,5 +1,7 @@
 # Project specification (design decisions)
 
+> Big picture (goals, phases, coexistence rules, id registry): docs/MASTER-PLAN.md.
+
 This file records decisions about how the mod should behave.
 Findings about how the game works live in docs/RECENT-FINDINGS.md.
 
