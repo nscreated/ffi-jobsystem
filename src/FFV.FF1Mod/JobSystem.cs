@@ -46,8 +46,20 @@ internal sealed class JobSystem : MonoBehaviour
     // Earth-crystal jobs need this many abilities learned in their parent starting job (judgment call: the spec names
     // the parent but no level; 2 of the 3 pre-Bahamut abilities)
     internal const int TierOneAbilities = 2;
-    // pre-Bahamut cap: abilities of learning level 1..3 (the spec's "Lv. 1-3" column)
-    internal const int CapAbilities = 3;
+    // Pre-Bahamut cap per job: the abilities of the spec's "Pre-Bahamut" column, as a prefix of FFV's learning order.
+    // The spec's global rule says Lv. 3, but its job table differs per job (White Mage Lv. 1-4, Red Mage Lv. 1-2,
+    // Mystic Knight 5, Berserker 1, ...); the table is the more specific, so it wins. Summoner's Call (FFV's 6th) and
+    // Geomancer's Find Pits (3rd, after Light Step) cannot come first without reordering FFV's rows: those two
+    // follow FFV's order (Summoner 3, Geomancer 1).
+    internal const int CapAbilities = 3;   // default, and the level the hybrid prerequisites name
+    private static readonly Dictionary<int, int> CapByJob = new()
+    {
+        [Knight] = 3, [Monk] = 3, [Thief] = 4, [WhiteMage] = 4, [BlackMage] = 4, [RedMage] = 2,
+        [Dragoon] = 2, [Samurai] = 3, [Berserker] = 1, [Beastmaster] = 3, [Ninja] = 3, [Ranger] = 3,
+        [Chemist] = 3, [Bard] = 2, [TimeMage] = 4, [Summoner] = 3, [BlueMage] = 3, [MysticKnight] = 5,
+        [Geomancer] = 1, [Dancer] = 2,
+    };
+    internal static int CapFor(int job) => CapByJob.TryGetValue(job, out var n) ? n : CapAbilities;
 
     internal static void Bind(ConfigFile cfg)
     {
@@ -288,7 +300,7 @@ internal sealed class JobSystem : MonoBehaviour
     }
 
     // ---------- job level cap before Bahamut ----------
-    // Spec section 1: jobs stop at their 3rd ability until Bahamut. FFV keeps OwnedJobData.Level (= abilities learned + 1)
+    // Spec sections 1 and 3: jobs stop at their last pre-Bahamut ability (CapFor) until Bahamut. FFV keeps OwnedJobData.Level (= abilities learned + 1)
     // and CurrentProficiency (total ABP); learned abilities follow from the level. Over the cap, the level and the ABP are
     // held at the 3rd ability's threshold ("halts cleanly"; nothing is banked). Clamped in the battle result FFV
     // builds (so no level-up is announced) and on the stored data as a safety net.
@@ -296,10 +308,12 @@ internal sealed class JobSystem : MonoBehaviour
 
     private static bool Cap(OwnedJobData j)
     {
-        if (j == null || MaxLevel(j.Id) <= CapAbilities) return false;
-        int lim = Threshold(j.Id, CapAbilities);
+        if (j == null) return false;
+        int cap = CapFor(j.Id);
+        if (MaxLevel(j.Id) <= cap) return false;
+        int lim = Threshold(j.Id, cap);
         bool changed = false;
-        if (j.Level > CapAbilities + 1) { j.Level = CapAbilities + 1; changed = true; }
+        if (j.Level > cap + 1) { j.Level = cap + 1; changed = true; }
         if (lim != int.MaxValue && j.CurrentProficiency > lim) { j.CurrentProficiency = lim; changed = true; }
         return changed;
     }
@@ -312,7 +326,7 @@ internal sealed class JobSystem : MonoBehaviour
         var set = new HashSet<int>();
         var lr = MasterManager.Instance?.GetList<Learning>();
         if (lr == null) return set;
-        foreach (var kv in lr) if (kv.Value.Value1 > CapAbilities) set.Add(kv.Value.ContentId);
+        foreach (var kv in lr) if (kv.Value.Value1 > CapFor(kv.Value.JobId)) set.Add(kv.Value.ContentId);
         return _aboveCap = set;
     }
 
@@ -323,7 +337,7 @@ internal sealed class JobSystem : MonoBehaviour
         {
             if (c == null || c.characterStatusId < NewCharacters.FirstStatus || c.OwnedJobDataList == null) continue;
             foreach (var j in c.OwnedJobDataList)
-                if (Cap(j)) L($"cap: [{c.Id}] job {j.Id} held at {CapAbilities} abilities (stored data)");
+                if (Cap(j)) L($"cap: [{c.Id}] job {j.Id} held at {CapFor(j.Id)} abilities (stored data)");
             // abilities above the cap that slipped through (FFV stores learned abilities per character)
             var ad = c.AbilityDictionary;
             if (ad == null) continue;
