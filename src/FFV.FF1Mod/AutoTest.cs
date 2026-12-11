@@ -191,7 +191,7 @@ internal sealed class AutoTest : MonoBehaviour
             if (Time.unscaledTime - _readySince >= 1f)
             {
                 var pos = _player.GetEntityPosition();
-                string loaded = $"loaded map={CurMap()} pos=({pos.x:F0},{pos.y:F0}) after {t:F1} s; {Gps()}";
+                string loaded = $"loaded map={CurMap()} pos=({pos.x:F0},{pos.y:F0}) after {t:F1} s; {Gps()}; {StartEquipment.Summary()}";
                 if (Walk.Value) { L(loaded); _fieldMap = fieldMap; Go(Step.Walk); }
                 else if (Battle.Value > 0) { L(loaded); _fieldMap = fieldMap; Go(Step.Battle); }
                 else Result(loaded);
