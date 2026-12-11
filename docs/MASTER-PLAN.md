@@ -112,7 +112,8 @@ coexistence rules in section 2.
 **2.5 Leftovers**
 - FFI skin for the party menu (windows, cursor). **PLANNED**
 - Hidden reserve (5th) character created by FFV's party call. **OPEN**
-- Stray commands 39/31 in the command list. **PLANNED**
+- Stray commands 39 Reveal / 31 Release removed from the new characters' rows (they came from Bartz's row);
+  battle menu checked: Attack, job command, Items. **DONE**
 
 ### Phase 3 — The world (PARTIAL)
 

@@ -23,6 +23,7 @@ internal static class NewCharacters
     internal const int FieldAssetBase = 1000;   // id = 1000 + status   // FFV uses intermediate_growth_curve / character_asset ids 1..132
 
     // Bartz's character_status row (FFV master data), cloned per new character.
+    private const int CommandId1 = 34;   // column index of command_id1 (command_id1..6 = 34..39)
     private const string BartzRow =
         "1,1,1,1,0,1,1,MSG_CHAR_NAME_06,2,0,0,0,0,0,0,0,0,0,0,4,3,1,0,0,1,0,0,0,0,0,0,0,0,1,1,39,31,3,0,0,77,59,213,176,177,0,0,0,1";
 
@@ -116,6 +117,10 @@ internal static class NewCharacters
                     p[5] = rowBase.ToString();                    // growth_curve_group_id -> own job-1 row
                     p[6] = Starting[i].Job.ToString();            // job_id
                     p[p.Length - 1] = status.ToString();          // character_asset_id
+                    // command_id1..4 = Attack, 39 Reveal, 31 Release, Items in Bartz's row: our characters get
+                    // Attack and Items only (the stray 39 / 31 were hidden by FFV's release conditions; MASTER-PLAN 2.5)
+                    p[CommandId1 + 1] = "0";
+                    p[CommandId1 + 2] = "0";
                     cs.Add(status, new CharacterStatus(string.Join(",", p)));
                 }
                 for (int job = 1; job <= 22; job++)
