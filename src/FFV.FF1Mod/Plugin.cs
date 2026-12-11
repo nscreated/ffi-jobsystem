@@ -69,6 +69,7 @@ public class Plugin : BasePlugin
         StartItems.Bind(Config);
         UnarmedFist.Bind(Config);
         FfiMusic.Bind(Config);
+        Opening.Bind(Config);
         CharSelectMode = Config.Bind("NewGame", "CharacterSelect", "Off",
             new ConfigDescription(
                 "Off = nothing. Log = on BepInEx/ff1-cache/probe.now, load FFI's new-game bundles from the FFI install, log their contents, unload.",

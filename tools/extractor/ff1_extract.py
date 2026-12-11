@@ -22,6 +22,9 @@ Output (under the cache folder):
   gps/World1/points.json               FFI's world-map points (town / dungeon icons: gps_point of point group
                                        1) with their area row and English area name
   audio/ff1_bgm.bundle                 FFI's BGM bundle (copied as is)
+  opening/                             FFI's opening extras: skybox/*.png (dark + normal world sky),
+                                       ef_ff1_e_015.bundle (crystal effect), messages.tsv (MSG_OP_*);
+                                       the sandstorm image is map/Map_Near/map_near_opening/
   monsters/                            FFI monsters for FFV (tools/monsters/gen.py, docs/MONSTERS.md):
                                        sprites/mn_ff1_NNN.bundle (FFI's own, copied as is), rows/*.csv,
                                        messages.tsv, ai/*.json, report.tsv; src/ = the master tables,
@@ -466,6 +469,60 @@ def main():
         print(f"  OK: {os.path.getsize(dest) // (1024 * 1024)} MiB")
     else:
         print(f"  FAILED: expected 1 ff1_bgm bundle, found {len(paths)}")
+        failures += 1
+
+    # FFI opening (sc_e_0001 is in the world map's files): what its system calls show
+    #   map/Map_Near/map_near_opening/bg_near_sandstorm.png   sandstorm overlay
+    #   opening/skybox/*.png       FFI's world skybox textures (dark + normal; FFV's world_skybox bundle has the
+    #                              same internal name, so the textures are exported, not the bundle)
+    #   opening/ef_ff1_e_015.bundle  the crystal effect (screen effect entity 144; FFV has no such bundle)
+    #   opening/ffi_effects_{meshes,textures}.bundle  what the effect bundle depends on
+    #   opening/messages.tsv       MSG_OP_01..08 (English)
+    print("\n- opening: ff1 sandstorm, skybox, crystal effect, text")
+    try:
+        n = 0
+        n += len(extract_map(UnityPy, bmaps["ff1"].get("map_near_opening", []), os.path.join(out, "map")))
+        sky = os.path.join(out, "opening", "skybox")
+        os.makedirs(sky, exist_ok=True)
+        for b in bmaps["ff1"].get("world_skybox", []):
+            env = UnityPy.load(b)
+            for key, ref in env.container.items():
+                if ref.type.name == "Texture2D" and "Map_10010" in key:
+                    save_png(ref.read().image, os.path.join(sky, key.rsplit("/", 1)[-1].split(".")[0] + ".png"))
+                    n += 1
+        eff = bmaps["ff1"].get("ef_ff1_e_015", [])
+        if len(eff) == 1:
+            shutil.copyfile(eff[0], os.path.join(out, "opening", "ef_ff1_e_015.bundle"))
+            n += 1
+        # its meshes and textures live in FFI's shared effect bundles (CABs FFV does not have; the shader CAB
+        # is the same in both games): copied whole, loaded before the effect bundle
+        for base in ("effects_meshes", "effects_textures"):
+            src = bmaps["ff1"].get(base, [])
+            if len(src) == 1:
+                shutil.copyfile(src[0], os.path.join(out, "opening", "ffi_" + base + ".bundle"))
+                n += 1
+            else:
+                print(f"  WARN: ff1 {base}: {len(src)} bundles")
+        msgs = {}
+        for b in bmaps["ff1"].get("message", []):
+            env = UnityPy.load(b)
+            for key, ref in env.container.items():
+                if key.endswith("story_mes_en.txt") or key.endswith("story_mes_en"):
+                    raw = ref.read().m_Script
+                    data = raw.encode("utf-8", "surrogateescape") if isinstance(raw, str) else bytes(raw)
+                    for line in data.decode("utf-8-sig", "replace").splitlines():
+                        k, _, v = line.partition("\t")
+                        if k.startswith("MSG_OP_"):
+                            msgs[k] = v
+        with open(os.path.join(out, "opening", "messages.tsv"), "w", encoding="utf-8") as f:
+            for k in sorted(msgs):
+                f.write(f"{k}\t{msgs[k]}\n")
+        manifest["opening"] = n + len(msgs)
+        print(f"  OK: {n} files, {len(msgs)} messages" if n >= 3 and len(msgs) == 8 else f"  FAILED: {n} files, {len(msgs)} messages")
+        if n < 3 or len(msgs) != 8:
+            failures += 1
+    except Exception as e:
+        print(f"  FAILED: opening: {type(e).__name__}: {e}")
         failures += 1
 
     # FFI monsters (scaled against FFV's own monsters)

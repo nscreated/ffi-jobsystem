@@ -51,6 +51,7 @@ internal sealed class WorldMap : MonoBehaviour
     private readonly Dictionary<string, Il2CppSystem.Object> _ours = new();     // address -> our object
     private readonly Dictionary<string, Il2CppSystem.Object> _staged = new();   // FFV-style address -> our object
     private bool _ready, _failed, _rows, _resident;
+    private string _openingScript, _openingEntities;
 
     // FFV keeps its far-BG sprites resident by group (FieldResourceLoader.SpriteList map_far_world): same
     // names for our far group (FFV's entry stays as it is). True when done.
@@ -214,6 +215,8 @@ internal sealed class WorldMap : MonoBehaviour
             Buildings();
             FixGps();
             FfiMusic.Watch();
+            if (_rows) Opening.Ensure();
+            Opening.Tick();
             // our own addresses: (re-)add if anything dropped them (e.g. a cache flush)
             foreach (var kv in _ours)
             {
@@ -237,7 +240,12 @@ internal sealed class WorldMap : MonoBehaviour
             Plugin.L.LogWarning($"[WORLD] missing {dir} (run the extractor); keeping FFV's world map");
             return false;
         }
-        // package: named for the new map; no event entities / scripts for now
+        // package: named for the new map; no event entities / scripts except FFI's opening
+        if (Opening.On)
+        {
+            _openingScript = Opening.Script(dir);
+            _openingEntities = _openingScript != null ? Opening.Entities(dir) : null;
+        }
         var pkg = JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "package.json")))!;
         pkg["name"] = MapName;
         pkg["asset_group_name"] = Group;
@@ -252,9 +260,19 @@ internal sealed class WorldMap : MonoBehaviour
                 if (m[key] is JsonValue v && v.TryGetValue<string>(out var str)) m[key] = str.Replace(FfvMapName, MapName);
             m["entity"] = new JsonArray();
             m["script"] = new JsonArray();
+            // FFI's opening (Opening.cs): its script and the entity set it switches to at the end
+            if (_openingScript != null)
+            {
+                m["script"] = new JsonArray(new JsonObject { ["name"] = "sc_e_0001", ["asset"] = $"{MapName}/sc_e_0001" });
+                if (_openingEntities != null)
+                    m["entity"] = new JsonArray(new JsonObject { ["name"] = "ev_e_0005", ["asset"] = $"{MapName}/ev_e_0005" });
+            }
         }
         AddText(Root + "Map_10010/package", pkg.ToJsonString());
 
+        var extra = new List<string>();
+        if (_openingScript != null) { AddText($"{Root}Map_10010/Map_10010/sc_e_0001", _openingScript); extra.Add("sc_e_0001"); }
+        if (_openingEntities != null) { AddText($"{Root}Map_10010/Map_10010/ev_e_0005", _openingEntities); extra.Add("ev_e_0005"); }
         var bridge = FindArea(File.ReadAllText(Path.Combine(dir, "Map_10010", "entity_default.json")), "橋");
         foreach (var name in Json)
         {
@@ -276,6 +294,13 @@ internal sealed class WorldMap : MonoBehaviour
 
         if (!MirrorGroup(pm, FfvGroup, Group, k => k.Replace(FfvMapName, MapName),
                 a => a.Replace($"/Map/{FfvMapName}/", $"/Map/{Folder}/").Replace(FfvMapName, MapName))) return false;
+        // files FFV's world map has no entry for (the opening's script / entity set): keys of their own
+        foreach (var name in extra)
+        {
+            string key = $"{MapName}/{name}", address = $"{Root}{Folder}/{MapName}/{name}";
+            if (!pm[Group].ContainsKey(key)) pm[Group].Add(key, address);
+            Plugin.L.LogInfo($"[WORLD] {Group}[{key}] = {address} (opening)");
+        }
 
         // far-BG water textures (FFV loads them as Sprites; the shader scrolls them: Repeat wrap)
         foreach (var name in Far)
@@ -372,6 +397,14 @@ internal sealed class WorldMap : MonoBehaviour
                 if ((string?)p?["name"] == "asset_id") p!["value"] = id;
     }
 
+    private static int EntityId(JsonNode o)
+    {
+        if (o["properties"] is JsonArray props)
+            foreach (var p in props)
+                if ((string?)p?["name"] == "entity_id") return (int)p!["value"]!;
+        return -1;
+    }
+
     private static void RecordBuilding(JsonNode o)
     {
         int asset = 0;
@@ -463,6 +496,13 @@ internal sealed class WorldMap : MonoBehaviour
                     if (objs[i]?["properties"] is JsonArray props)
                         foreach (var p in props)
                             if ((string?)p?["name"] == "object_type") type = (int)p!["value"]!;
+                    // FFI's opening needs its crystal effect (screen effect entity 144, FFI mapobject 184)
+                    if (type == 11 && Opening.On && EntityId(objs[i]!) == Opening.CrystalEntity && FfiEffect.Load())
+                    {
+                        SetAssetId(objs[i]!, FfiEffect.MapObject);
+                        kept++;
+                        continue;
+                    }
                     if (Dropped.Contains(type)) { objs.RemoveAt(i); dropped++; continue; }
                     if (type == 5) { RecordBuilding(objs[i]!); SetAssetId(objs[i]!, FfvBuildingAsset); }
                     kept++;

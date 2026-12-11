@@ -35,6 +35,9 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<float> BattleWatch;
     internal static ConfigEntry<int> EnemyHpPercent;
     internal static ConfigEntry<bool> PartyRefill, Walk, OpenMap, OpenMenu;
+    internal static ConfigEntry<float> SkipOpeningAt;
+    internal static ConfigEntry<int> OpeningFrom;
+    private bool _skipSent;
     // test only: start map for StartMap (0 = normal); applies only while Run is on
     internal static int StartMap => On && StartMapEntry != null ? StartMapEntry.Value : 0;
     internal static bool On => Run != null && Run.Value == "NewGame";
@@ -63,6 +66,8 @@ internal sealed class AutoTest : MonoBehaviour
         MenuShot = cfg.Bind("AutoTest", "MenuShot", -1, "Test only: stop on the party screen after this many of the scripted keys (0 main screen, 1 name error popup, 3 names filled, 4 start popup) and give the result there; -1 = off.");
         MenuKeys = cfg.Bind("AutoTest", "MenuKeys", "", "Test only: comma-separated party-screen keys (MenuKey names, e.g. Down,Confirm) to press instead of the scripted ones; the result is given on the screen they lead to (a last key Go carries on into the game).");
         OpenMap = cfg.Bind("AutoTest", "OpenMap", false, "Test only: after the map loads, open the full-screen world map (the minimap button) and give the result there.");
+        OpeningFrom = cfg.Bind("AutoTest", "OpeningFrom", 0, "Test only: jump FFI's opening script to this instruction right after it starts (0 = from the beginning).");
+        SkipOpeningAt = cfg.Bind("AutoTest", "SkipOpeningAt", 0f, "Test only: press Skip this many seconds into FFI's opening (0 = watch it all).");
         OpenMenu = cfg.Bind("AutoTest", "OpenMenu", false, "Test only: after the map loads, open the main menu (menu key), close it again, and give the result after.");
         Walk = cfg.Bind("AutoTest", "Walk", false, "Test only: after the map loads, walk left/right until a random battle starts, then watch it like Battle.");
         if (!On) return;
@@ -281,7 +286,14 @@ internal sealed class AutoTest : MonoBehaviour
         try { init = Last.Map.MapLoadProcessor.Instance?.mapManager?.FieldMapInitCompleteWaitTask() ?? false; } catch { }
         if (!init) try { init = fieldMap?.mapManager?.FieldMapInitCompleteWaitTask() ?? false; } catch { }
         bool loading = LoadingVisible();
-        bool ready = map && _player != null && running <= 0 && init && !loading;
+        // FFI's opening plays first (Opening.cs): wait for it; SkipOpeningAt presses Skip after that many seconds
+        if (Opening.Playing && SkipOpeningAt.Value > 0 && Opening.Since() >= SkipOpeningAt.Value && !_skipSent)
+        {
+            _skipSent = true;
+            L($"opening: skip pressed after {Opening.Since():F1} s");
+            MenuInput.Inject(MenuKey.Done);
+        }
+        bool ready = map && _player != null && running <= 0 && init && !loading && !Opening.Playing && !Opening.Busy();
         if (ready)
         {
             if (_readySince < 0f) _readySince = Time.unscaledTime;
@@ -298,7 +310,8 @@ internal sealed class AutoTest : MonoBehaviour
             return;
         }
         _readySince = -1f;
-        if (t < Timeout.Value) return;
+        // the opening (about 2 minutes) gets its own allowance
+        if (t < Timeout.Value + (Opening.Playing || Opening.EndedAgo() < 30f ? 300f : 0f)) return;
         var names = new List<string>();
         if (tm?.runningTaskList != null) foreach (var x in tm.runningTaskList) names.Add(WorldMapProbe.Describe(x));
         string where = _player != null ? $"({_player.GetEntityPosition().x:F0},{_player.GetEntityPosition().y:F0})" : "-";

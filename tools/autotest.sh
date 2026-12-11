@@ -7,6 +7,8 @@
 # ENEMYHP=<percent> REFILL=true  with BATTLE: start enemies at that HP %, keep the party alive (test only).
 # WALK=true  walk the map until a random battle starts, then watch it (test only).
 # MAP=true   open the full-screen world map after loading (result + SHOT there).
+# SKIPAT=<s>  press Skip that many seconds into FFI's opening (default 0: watch it all).
+# OPFROM=<n>  jump the opening script to instruction n right after it starts (test the later scenes).
 # MAINMENU=true  open the main menu after loading, log the music, close it (menu music test).
 # MENU=<n>   stop on the party screen after n scripted keys (0 main, 1 error popup, 3 names, 4 start popup).
 # MENUKEYS=Down,Confirm  press these party-screen keys instead and stop where they lead (end with ,Go to carry on into the game).
@@ -29,6 +31,8 @@ python3 tools/setcfg.py AutoTest PartyRefill "${REFILL:-false}" >/dev/null
 python3 tools/setcfg.py AutoTest Walk "${WALK:-false}" >/dev/null
 python3 tools/setcfg.py AutoTest OpenMap "${MAP:-false}" >/dev/null
 python3 tools/setcfg.py AutoTest OpenMenu "${MAINMENU:-false}" >/dev/null
+python3 tools/setcfg.py AutoTest SkipOpeningAt "${SKIPAT:-0}" >/dev/null
+python3 tools/setcfg.py AutoTest OpeningFrom "${OPFROM:-0}" >/dev/null
 python3 tools/setcfg.py AutoTest MenuShot "${MENU:--1}" >/dev/null
 python3 tools/setcfg.py AutoTest MenuKeys "${MENUKEYS:-}" >/dev/null
 steam steam://rungameid/1173810 >/dev/null 2>&1 & disown
@@ -54,6 +58,8 @@ python3 tools/setcfg.py AutoTest PartyRefill false >/dev/null
 python3 tools/setcfg.py AutoTest Walk false >/dev/null
 python3 tools/setcfg.py AutoTest OpenMap false >/dev/null
 python3 tools/setcfg.py AutoTest OpenMenu false >/dev/null
+python3 tools/setcfg.py AutoTest SkipOpeningAt 0 >/dev/null
+python3 tools/setcfg.py AutoTest OpeningFrom 0 >/dev/null
 python3 tools/setcfg.py AutoTest MenuShot -1 >/dev/null
 python3 tools/setcfg.py AutoTest MenuKeys "" >/dev/null
 # let the mod hold and quit by itself, then make sure
