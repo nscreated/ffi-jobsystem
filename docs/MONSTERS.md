@@ -139,9 +139,13 @@ monster's ATB fills.
     then uses its skills with plain attacks cut to a third and no fleeing.
   - Chaos also has a third phase at ≤ 25 % HP: opens with Flare and doubles its top-tier spells and
     skills.
-- **Not yet built:** counters (FFV's "when hit by magic, counter with X") and the FFI status-on-hit
-  touch attacks (Ghoul paralysis, Cockatrice stone…: FFI `attack_plus`). FFV has no field for those, so
-  they need either an AI counter or a "touch" ability. Left for review.
+- Touch attacks (Ghoul paralysis, Cobra poison, Cockatrice stone…: FFI `attack_plus`, 38 monsters): the generator
+  writes FFV's condition id into FFV's `attack_plus` column, which FFV's engine does not read (a Green Slime's hits
+  added nothing). `FfiSpellRules.Touch` adds it to the result when an FFI monster's attack (381) does damage, at
+  50% (tunable, `TouchChance`); the target's immunities are FFV's. Tested: Green Slime poisons. Runs with
+  `[Magic] Spells = FFI` (the hook is patched there).
+- **Not yet built:** counters (FFV's "when hit by magic, counter with X"). FFI's monsters have none in their data
+  (FFI has no counters); left out.
 
 ## Other fields (decisions)
 

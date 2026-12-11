@@ -332,7 +332,9 @@ class Gen:
                    drop_rate=100 if drop else 0, drop_content_id1=drop or 0, drop_content_id1_value=1 if drop else 0,
                    steal_content_id1=steal[0], steal_content_id2=steal[1],
                    script_id=fid + IDS["ai"], monster_asset_id=num(m, "monster_asset_id") + IDS["monster_asset"],
-                   battle_effect_asset_id=0, command_group_type=12, release_ability_random_group_id=139)
+                   battle_effect_asset_id=0, command_group_type=12, release_ability_random_group_id=139,
+                   # FFI's touch status (Ghoul paralysis, Cobra poison ...): the same column in FFV, FFV's condition id
+                   attack_plus=COND.get(num(m, "attack_plus"), 0))
         self.rows["monster"].append(row)
         ai_name = f"sc_ai_ff1_{fid:03d}_{re.sub(r'[^A-Za-z0-9]', '', name)}"
         self.rows["monster_ai_script"].append(dict(id=fid + IDS["ai"], script_name=ai_name))

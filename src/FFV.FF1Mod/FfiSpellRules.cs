@@ -72,6 +72,7 @@ internal static class FfiSpellRules
         {
             if (battleActData?.abilityList == null || battleActData.abilityList.Count == 0 || ICalcResultDic == null) return;
             var ability = battleActData.abilityList[0];
+            Touch(battleActData, ability, ICalcResultDic);
             if (!Ours(ability)) return;
             L($"results for {ability.Id}: {ICalcResultDic.Count} target(s)");
             var user = battleActData.AttackUnitData?.BattleUnitDataInfo?.Parameter;
@@ -109,6 +110,30 @@ internal static class FfiSpellRules
             }
         }
         catch (Exception e) { L("results: " + e.Message); }
+    }
+
+    // FFI's touch status: an FFI monster (1000+) whose attack hits adds its status (monster attack_plus, FFV's condition
+    // id from tools/monsters/gen.py) to the result, at TouchChance percent; FFV's engine does not read attack_plus
+    private const int MonsterAttack = 381, TouchChance = 50;
+    private static readonly System.Random _rng = new();
+    private static void Touch(BattleActData act, Ability ability,
+        Il2CppSystem.Collections.Generic.Dictionary<BattleUnitData, ICalcResult> results)
+    {
+        if (ability.Id != MonsterAttack || !GameContext.Ffi) return;
+        var m = act.AttackUnitData?.TryCast<BattleEnemyData>()?.MonsterMaster;
+        if (m == null || m.Id <= 1000 || m.AttackPlus <= 0) return;
+        var c = Cond(m.AttackPlus);
+        if (c == null) return;
+        foreach (var kv in results)
+        {
+            var r = kv.Value?.TryCast<CalcResult>();
+            var target = kv.Key?.BattleUnitDataInfo?.Parameter;
+            if (r == null || target == null || r.value <= 0 || (r.hitType != HitType.Hit && r.hitType != HitType.Critical)) continue;
+            if (Has(target.CurrentConditionList, c.Id) || _rng.Next(100) >= TouchChance) continue;
+            if (r.resultConditions == null) r.resultConditions = new Il2CppSystem.Collections.Generic.List<Condition>();
+            if (!Has(r.resultConditions, c.Id)) r.resultConditions.Add(c);
+            L($"touch: monster {m.Id} adds condition {c.Id}");
+        }
     }
 
     private static bool IsUndead(CharacterParameterBase p)

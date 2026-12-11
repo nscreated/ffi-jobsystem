@@ -174,7 +174,7 @@ coexistence rules in section 2.
 - 830 battle parties; generator and extractor.
 
 **4.2 Monster gaps**
-- Touch-status attacks (FFI on-hit status) and counters. **PLANNED**
+- Touch-status attacks (FFI on-hit status, 38 monsters). **DONE**. Counters: FFI has none. **N/A**
 - In-game checks: resist → half damage, status hit rates, drops and steals. **PLANNED**
 - Balance pass, done during playthroughs. **PLANNED**
 
