@@ -105,8 +105,9 @@ coexistence rules in section 2.
 - `[NewGame] Roster = New` by default, so FFV's cast never joins. **DONE**
 
 **2.4 Starting state**
-- No equipment and 500 gil, as in FFI. **DONE**
-- Starting items as in FFI. **PLANNED**
+- No equipment and 500 gil, as in FFI (`[NewGame] StartEquipment = None`). **DONE**
+- Starting items as in FFI: an empty bag; FFV's 3 Potions and Memento removed (`[NewGame] StartItems = FFI`;
+  FFV's "Empty"/"None" slot placeholder items are kept). **DONE**
 
 **2.5 Leftovers**
 - FFI skin for the party menu (windows, cursor). **PLANNED**

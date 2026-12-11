@@ -159,6 +159,7 @@ internal sealed class AutoTest : MonoBehaviour
     // ---- 1. title ----
     private Last.UI.KeyInput.TitleWindowController _title;
     private float _noneSince = -1f;
+    private int _newGameTries;
 
     private void TitleStep()
     {
@@ -179,10 +180,20 @@ internal sealed class AutoTest : MonoBehaviour
         if (st != _lastTitle) { _lastTitle = st; L($"title state {st}"); }
         if (st == "Select")
         {
-            var act = _title.commandController?.OnKeyAction;
-            if (act == null) return;
-            L("New Game");
-            act.Invoke(TitleCommandId.NewGame);
+            // the menu's own New Game command first; with a save present (cursor on Load Game) that call
+            // does nothing (seen 2026-12-10), so from the second try switch the title state directly
+            if (_newGameTries++ == 0)
+            {
+                var act = _title.commandController?.OnKeyAction;
+                if (act == null) { _newGameTries = 0; return; }
+                L("New Game");
+                act.Invoke(TitleCommandId.NewGame);
+            }
+            else
+            {
+                L("New Game (title state -> NewGame)");
+                _title.stateMachine.Change(Last.UI.KeyInput.TitleWindowController.State.NewGame);
+            }
             _next = Time.unscaledTime + 3f;   // give the New Game window time to open
         }
         else if (st == "None")
@@ -236,7 +247,7 @@ internal sealed class AutoTest : MonoBehaviour
             if (Time.unscaledTime - _readySince >= 1f)
             {
                 var pos = _player.GetEntityPosition();
-                string loaded = $"loaded map={CurMap()} pos=({pos.x:F0},{pos.y:F0}) after {t:F1} s; {Gps()}; {StartEquipment.Summary()}";
+                string loaded = $"loaded map={CurMap()} pos=({pos.x:F0},{pos.y:F0}) after {t:F1} s; {Gps()}; {StartEquipment.Summary()}; {StartItems.Summary()}";
                 if (Walk.Value) { L(loaded); _fieldMap = fieldMap; Go(Step.Walk); }
                 else if (Battle.Value > 0) { L(loaded); _fieldMap = fieldMap; Go(Step.Battle); }
                 else if (OpenMap.Value) { L(loaded); Go(Step.MapView); }

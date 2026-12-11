@@ -9,7 +9,7 @@ namespace FFV.FF1Mod;
 // Starting equipment (switch [NewGame] StartEquipment = None | FFV, default None: user request 2026-12-10,
 // "no equipment for the party on start, they need to buy it", as in FFI).
 // None: after the party is built (PartyApply), every owned character's equipment is taken off
-// (OwnedCharacterClient.RemoveAllEquip) and the items this put into the inventory are removed again, so they
+// (OwnedCharacterClient.RemoveAllEquip) and the pieces taken off are removed from the bag as well, so they
 // are gone rather than moved to the bag. Other starting items (Potions etc.) stay.
 internal static class StartEquipment
 {
@@ -29,28 +29,35 @@ internal static class StartEquipment
         if (!Strip) return true;
         var list = udm.OwnedCharacterList;
         if (list == null) return false;
-        var before = Inventory(udm);
         var client = new OwnedCharacterClient();
         var worn = new StringBuilder();
+        var taken = new Dictionary<int, (int Count, string Name)>();   // real equipment taken off: content id -> count
         bool ok = true;
         for (int i = 0; i < list.Count; i++)
         {
             var c = list[i];
             if (c == null) continue;
             worn.Append($" [{c.Id}]").Append(Equipped(c));
+            if (c.EquipmentData != null)
+                foreach (var kv in c.EquipmentData)
+                    if (kv.Value != null && kv.Value.ContentId > 0 && !Placeholder(kv.Value))
+                        taken[kv.Value.ContentId] = (taken.TryGetValue(kv.Value.ContentId, out var t) ? t.Count + 1 : 1, kv.Value.Name);
             int id = c.Id;
             try { client.RemoveAllEquip(id); }
             catch (Exception e) { ok = false; Plugin.L.LogWarning($"[EQUIP] [{id}] RemoveAllEquip failed: {e.Message}"); }
         }
-        // what RemoveAllEquip put into the bag: take it out again
+        // RemoveAllEquip keeps the pieces in the bag (the bag count already included equipped copies, so it
+        // does not change). Take out every copy of what was taken off: the bag also holds one spare set nobody
+        // wears (6 Broadswords for 5 characters, seen 2026-12-10; probably the gear of the character FFV
+        // creates first and replaces), which is starting equipment too.
         var items = new OwnedItemClient();
         var removed = new StringBuilder();
-        foreach (var kv in Inventory(udm))
+        var bag = udm.normalOwnedItems;
+        foreach (var kv in taken)
         {
-            int had = before.TryGetValue(kv.Key, out var b) ? b.Count : 0;
-            int extra = kv.Value.Count - had;
-            if (extra <= 0) continue;
-            try { items.RemoveOwnedItem(kv.Key, extra); removed.Append($" {kv.Value.Name} x{extra}"); }
+            int count = kv.Value.Count;
+            if (bag != null) foreach (var b in bag) if (b.Value != null && b.Value.ContentId == kv.Key) count = Math.Max(count, b.Value.Count);
+            try { items.RemoveOwnedItem(kv.Key, count); removed.Append($" {kv.Value.Name} x{count}"); }
             catch (Exception e) { ok = false; Plugin.L.LogWarning($"[EQUIP] remove item {kv.Key} failed: {e.Message}"); }
         }
         var left = new StringBuilder();
@@ -59,19 +66,8 @@ internal static class StartEquipment
         return ok && left.Length == 0;
     }
 
-    // content id -> (count, name) of the normal inventory
-    private static Dictionary<int, (int Count, string Name)> Inventory(UserDataManager udm)
-    {
-        var r = new Dictionary<int, (int, string)>();
-        var d = udm.normalOwnedItems;
-        if (d == null) return r;
-        foreach (var kv in d)
-            if (kv.Value != null) r[kv.Value.ContentId] = (kv.Value.Count, kv.Value.Name);
-        return r;
-    }
-
     // FFV fills free slots with placeholder items ("Empty" hand 59, "None" 175..177): system-message names
-    private static bool Placeholder(Last.Data.User.OwnedItemData item)
+    internal static bool Placeholder(Last.Data.User.OwnedItemData item)
     {
         var name = item.content?.MesIdName;
         return name != null && name.StartsWith("MSG_SYSTEM_");
