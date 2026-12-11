@@ -36,7 +36,8 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<int> EnemyHpPercent;
     internal static ConfigEntry<bool> PartyRefill, Walk, OpenMap, OpenMenu;
     internal static ConfigEntry<float> SkipOpeningAt;
-    internal static ConfigEntry<string> MainMenuKeys, Milestones, JobLevels;
+    internal static ConfigEntry<string> MainMenuKeys, Milestones, JobLevels, Magic;
+    internal static ConfigEntry<int> FirstJob;
     internal static ConfigEntry<int> OpeningFrom;
     private bool _skipSent;
     // test only: start map for StartMap (0 = normal); applies only while Run is on
@@ -67,6 +68,8 @@ internal sealed class AutoTest : MonoBehaviour
         MenuShot = cfg.Bind("AutoTest", "MenuShot", -1, "Test only: stop on the party screen after this many of the scripted keys (0 main screen, 1 name error popup, 3 names filled, 4 start popup) and give the result there; -1 = off.");
         MainMenuKeys = cfg.Bind("AutoTest", "MainMenuKeys", "", "Test only: with OpenMenu, comma-separated keys (Up/Down/Left/Right/Confirm/Cancel) pressed in the main menu; the result is given there, menu open.");
         Milestones = cfg.Bind("AutoTest", "Milestones", "", "Test only: FFI progression milestones set after the map loads (Earth,Bahamut,Fire,Water,Wind; JobSystem). Never saved by tests.");
+        FirstJob = cfg.Bind("AutoTest", "FirstJob", 0, "Test only: after the map loads, switch the first party member to this job id (0 = leave; JobSystem).");
+        Magic = cfg.Bind("AutoTest", "Magic", "", "Test only: after the map loads, give the party spells: all = every FFV spell and the new FFI ones, new = only the new ones (FfiMagic).");
         JobLevels = cfg.Bind("AutoTest", "JobLevels", "", "Test only: job:abilities pairs (e.g. 7:3,6:2) given to every FFI character after the map loads (JobSystem).");
         MenuKeys = cfg.Bind("AutoTest", "MenuKeys", "", "Test only: comma-separated party-screen keys (MenuKey names, e.g. Down,Confirm) to press instead of the scripted ones; the result is given on the screen they lead to (a last key Go carries on into the game).");
         OpenMap = cfg.Bind("AutoTest", "OpenMap", false, "Test only: after the map loads, open the full-screen world map (the minimap button) and give the result there.");
@@ -132,6 +135,7 @@ internal sealed class AutoTest : MonoBehaviour
                     if (cmd == MenuCommandId.Save || cmd == MenuCommandId.Load || mm == null) L($"menukeys: {keys[k]} refused");
                     else { mm.ShowBySpecifiedCommandId(cmd, null); L($"menukeys: opened {cmd}"); }
                 }
+                else if (keys[k] == "Wait") { }   // a beat for a window to open
                 else
                 {
                     GameInput.Hold(GameInput.ByName(keys[k]), keys[k], 0.12f);

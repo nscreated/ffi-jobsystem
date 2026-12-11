@@ -270,6 +270,17 @@ internal sealed class JobSystem : MonoBehaviour
                 sb.Append("; abilities");
                 foreach (var kv in ad) if (kv.Value != null) foreach (var ab in kv.Value) sb.Append(' ').Append(ab?.Content?.Id);
             }
+            if (c.LearningAbilitys != null)
+            {
+                sb.Append("; learned");
+                foreach (var id in c.LearningAbilitys) sb.Append(' ').Append(id);
+            }
+            if (c.OwnedAbilityList != null) sb.Append($"; owned {c.OwnedAbilityList.Count}");
+            if (c.CommandList != null)
+            {
+                sb.Append("; commands");
+                foreach (var cmd in c.CommandList) sb.Append(' ').Append(cmd?.Id);
+            }
             L(sb.ToString());
         }
     }
@@ -296,7 +307,15 @@ internal sealed class JobSystem : MonoBehaviour
             }
             L($"test: every FFI character has {n} abilities in job {job}");
         }
-        if (jl.Length > 0) LogJobs(u);
+        int fj = AutoTest.FirstJob?.Value ?? 0;
+        if (fj > 0 && u.OwnedCharacterList.Count > 0)
+        {
+            var c = u.OwnedCharacterList[0];
+            if (JobData(c, fj) == null) new OwnedCharacterClient().ReleaseJob(c.Id, fj);
+            new OwnedCharacterClient().SwitchJob(c.Id, fj);
+            L($"test: [{c.Id}] switched to job {fj} (now {c.JobId})");
+        }
+        if (jl.Length > 0 || fj > 0) LogJobs(u);
     }
 
     // ---------- job level cap before Bahamut ----------

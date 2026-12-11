@@ -197,8 +197,12 @@ coexistence rules in section 2.
 - Prerequisite text in the job window for locked jobs. **PLANNED**
 
 **4.5 Magic**
-- FFI's spell list mapped onto FFV spells. Both games sell spells in shops. **PLANNED**
-- Spell levels per job, from the job spec. **PLANNED**
+- The magic plan's 31 new White / Black / Time spells as new rows on FFV's six levels (docs/MAGIC.md). **DONE**
+- Magic list: 4-7 spells a level, padded rows, labels and scrolling follow. **DONE**
+- Each spell's effect checked in battle; Dia undead-only, Kill / Stun / Temper rules. **PLANNED**
+- Spellblade Dark / Hold / Quake; Blue Magic Fear. **PLANNED**
+- FFI spell effects (GameContext). **PLANNED**
+- Spells sold in FFI's shops (5.3). **PLANNED**
 
 ### Phase 5 — Places (PLANNED)
 
@@ -297,6 +301,9 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | story flags | ScenarioFlag4 224–228 | FFI milestones Earth, Bahamut, Fire, Water, Wind (JobSystem); FFI flag block = ScenarioFlag4 192–255 |
 | learning / exp_table | 1001 | Knight's 7th ability: White Magic Lv. 3 at 990 ABP |
 | content (job abilities) | 7001+ | 7001 Knight's White Magic Lv. 3 (copy of 926) |
+| ability / content (spells) | 7101–7131, blanks 7181–7200 | FFI spells of the magic plan (docs/MAGIC.md); blank list cells |
+| condition / function_group | 7101+ | the new spells' statuses and function groups |
+| attribute / condition / parameter group | groups 7101+, rows 17101+ | Nul spells, NulDeath immunity, buffs |
 | bgm_asset | 1000 + FFI id | 1070 world, 1077 battle, 1078 victory, 1075 menu/shop, 1018 opening (group `ff1_bgm`) |
 | game_constant_int | 1212 | `BGM_MENU_OPEN` = 1075 (FFV has no such row) |
 | se_asset | 1000 + FFI id | 1120–1123, 1145, 1156 opening sounds (FFV's own `ff1_se` bundle) |

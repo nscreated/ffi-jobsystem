@@ -215,6 +215,9 @@ class Gen:
             if getattr(self, "_akey", {}).get(k) == key: self.abil_map[fid] = v; return v
         new = dict(self.vab[base]); nid = self.take("ability")
         new["id"] = str(nid); new["sort_id"] = str(nid)
+        # a monster's copy belongs to no spell school (as FFV's own monster copies): otherwise FFV lists it,
+        # unowned and blank, in the party's White / Black / Time Magic lists
+        new["ability_group_id"] = "0"; new["buy"] = "0"
         if status is not None:
             new["battle_function_group_id"] = str(self.status_group(status))
         if "range" in ov:

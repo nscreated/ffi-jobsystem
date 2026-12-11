@@ -51,6 +51,10 @@ internal static class GameInput
         "start" => Key.Start,
         "select" => Key.Select,
         "shortcut" => Key.Shortcut,
+        "switchleft" => Key.SwitchLeft,
+        "switchright" => Key.SwitchRight,
+        "pageup" => Key.PageUp,
+        "pagedown" => Key.PageDown,
         _ => null,
     };
 }
