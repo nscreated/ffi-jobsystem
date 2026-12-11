@@ -22,6 +22,7 @@ internal sealed class FieldSprites : MonoBehaviour
     private string _applied;             // "status:job" handled for _player
     private bool _keepFfv;               // that member keeps FFV's sprite
     private Last.Map.FieldController _fc;
+    private string _group;               // the FFI sprite set the player got (null: FFV's own)
 
     internal static void Start()
     {
@@ -43,6 +44,7 @@ internal sealed class FieldSprites : MonoBehaviour
                 _applied = null;
                 _keepFfv = false;
                 _fc = null;
+                _group = null;
                 if (_player == null) return;
             }
             if (_renderer == null) _renderer = _player.GetComponentInChildren<SpriteRenderer>();
@@ -51,6 +53,7 @@ internal sealed class FieldSprites : MonoBehaviour
             if (cur == null) return;
 
             bool ours = cur.name.StartsWith(Tag);
+            StandIn();
 
             var (status, job) = Shown(_fc);
             string key = $"{status}:{job}";
@@ -62,12 +65,29 @@ internal sealed class FieldSprites : MonoBehaviour
             if (group == null) return;
             if (!Apply(_player, group)) { _applied = null; return; }  // not ready yet: retry
             _keepFfv = false;
+            _group = group;
             Plugin.L.LogInfo($"[FIELDSPR] f{Time.frameCount} shown s{status} j{job} -> {group} (was showing '{cur.name}')");
         }
         catch (Exception e)
         {
             Plugin.L.LogError("[FIELDSPR] " + e);
             _player = null;
+        }
+    }
+
+    // While an event script runs (FFI's opening ends with one), FFV hides the player and shows a stand-in,
+    // a ResidentPartyEntity at the player's position (the script's entity -1001), with FFV's default sprite:
+    // it gets the player's FFI sprite too (checked every frame around the opening's end, else every 15).
+    private void StandIn()
+    {
+        int every = Opening.Playing || Opening.EndedAgo() < 5f ? 1 : 15;   // every frame around the opening's end
+        if (_group == null || _keepFfv || Time.frameCount % every != 0) return;
+        foreach (var e in UnityEngine.Object.FindObjectsOfType<FieldNonPlayer>())
+        {
+            if (e == null || !e.gameObject.activeInHierarchy || !e.gameObject.name.StartsWith("ResidentPartyEntity")) continue;
+            var r = e.GetComponentInChildren<SpriteRenderer>();
+            if (r == null || r.sprite == null || r.sprite.name.StartsWith(Tag)) continue;
+            if (Apply(e, _group)) Plugin.L.LogInfo($"[FIELDSPR] f{Time.frameCount} stand-in {e.gameObject.name} -> {_group} (was showing '{r.sprite.name}')");
         }
     }
 
@@ -88,7 +108,7 @@ internal sealed class FieldSprites : MonoBehaviour
         return (0, 0);
     }
 
-    private static bool Apply(FieldPlayer p, string group)
+    private static bool Apply(FieldCharaEntity p, string group)
     {
         var an = p.SpriteAnimLastField;
         var names = an?.spriteModel?.cashSpriteList;

@@ -489,3 +489,14 @@ Confirmed in tests (self-test runs with 30 fps recordings compared against a rec
   (`BattleStatusControlInfo.BattleEnemyDatasList`, `MonsterMaster.Id`) is reliable.
 - Working: a Harmony prefix on `AudioManager.Play(AudioType, int id, ...)` turns BGM 7 into 1078 while an
   FFI monster (1000+) is in the battle. Patches on native-called methods do take effect here.
+
+## Event stand-in for the player (2026-12-11, FieldSprites)
+
+- While an event script runs, FFV hides the player and draws a stand-in: a `FieldNonPlayer` named
+  `ResidentPartyEntity` at the player's position (script entity -1001), built from FFV's default field sprite
+  (Bartz). At the end of FFI's opening it was visible from the fade-in until the script exits (~1 s), before
+  the real player (already the FFI sprite) took over.
+- FieldSprites gives any visible `ResidentPartyEntity` the player's FFI sprite set as well
+  (`SetupSpritesAnim` works on any `FieldCharaEntity`).
+- The minimap appearing only after the script exits is FFV's normal event behaviour, and FFI's opening does
+  the same (checked on FFI's recording).
