@@ -67,7 +67,8 @@ internal sealed class PartyMenu
 
     // UI
     private readonly GameObject _canvas;
-    private Text _header, _hint, _keys;
+    private Text _header, _hint;
+    private KeyBar _keys;
     private RectTransform _slots, _classes, _popup, _nameUi, _askUi;
     private readonly Text[] _nameT = new Text[4], _classT = new Text[4], _charT = new Text[4];
     private Text _doneT;
@@ -78,11 +79,12 @@ internal sealed class PartyMenu
     private readonly Text[] _startName = new Text[4], _startClass = new Text[4];
     private readonly Image[] _startImg = new Image[4];
     private readonly Image[] _charImg = new Image[4], _rosterImg = new Image[6];
+    private readonly Vector2[] _rosterAt = new Vector2[6];   // class-screen sprite centres (cursor target)
     private Image _classTopImg, _dim;
     private Image _askLine;
 
     // Slot geometry (column 0 / row 0, measured from FFI).
-    private const float BoxX = 537, BoxW = 270, BoxH = 61, ColDX = 831, RowDY = 244;
+    private const float BoxX = 537, BoxW = 240, BoxH = 61, ColDX = 831, RowDY = 244;
     private const float NameLabelY = 214, NameBoxY = 234, ClassLabelY = 327, ClassBoxY = 347;
 
     internal PartyMenu(Font font, Action<PartyChoice[]> onStart)
@@ -120,7 +122,7 @@ internal sealed class PartyMenu
         w = MenuUi.Window(root, "hint", 99, 832, 1717, 88);
         _hint = MenuUi.Label(w, "", 30, 0, 1650, 88, 32, MenuUi.White);
         w = MenuUi.Window(root, "keys", 99, 932, 1717, 88);
-        _keys = MenuUi.Label(w, "", 30, 0, 1650, 88, 30, MenuUi.White, TextAnchor.MiddleRight);
+        _keys = new KeyBar(w, 30, 0, 1650, 88);
 
         // Select screen
         _slots = MenuUi.Group(mainGroup, "slots");
@@ -129,10 +131,10 @@ internal sealed class PartyMenu
             float dx = (i % 2) * ColDX, dy = (i / 2) * RowDY;
             _charT[i] = MenuUi.Label(_slots, "", 250 + dx, 290 + dy, 230, 60, 30, MenuUi.Grey, TextAnchor.MiddleCenter);
             _charImg[i] = SpriteImg(_slots, 365 + dx, 320 + dy, 150);
-            MenuUi.Label(_slots, "Name", BoxX + dx, NameLabelY + dy, 200, 24, 24, MenuUi.Cyan);
+            MenuUi.Label(_slots, "Name", BoxX + dx, NameLabelY + dy - 14, 200, 32, 28, MenuUi.Cyan);   // FFI: 28 pt, gap above the box
             var nb = MenuUi.Box(_slots, "nameBox", BoxX + dx, NameBoxY + dy, BoxW, BoxH);
             _nameT[i] = MenuUi.Label(nb, "", 22, 0, BoxW - 30, BoxH, 32, MenuUi.White);
-            MenuUi.Label(_slots, "Class", BoxX + dx, ClassLabelY + dy, 200, 24, 24, MenuUi.Cyan);
+            MenuUi.Label(_slots, "Class", BoxX + dx, ClassLabelY + dy - 14, 200, 32, 28, MenuUi.Cyan);
             var cb = MenuUi.Box(_slots, "classBox", BoxX + dx, ClassBoxY + dy, BoxW, BoxH);
             _classT[i] = MenuUi.Label(cb, "", 22, 0, BoxW - 30, BoxH, 32, MenuUi.White);
         }
@@ -141,28 +143,30 @@ internal sealed class PartyMenu
         // Class screen
         _classes = MenuUi.Group(mainGroup, "classes");
         _classTopChar = MenuUi.Label(_classes, "", 640, 222, 240, 61, 30, MenuUi.Grey, TextAnchor.MiddleCenter);
-        _classTopImg = SpriteImg(_classes, 800, 246, 110);
-        MenuUi.Label(_classes, "Class", 908, 196, 200, 24, 24, MenuUi.Cyan);
-        var top = MenuUi.Box(_classes, "classTop", 908, 216, 300, 61);
-        _classTop = MenuUi.Label(top, "", 22, 0, 270, 61, 32, MenuUi.Yellow);
+        _classTopImg = SpriteImg(_classes, 823, 234, 150);   // FFI: same size as the main screen's sprites
+        MenuUi.Label(_classes, "Class", 908, 182, 200, 32, 28, MenuUi.Cyan);
+        var top = MenuUi.Box(_classes, "classTop", 908, 222, 240, 61);   // FFI: 240 wide (measured)
+        _classTop = MenuUi.Label(top, "", 22, 0, 210, 61, 32, MenuUi.Yellow);
         MenuUi.Line(_classes, 127, 314, 1662);
         for (int k = 0; k < Roster.Length; k++)
         {
-            float cx = new[] { 404f, 960f, 1512f }[k % 3], ny = k < 3 ? 380 : 600;
+            // FFI (measured): name centres y 381 / 618, sprite centre 74 below, sprites as big as the main screen's
+            float cx = new[] { 404f, 960f, 1512f }[k % 3], ny = k < 3 ? 359 : 596;
             _rosterT[k] = MenuUi.Label(_classes, Roster[k].JobName, cx - 200, ny, 400, 44, 32, MenuUi.White, TextAnchor.MiddleCenter);
             _rosterCharT[k] = MenuUi.Label(_classes, Roster[k].Char, cx - 200, ny + 60, 400, 44, 30, MenuUi.Grey, TextAnchor.MiddleCenter);
-            _rosterImg[k] = SpriteImg(_classes, cx, ny + 110, 120);
+            _rosterImg[k] = SpriteImg(_classes, cx, ny + 22 + 74, 150);
+            _rosterAt[k] = new Vector2(cx, ny + 22 + 74);
             SetSprite(_rosterImg[k], _rosterCharT[k], Roster[k]);
         }
 
         // Popups (dim the main panel, then a window)
         _popup = MenuUi.Group(root, "popup");
-        _dim = MenuUi.Img(_popup, "dim", null, new Color(0f, 0f, 0f, 0.45f));
+        _dim = MenuUi.Img(_popup, "dim", null, new Color(0f, 0f, 0f, 0.25f));   // FFI: screen behind at ~75 % (measured)
         MenuUi.Place(_dim.rectTransform, 99, 59, 1717, 861);   // FFI dims everything but the key bar
         // The window fill is translucent: back it with black so the slots do not show through.
         var under = MenuUi.Img(_popup, "popupUnder", null, Color.black);
         MenuUi.Place(under.rectTransform, 410, 198, 1094, 579);
-        var pw = MenuUi.Window(_popup, "popupWin", 410, 198, 1094, 579);
+        var pw = MenuUi.Window(_popup, "popupWin", 410, 198, 1094, 579, popup: true);
 
         _nameUi = MenuUi.Group(_popup, "nameUi");
         var fb = MenuUi.Box(_nameUi, "field", 744, 379, 430, 61);
@@ -368,9 +372,8 @@ internal sealed class PartyMenu
         _askUi.gameObject.SetActive(_st is St.NameOk or St.Error or St.Start);
         _cursor.gameObject.SetActive(_st != St.Name);
 
-        string keysAll = $"{MenuInput.Label(MenuKey.Suggest)}  Suggested Names      {MenuInput.Label(MenuKey.Done)}  Done      " +
-                         $"{MenuInput.Label(MenuKey.Confirm)}  Confirm      {MenuInput.Label(MenuKey.Cancel)}  Back";
-        string keysBasic = $"{MenuInput.Label(MenuKey.Confirm)}  Confirm      {MenuInput.Label(MenuKey.Cancel)}  Back";
+        var keysAll = new[] { (MenuKey.Suggest, "Suggested Names"), (MenuKey.Done, "Done"), (MenuKey.Confirm, "Confirm"), (MenuKey.Cancel, "Back") };
+        var keysBasic = new[] { (MenuKey.Confirm, "Confirm"), (MenuKey.Cancel, "Back") };
 
         for (int i = 0; i < 4; i++)
         {
@@ -386,7 +389,7 @@ internal sealed class PartyMenu
             case St.Select:
                 _header.text = "Assign each character a name and class.";
                 _hint.text = "Select names.";   // FFI keeps this hint even when all names are set
-                _keys.text = keysAll;
+                _keys.Set(keysAll);
                 PointSelect();
                 break;
             case St.Class:
@@ -394,19 +397,19 @@ internal sealed class PartyMenu
                 var e = Roster[_classCur];
                 _header.text = "Select the character's class.";
                 _hint.text = e.Desc;
-                _keys.text = keysBasic;
+                _keys.Set(keysBasic);
                 _classTop.text = e.JobName;
                 _classTopChar.text = e.Char;
                 SetSprite(_classTopImg, _classTopChar, e);
                 for (int k = 0; k < Roster.Length; k++) _rosterT[k].color = k == _classCur ? MenuUi.Yellow : MenuUi.White;
-                var t = _rosterT[_classCur];
-                MenuUi.PointAt(_cursor, Left(t), Mid(t));
+                // FFI points at the class's sprite, not its name
+                MenuUi.PointAt(_cursor, _rosterAt[_classCur].x - 40, _rosterAt[_classCur].y);
                 break;
             }
             case St.Name:
                 _header.text = "Select a name for the character.";
                 _hint.text = "Select names.";
-                _keys.text = "";
+                _keys.Set();
                 _blink = Mathf.FloorToInt(Time.unscaledTime * 2f);
                 _field.text = _edit + (_blink % 2 == 0 ? "|" : " ");
                 _closeT.text = $"{MenuInput.Label(MenuKey.Confirm)}  Close";
@@ -414,18 +417,18 @@ internal sealed class PartyMenu
             case St.NameOk:
                 Ask(_edit, "Use this name?", "*Some characters and symbols may not display properly.", true, false);
                 _header.text = "Select a name for the character.";
-                _keys.text = keysBasic;
+                _keys.Set(keysBasic);
                 break;
             case St.Error:
                 Ask("", "You must name all characters.", "", false, false);
                 _header.text = "Assign each character a name and class.";
-                _keys.text = keysBasic;
+                _keys.Set(keysBasic);
                 break;
             case St.Start:
             {
                 Ask("", "Begin the game with this party?", "", true, true);
                 _header.text = "Assign each character a name and class.";
-                _keys.text = keysBasic;
+                _keys.Set(keysBasic);
                 break;
             }
         }

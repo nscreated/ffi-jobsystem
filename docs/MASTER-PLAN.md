@@ -110,7 +110,8 @@ coexistence rules in section 2.
   FFV's "Empty"/"None" slot placeholder items are kept). **DONE**
 
 **2.5 Leftovers**
-- FFI skin for the party menu (windows, cursor). **PLANNED**
+- FFI skin for the party menu: window and popup tints, see-through Name/Class boxes, keycap / pad-button key bar,
+  class-screen layout, measured against FFI's own screens. All sprites are FFV's own (FFI's are identical). **DONE**
 - Hidden reserve (5th) character created by FFV's party call. **OPEN**
 - Stray commands 39 Reveal / 31 Release removed from the new characters' rows (they came from Bartz's row);
   battle menu checked: Attack, job command, Items. **DONE**

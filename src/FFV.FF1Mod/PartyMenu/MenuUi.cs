@@ -16,6 +16,11 @@ internal static class MenuUi
     internal static readonly Color Cyan = new(0.35f, 0.85f, 1f, 1f);
     internal static readonly Color Yellow = new(1f, 0.85f, 0.15f, 1f);
     internal static readonly Color Grey = new(0.6f, 0.6f, 0.65f, 1f);
+    // FFI's windows are the same gradient at 90 % brightness (measured on FFI's party screen 2026-12-10:
+    // 40,40,158 vs 44,44,175 top, 1,1,104 vs 2,2,115 bottom)
+    internal static readonly Color WindowTint = new(0.9f, 0.9f, 0.9f, 1f);
+    // FFI's popups (its own UI_Common_WindowFrame03) are brighter: 65,65,199 top, 2,2,113 bottom = this gradient at ~97.5 %
+    internal static readonly Color PopupTint = new(0.975f, 0.975f, 0.975f, 1f);
     internal static readonly Color BoxFill = new(0.10f, 0.12f, 0.40f, 0.85f);
 
     private static readonly Dictionary<string, Sprite> _sprites = new();
@@ -29,7 +34,11 @@ internal static class MenuUi
         _font = font;
         if (_sprites.Count > 0) return;
         var want = new HashSet<string> { "UI_Common_WindowFrame01", "UI_Common_WindowFrame04", "UI_Common_Cursor01",
-                                         "UI_Common_WhiteLine01", "UI_Common_Frame01" };
+                                         "UI_Common_WhiteLine01", "UI_Common_Frame01", "UI_Common_Frame04",
+                                         "UI_Common_kye_s", "UI_Common_kye_l",   // key-help icons (KeyBar)
+                                         "UI_Common_Crossbutton01", "UI_Common_Circlebutton01", "UI_Common_Trianglebutton01",
+                                         "UI_Common_Squarebutton01", "UI_Common_Abutton01", "UI_Common_Bbutton01",
+                                         "UI_Common_Ybutton01", "UI_Common_Xbutton01" };
         foreach (var s in Resources.FindObjectsOfTypeAll<Sprite>())
             if (s != null && want.Contains(s.name) && !_sprites.ContainsKey(s.name)) _sprites[s.name] = s;
         Plugin.L.LogInfo($"[MENUUI] sprites found: {string.Join(", ", _sprites.Keys)} (missing {want.Count - _sprites.Count})");
@@ -92,9 +101,9 @@ internal static class MenuUi
     }
 
     // FFI/FFV window: gradient fill + silver frame.
-    internal static RectTransform Window(Transform parent, string name, float x, float y, float w, float h)
+    internal static RectTransform Window(Transform parent, string name, float x, float y, float w, float h, bool popup = false)
     {
-        var fill = Img(parent, name, S("UI_Common_WindowFrame04"), S("UI_Common_WindowFrame04") != null ? Color.white : new Color(0.15f, 0.15f, 0.6f, 1f));
+        var fill = Img(parent, name, S("UI_Common_WindowFrame04"), S("UI_Common_WindowFrame04") != null ? (popup ? PopupTint : WindowTint) : new Color(0.15f, 0.15f, 0.6f, 1f));
         Place(fill.rectTransform, x, y, w, h);
         var frameSprite = S("UI_Common_WindowFrame01");
         if (frameSprite != null)
@@ -111,22 +120,14 @@ internal static class MenuUi
         return fill.rectTransform;
     }
 
-    // Name/Class field: dark fill with a thin outline.
+    // Name/Class field as in FFI: UI_Common_Frame04 (see-through dark box with a light-blue outline; FFI's
+    // party screen uses it, native 240x63). Falls back to a dark fill if the sprite is missing.
     internal static RectTransform Box(Transform parent, string name, float x, float y, float w, float h)
     {
-        var fill = Img(parent, name, null, BoxFill);
+        var f = S("UI_Common_Frame04");
+        var fill = Img(parent, name, f, f != null ? Color.white : BoxFill);
+        if (f != null) fill.type = Image.Type.Sliced;
         Place(fill.rectTransform, x, y, w, h);
-        var o = S("UI_Common_Frame01");
-        if (o != null)
-        {
-            var line = Img(fill.transform, "outline", o, new Color(0.55f, 0.6f, 1f, 1f));
-            line.type = Image.Type.Sliced;
-            line.fillCenter = false;
-            line.rectTransform.anchorMin = Vector2.zero;
-            line.rectTransform.anchorMax = Vector2.one;
-            line.rectTransform.offsetMin = Vector2.zero;
-            line.rectTransform.offsetMax = Vector2.zero;
-        }
         return fill.rectTransform;
     }
 

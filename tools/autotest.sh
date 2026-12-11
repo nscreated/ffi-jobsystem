@@ -7,6 +7,8 @@
 # ENEMYHP=<percent> REFILL=true  with BATTLE: start enemies at that HP %, keep the party alive (test only).
 # WALK=true  walk the map until a random battle starts, then watch it (test only).
 # MAP=true   open the full-screen world map after loading (result + SHOT there).
+# MENU=<n>   stop on the party screen after n scripted keys (0 main, 1 error popup, 3 names, 4 start popup).
+# MENUKEYS=Down,Confirm  press these party-screen keys instead and stop where they lead.
 # SHOT=1 tools/autotest.sh ...  also saves a half-size screenshot at the result to $SHOTDIR/autotest.png.
 # Config is restored to Run = Off afterwards, so a normal launch is never automated by accident.
 set -u
@@ -25,6 +27,8 @@ python3 tools/setcfg.py AutoTest EnemyHpPercent "${ENEMYHP:-0}" >/dev/null
 python3 tools/setcfg.py AutoTest PartyRefill "${REFILL:-false}" >/dev/null
 python3 tools/setcfg.py AutoTest Walk "${WALK:-false}" >/dev/null
 python3 tools/setcfg.py AutoTest OpenMap "${MAP:-false}" >/dev/null
+python3 tools/setcfg.py AutoTest MenuShot "${MENU:--1}" >/dev/null
+python3 tools/setcfg.py AutoTest MenuKeys "${MENUKEYS:-}" >/dev/null
 steam steam://rungameid/1173810 >/dev/null 2>&1 & disown
 # the old log is only replaced once the game starts writing
 timeout 20 tail -f /dev/null
@@ -47,6 +51,8 @@ python3 tools/setcfg.py AutoTest EnemyHpPercent 0 >/dev/null
 python3 tools/setcfg.py AutoTest PartyRefill false >/dev/null
 python3 tools/setcfg.py AutoTest Walk false >/dev/null
 python3 tools/setcfg.py AutoTest OpenMap false >/dev/null
+python3 tools/setcfg.py AutoTest MenuShot -1 >/dev/null
+python3 tools/setcfg.py AutoTest MenuKeys "" >/dev/null
 # let the mod hold and quit by itself, then make sure
 for _ in 1 2 3 4 5 6 7 8; do pgrep -f "$P" >/dev/null || break; timeout 1 tail -f /dev/null; done
 pkill -f "$P"

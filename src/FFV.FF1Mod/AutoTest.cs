@@ -30,7 +30,8 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<string> Run;
     internal static ConfigEntry<float> Timeout, Hold;
     internal static ConfigEntry<bool> QuitAfter;
-    internal static ConfigEntry<int> StartMapEntry, Battle;
+    internal static ConfigEntry<int> StartMapEntry, Battle, MenuShot;
+    internal static ConfigEntry<string> MenuKeys;
     internal static ConfigEntry<float> BattleWatch;
     internal static ConfigEntry<int> EnemyHpPercent;
     internal static ConfigEntry<bool> PartyRefill, Walk, OpenMap;
@@ -59,6 +60,8 @@ internal sealed class AutoTest : MonoBehaviour
         BattleWatch = cfg.Bind("AutoTest", "BattleWatchSeconds", 25f, "Test only: seconds to watch the battle (pressing Confirm for the party) before the result.");
         EnemyHpPercent = cfg.Bind("AutoTest", "EnemyHpPercent", 0, "Test only: when the battle starts, set each enemy's HP to this % of max (0 = leave), e.g. to reach a boss's low-HP phase.");
         PartyRefill = cfg.Bind("AutoTest", "PartyRefill", false, "Test only: keep the party's HP full while watching the battle, so the AI can be watched longer.");
+        MenuShot = cfg.Bind("AutoTest", "MenuShot", -1, "Test only: stop on the party screen after this many of the scripted keys (0 main screen, 1 name error popup, 3 names filled, 4 start popup) and give the result there; -1 = off.");
+        MenuKeys = cfg.Bind("AutoTest", "MenuKeys", "", "Test only: comma-separated party-screen keys (MenuKey names, e.g. Down,Confirm) to press instead of the scripted ones; the result is given on the screen they lead to.");
         OpenMap = cfg.Bind("AutoTest", "OpenMap", false, "Test only: after the map loads, open the full-screen world map (the minimap button) and give the result there.");
         Walk = cfg.Bind("AutoTest", "Walk", false, "Test only: after the map loads, walk left/right until a random battle starts, then watch it like Battle.");
         if (!On) return;
@@ -159,6 +162,8 @@ internal sealed class AutoTest : MonoBehaviour
     // ---- 1. title ----
     private Last.UI.KeyInput.TitleWindowController _title;
     private float _noneSince = -1f;
+    private int _menuPressed;
+    private float _lastKeyAt;
     private int _newGameTries;
 
     private void TitleStep()
@@ -214,13 +219,33 @@ internal sealed class AutoTest : MonoBehaviour
     {
         if (!NewGameFlow.Active) { L("party confirmed"); Go(Step.Loading); return; }
         if (Time.unscaledTime - _stepAt > 30f) { Result("failed: party screen did not close in 30 s"); return; }
-        if (_keys.Count == 0 && Time.unscaledTime - _stepAt < 1f)
-            foreach (var k in new[] { MenuKey.Done, MenuKey.Confirm, MenuKey.Suggest, MenuKey.Done, MenuKey.Left, MenuKey.Confirm }) _keys.Enqueue(k);
+        if (_keys.Count == 0 && _menuPressed == 0 && Time.unscaledTime - _stepAt < 1f)
+        {
+            if (!string.IsNullOrWhiteSpace(MenuKeys.Value))
+            {
+                // MenuKeys: press these instead, then stop on the screen they lead to
+                foreach (var name in MenuKeys.Value.Split(','))
+                    if (Enum.TryParse<MenuKey>(name.Trim(), true, out var mk)) _keys.Enqueue(mk);
+                    else L($"menu key '{name}' unknown");
+                MenuShot.Value = _keys.Count;
+            }
+            else
+                foreach (var k in new[] { MenuKey.Done, MenuKey.Confirm, MenuKey.Suggest, MenuKey.Done, MenuKey.Left, MenuKey.Confirm }) _keys.Enqueue(k);
+        }
+        // MenuShot = n >= 0: stop after n of those keys (0 main screen, 1 name error popup, 3 names filled,
+        // 4 start popup) and give the result there, for a screenshot of the party screen
+        if (MenuShot.Value >= 0 && _menuPressed >= MenuShot.Value)
+        {
+            if (Time.unscaledTime - _lastKeyAt > 1.5f) Result($"menu after {_menuPressed} keys");
+            return;
+        }
         if (Time.unscaledTime < _next || _keys.Count == 0) return;
         _next = Time.unscaledTime + 0.4f;
         var key = _keys.Dequeue();
         L($"menu key {key}");
         MenuInput.Inject(key);
+        _menuPressed++;
+        _lastKeyAt = Time.unscaledTime;
     }
 
     // ---- 3. map ----

@@ -391,3 +391,17 @@ own edge detection and repeat on unscaled time.
 - [C] FFV's resident lists (FieldResourceLoader) keep far-BG sprites per group: map_far_world_ff1 gets the
   same names. Not needed (removed after testing): a resident package entry, Map_* name aliases, an empty
   map script.
+
+## Party-menu skin (2026-12-10)
+- [C] FFI's and FFV's shared UI sprites (UI_Common_WindowFrame01/02/04, Frame01/04, Cursor01, WhiteLine01,
+  ScrollArrow01) are pixel-identical. FFI's party screen needs no FFI asset; only its own popup fill
+  UI_Common_WindowFrame03 (in FFI's key_newgame) is FFI-only, and the same look comes from FFV's
+  WindowFrame04 at 97.5 % brightness.
+- [C] Measured on FFI's screens: windows = WindowFrame04 gradient at 90 % (40,40,158 top); popups 97.5 %;
+  screen behind a popup dimmed to ~75 %; Name/Class boxes = UI_Common_Frame04 at 240x61; labels 28 pt;
+  key bar = UI_Common_kye_s / kye_l keycaps with the key name, or pad buttons UI_Common_<X>button01.
+- [C] FFI can be driven for reference screenshots with a uinput keyboard (python evdev, /dev/uinput):
+  key presses reach FFI under Proton. With a pad connected FFI shows Xbox-style A/B/X/Y icons.
+- Self-test: MENU=<n> stops on the party screen after n scripted keys; MENUKEYS=Down,Confirm presses
+  given keys and stops there (screenshots of any party-screen state).
+- Untested: our key bar in pad mode (the self-test drives the keyboard path).
