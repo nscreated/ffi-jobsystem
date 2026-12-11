@@ -61,8 +61,12 @@ coexistence rules in section 2.
    - **Say which set a feature touches.** Party-wide effects (starting gear, HP/MP refresh, field sprites,
      battle rewards) state whether they apply to the party or to every owned character. Never assume the
      two are the same.
-   - **Room in the registry.** Character ids (`character_status`, `field_character_asset`, character assets)
-     get blocks with room for dozens of characters per game (section 5).
+   - **Every character has its own id** (decided 2026-12-10). Each future character gets its own
+     `character_status` row (and its own field / battle asset ids); characters never share a row. Each game's
+     character block has room for dozens of characters (section 5).
+     - Known exception today: FFI's party members use one row per *class* (7–12), so two Fighters, or
+       a Fighter and the hidden 5th character, share row 7. This fits FFI's nameless class-based party; whether
+       FFI's four keep it is decided before saves are locked in (7.1).
    - **Saves.** Save/load tests (7.1) include a save with more than five owned characters.
 
 ## 3. Status legend
@@ -131,8 +135,9 @@ coexistence rules in section 2.
 **2.5 Leftovers**
 - FFI skin for the party menu: window and popup tints, see-through Name/Class boxes, keycap / pad-button key bar,
   class-screen layout, measured against FFI's own screens. All sprites are FFV's own (FFI's are identical). **DONE**
-- Hidden reserve (5th) character created by FFV's party call. **OPEN**. Rule 7 applies: whatever is decided,
-  the reserve must be an ordinary owned character, not one found at index 4 (as `PartyApply` does now).
+- Hidden reserve (5th) character created by FFV's party call. It is handled as an ordinary owned character
+  outside the party (found through `corpsList`, not by index 4), per rule 7. **DONE**. Whether to keep it at
+  all: **OPEN**.
 - Stray commands 39 Reveal / 31 Release removed from the new characters' rows (they came from Bartz's row);
   battle menu checked: Attack, job command, Items. **DONE**
 
@@ -267,7 +272,7 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | gps / gps point group | 1001 | |
 | gps point | 1001–1033 | |
 | area | 1001+ (1000 + FFI area id) | names `MSG_FF1_AREA_NN` |
-| character_status | 7–12 | the six new characters |
+| character_status | 7–12 | the six FFI classes (one row per class). Full: future characters, one row each (rule 7), go in a new roomy block |
 | field_character_asset | 1000 + status | |
 | character_asset, intermediate_growth_curve | 133+ | |
 | monster, monster_asset, monster_ai_script, monster_party, monster_set, encount_area | 1000 + FFI id | |
@@ -283,6 +288,7 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 **OPEN (decide before Phase 5):** one scheme for every future game, recorded here.
 - Proposal: for each table, each game gets a range above FFV's current maximum, sized for that game.
 - FFI keeps its current ranges.
+- Characters: one `character_status` row per character, and room for dozens of characters per game (rule 7).
 
 ## 6. Open decisions
 

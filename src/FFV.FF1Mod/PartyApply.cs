@@ -24,7 +24,8 @@ internal struct PartyChoice
 //   5. starting equipment taken off and discarded (StartEquipment, [NewGame] StartEquipment = None).
 //   6. starting items removed, as in FFI (StartItems, [NewGame] StartItems = FFI).
 // Must run while the stock new-game controller is at Select (before MainGame loads).
-// The 5th owned character is a reserve outside the party (accepted, see docs/PROJECT-SPEC.md).
+// FFV's new-game call also creates a 5th character outside the party; it is an ordinary owned character
+// (MASTER-PLAN rule 7), not special-cased by position.
 internal static class PartyApply
 {
     // FFV roster: Krile; new roster: the first new character (sub-milestone 2).
@@ -110,10 +111,16 @@ internal static class PartyApply
                 }
                 if (!string.IsNullOrEmpty(want.Name)) ch.Name = want.Name;
             }
-            // The reserve keeps its creation job; give it that job's parameters too.
-            if (list.Count > 4 && list[4] != null)
+            // Characters outside the party keep their creation job; give them that job's parameters too.
+            // Found through corpsList, never by position (MASTER-PLAN rule 7: any number of owned characters).
+            var inParty = new HashSet<int>();
+            for (int i = 0; corps != null && i < corps.Count; i++)
+                if (corps[i] != null) inParty.Add(corps[i].CharacterId);
+            for (int i = 0; i < list.Count; i++)
             {
-                int rid = list[4].Id, rjob = list[4].JobId;
+                var ch = list[i];
+                if (ch == null || inParty.Contains(ch.Id)) continue;
+                int rid = ch.Id, rjob = ch.JobId;
                 Try($"[{rid}] reserve ChangeParameter({rjob})", () => client.ChangeParameter(rid, rjob));
             }
             ok &= StartEquipment.Apply(udm);
