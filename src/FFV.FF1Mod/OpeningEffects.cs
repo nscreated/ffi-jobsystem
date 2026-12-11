@@ -191,8 +191,7 @@ internal static class Effects
 
 // FFI's crystal effect for the opening (screen effect entity 144 -> mapobject 1184 = ef_ff1_e_015).
 // FFV has no such effect: FFI's bundle (ff1-cache/opening/ef_ff1_e_015.bundle) is opened with LoadFromFile
-// after the two FFI bundles it depends on (effects meshes / textures; the third dependency, the shader CAB, is
-// the same in FFV and already loaded). Its assets go into FFV's path table (group ef_ff1_e_015, FFI's keys)
+// after the two FFI bundles it depends on (FfiDeps). Its assets go into FFV's path table (group ef_ff1_e_015, FFI's keys)
 // and into ResourceManager.completeAssetDic, so FFV's own loader finds them, like FfiMusic does for music.
 internal static class FfiEffect
 {
@@ -205,7 +204,6 @@ internal static class FfiEffect
         "Materials/EF_FF1_E_015_04", "Materials/EF_FF1_E_015_05", "Materials/EF_FF1_E_015_06", "Materials/EF_FF1_E_015_07",
         "Materials/EF_FF1_E_015_08", "Prefabs/EF_FF1_E_015", "Prefabs/EffectPrefab",
     };
-    private static readonly string[] Deps = { "ffi_effects_meshes.bundle", "ffi_effects_textures.bundle" };
     internal static bool Ready;
     private static readonly System.Collections.Generic.Dictionary<string, UnityEngine.Object> _assets = new();
     private static readonly System.Collections.Generic.List<AssetBundle> _bundles = new();
@@ -222,13 +220,7 @@ internal static class FfiEffect
         try
         {
             string dir = System.IO.Path.Combine(CacheSprites.CacheRoot, "opening");
-            foreach (var d in Deps)
-            {
-                string f = System.IO.Path.Combine(dir, d);
-                var b = System.IO.File.Exists(f) ? AssetBundle.LoadFromFile(f) : null;
-                if (b == null) { Plugin.L.LogWarning($"[OPENING] effect: could not open {f} (run the extractor)"); return false; }
-                _bundles.Add(b);
-            }
+            if (!FfiDeps.Load()) return false;
             string file = System.IO.Path.Combine(dir, Name + ".bundle");
             var eb = System.IO.File.Exists(file) ? AssetBundle.LoadFromFile(file) : null;
             if (eb == null) { Plugin.L.LogWarning($"[OPENING] effect: could not open {file}"); return false; }

@@ -57,6 +57,7 @@ public class FfiMagic : MonoBehaviour
             FfiSpellEffects.Ensure();
             if (!GameContext.Ffi) return;
             if (!_rows) _rows = Rows();
+            if (_rows) FfiBattleEffects.Ensure();
             if (_rows) Messages();
             if (_rows && !_testDone && AutoTest.On && UnityEngine.Object.FindObjectOfType<FieldMap>() != null)
             {

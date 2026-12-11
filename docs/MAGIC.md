@@ -106,5 +106,9 @@ Each item below is either a test result or still to do.
   - Blue Magic Fear (deferred: the Goblin / Imp AI scripts need to cast it so Blue Mages can learn it).
   - The battle list layout.
   - FFI spell effects (GameContext): the six spells where FFV drew its own ef_ff5 effects now use FFI's ef_ff0
-    ones in FFI mode (FfiSpellEffects; Thundaga seen in a frame sheet). FFI-only effects (ef_ff1_* for Dia,
-    NulShock …; ef_ff0 quake / blind / fear / stun / hold / kill / scourge) still need FFI's bundles.
+    ones in FFI mode (FfiSpellEffects; Thundaga seen in a frame sheet).
+  - The 31 new spells use FFI's own animations and sounds (FfiBattleEffects): FFI's 27 effect bundles (ef_ff1_*
+    and ef_ff0 blind / hold / fear / scourge / quake / stun / kill) and its two battle SE bundles, from
+    ff1-cache/battlefx (extractor; manifest.tsv keeps the asset names' case). Rows: battle_effect_asset and
+    se_asset 7101+. Heal / Healara / Healaga / Stona use FFV's own ef_ff0 rows, as FFI does. Dia's beam seen in a
+    frame sheet; the sounds are not checked by ear.

@@ -23,6 +23,8 @@ Output (under the cache folder):
                                        1) with their area row and English area name
   audio/ff1_bgm.bundle                 FFI's BGM bundle (copied as is)
   battlebg/bg_ff1_NN.bundle            FFI's battle backgrounds (copied as is)
+  battlefx/                            FFI's spell effects (ef_*.bundle) and SE bundles (se_*.bundle) for the new
+                                       spells, copied as is; manifest.tsv: bundle, path-table key, address
   opening/                             FFI's opening extras: skybox/*.png (dark + normal world sky),
                                        ef_ff1_e_015.bundle (crystal effect), messages.tsv (MSG_OP_*);
                                        the sandstorm image is map/Map_Near/map_near_opening/
@@ -312,6 +314,48 @@ def gps_points(UnityPy, bmap):
     return out
 
 
+# FFI's battle effects for the new spells (FfiBattleEffects): FFV has none of these effects, and FFI's own sounds
+# for them are in FFI's SE bundles (whose ff0 group differs from FFV's)
+BATTLEFX = ["ef_ff1_dia", "ef_ff1_diara", "ef_ff1_diaga", "ef_ff1_diaja", "ef_ff1_invis", "ef_ff1_invisira",
+            "ef_ff1_blindna", "ef_ff1_vox", "ef_ff1_nulshock", "ef_ff1_nulblaze", "ef_ff1_nulfrost", "ef_ff1_nuldeath",
+            "ef_ff1_nulall", "ef_ff1_protera", "ef_ff1_focus", "ef_ff1_focara", "ef_ff1_sleepra", "ef_ff1_slowra",
+            "ef_ff1_temper", "ef_ff1_saber", "ef_ff0_blind", "ef_ff0_hold", "ef_ff0_fear", "ef_ff0_scourge",
+            "ef_ff0_quake", "ef_ff0_stun", "ef_ff0_kill"]
+BATTLEFX_SE = ["ff0_battle_effect", "ff1_battle_effect"]
+
+
+def extract_battlefx(UnityPy, bmap_ffi, out):
+    """Copies FFI's effect and SE bundles to battlefx/ and writes battlefx/manifest.tsv: bundle, path-table key,
+    address, for every asset (with its case: AssetBundle.GetAllAssetNames gives lower case only)."""
+    dest = os.path.join(out, "battlefx")
+    os.makedirs(dest, exist_ok=True)
+    rows, n = [], 0
+    for base in BATTLEFX + BATTLEFX_SE:
+        paths = bmap_ffi.get(base, [])
+        if len(paths) != 1:
+            print(f"  missing: {base}")
+            continue
+        name = base if base.startswith("ef_") else "se_" + base
+        shutil.copyfile(paths[0], os.path.join(dest, name + ".bundle"))
+        n += 1
+        env = UnityPy.load(paths[0])
+        for o in env.objects:
+            if o.type.name != "AssetBundle":
+                continue
+            for path, _ in o.read().m_Container:
+                address = os.path.splitext(path)[0]
+                if address.endswith(".sab"):          # SE: ...ff1_battle_effect/SWAV_ff1_se015_dia.sab.bytes
+                    key = os.path.basename(address)
+                else:                                   # effect: .../Battle/EF_FF1_Dia/Prefabs/EffectPrefab.prefab
+                    parts = address.split("/")
+                    key = "/".join(parts[parts.index("Battle") + 2:])
+                rows.append((name, key, address))
+    with open(os.path.join(dest, "manifest.tsv"), "w", encoding="utf-8", newline="\n") as f:
+        for r in sorted(set(rows)):
+            f.write("\t".join(r) + "\n")
+    return n, len(BATTLEFX) + len(BATTLEFX_SE)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -484,6 +528,12 @@ def main():
         print(f"  OK: {len(bgs)} backgrounds")
     else:
         print("  FAILED: no bg_ff1 bundles found")
+        failures += 1
+
+    print("\n- battlefx: ff1 spell effects and their sounds")
+    got, want = extract_battlefx(UnityPy, bmaps["ff1"], out)
+    print(f"  {'OK' if got == want else 'FAILED'}: {got}/{want} bundles")
+    if got != want:
         failures += 1
 
     # FFI opening (sc_e_0001 is in the world map's files): what its system calls show

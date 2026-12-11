@@ -205,7 +205,7 @@ coexistence rules in section 2.
 - Spellblade Dark / Hold / Quake; Blue Magic Fear. **DEFERRED**: Spellblade's on-hit status is chosen by ability
   id inside FFV's battle code (`CheckMagicSwordForAddCondition`); Blue Fear needs the Goblin / Imp AI to cast it.
 - FFI spell effects (GameContext): Fira, Blizzara / ga, Thunder / ara / aga use FFI's ef_ff0 effects. **DONE**.
-  FFI-only effects for the new spells (ef_ff1_*, ef_ff0 quake / blind / fear ...). **PLANNED**
+  FFI's own effects and sounds for the 31 new spells (FfiBattleEffects). **DONE**
 - Spells sold in FFI's shops (5.3). **PLANNED**
 
 ### Phase 5 — Places (PLANNED)
@@ -309,6 +309,7 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | condition / function_group | 7101+ | the new spells' statuses and function groups |
 | attribute / condition / parameter group | groups 7101+, rows 17101+ | Nul spells, NulDeath immunity, buffs |
 | bgm_asset | 1000 + FFI id | 1070 world, 1077 battle, 1078 victory, 1075 menu/shop, 1018 opening; bosses 1015 / 1016 / 1017 / 1082 (group `ff1_bgm`) |
+| battle_effect_asset / se_asset | 7101–7127 | FFI's effects and sounds for the new spells (FfiBattleEffects) |
 | battle_background_asset | 1000 + FFI id (1001–1031) | FFI's backgrounds, path groups `bg_ff1_NN` (FfiBattleBg) |
 | game_constant_int | 1212 | `BGM_MENU_OPEN` = 1075 (FFV has no such row) |
 | se_asset | 1000 + FFI id | 1120–1123, 1145, 1156 opening sounds (FFV's own `ff1_se` bundle) |
