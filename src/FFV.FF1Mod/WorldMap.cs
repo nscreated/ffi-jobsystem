@@ -111,7 +111,7 @@ internal sealed class WorldMap : MonoBehaviour
         var gps = mm?.GetList<Last.Data.Master.Gps>();
         var groups = mm?.GetList<Last.Data.Master.GpsPointGroup>();
         if (maps == null || gps == null || groups == null || maps.Count == 0 || gps.Count == 0) return false;
-        int bgm = FfiMusic.Ready ? FfiMusic.WorldBgm : 2;
+        int bgm = FfiMusic.Ready && GameContext.Ffi ? FfiMusic.WorldBgm : 2;
         maps[MapId] = new Last.Data.Master.Map(string.Format(MapRow, MapId, MapName, Group, bgm, Steps, EncounterGrid));
         gps[MapId] = new Last.Data.Master.Gps(string.Format(GpsRow, MapId));
         int points = AddPoints(mm);

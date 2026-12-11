@@ -32,8 +32,9 @@ internal static class FfiMusic
         (VictoryBgm, "FF1_17", "FF5_03"),
     };
     internal static ConfigEntry<string> Battle, Menu, Victory;
-    internal static bool FfiBattle => Battle == null || Battle.Value == "FFI";
-    private static bool FfiMenu => Menu == null || Menu.Value == "FFI";
+    internal static bool FfiBattle => GameContext.Ffi && (Battle == null || Battle.Value == "FFI");
+    private static bool FfiMenu => GameContext.Ffi && (Menu == null || Menu.Value == "FFI");
+    private static bool FfiVictory => GameContext.Ffi && Victory?.Value != "FFV";
     internal const int FfvBattleBgm = 6, FfvVictoryBgm = 7, MenuConstantRow = 1212;
 
     internal static void Bind(ConfigFile cfg)
@@ -61,7 +62,7 @@ internal static class FfiMusic
 
     private static void PlayPre(Last.Management.AudioType type, ref int id)
     {
-        if (type != Last.Management.AudioType.BGM || id != FfvVictoryBgm || !_done || Victory?.Value == "FFV") return;
+        if (type != Last.Management.AudioType.BGM || id != FfvVictoryBgm || !_done || !FfiVictory) return;
         try
         {
             if (!FfiBattleNow()) return;

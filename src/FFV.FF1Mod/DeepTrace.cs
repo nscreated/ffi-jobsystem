@@ -23,6 +23,7 @@ internal static class DeepTrace
         NewCharacters.Bind(cfg);
         NewGameFlow.Start(cfg);
         FieldSprites.Start();
+        JobSystem.Bind(cfg);
         WorldMap.Start(cfg);
         FfiMonsters.Start(cfg);
         AutoTest.Start(cfg);

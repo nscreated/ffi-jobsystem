@@ -65,6 +65,7 @@ public class Plugin : BasePlugin
             new ConfigDescription(
                 "Log = poll the new-game window controller (expensive scan).",
                 new AcceptableValueList<string>("Off", "Log")));
+        GameContext.Bind(Config);
         StartEquipment.Bind(Config);
         StartItems.Bind(Config);
         UnarmedFist.Bind(Config);

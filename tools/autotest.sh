@@ -10,6 +10,9 @@
 # SKIPAT=<s>  press Skip that many seconds into FFI's opening (default 0: watch it all).
 # OPFROM=<n>  jump the opening script to instruction n right after it starts (test the later scenes).
 # MAINMENU=true  open the main menu after loading, log the music, close it (menu music test).
+# MMKEYS=Down,Confirm  with MAINMENU=true: press these keys in the main menu and give the result there (menu open).
+# MILESTONES=Earth,Bahamut  set FFI progression milestones after loading (JobSystem; Fire, Water, Wind too).
+# JOBLV=7:3,6:2  give every FFI character that many learned abilities in those jobs after loading.
 # MENU=<n>   stop on the party screen after n scripted keys (0 main, 1 error popup, 3 names, 4 start popup).
 # MENUKEYS=Down,Confirm  press these party-screen keys instead and stop where they lead (end with ,Go to carry on into the game).
 # SHOT=1 tools/autotest.sh ...  also saves a half-size screenshot at the result to $SHOTDIR/autotest.png.
@@ -35,6 +38,9 @@ python3 tools/setcfg.py AutoTest SkipOpeningAt "${SKIPAT:-0}" >/dev/null
 python3 tools/setcfg.py AutoTest OpeningFrom "${OPFROM:-0}" >/dev/null
 python3 tools/setcfg.py AutoTest MenuShot "${MENU:--1}" >/dev/null
 python3 tools/setcfg.py AutoTest MenuKeys "${MENUKEYS:-}" >/dev/null
+python3 tools/setcfg.py AutoTest MainMenuKeys "${MMKEYS:-}" >/dev/null
+python3 tools/setcfg.py AutoTest Milestones "${MILESTONES:-}" >/dev/null
+python3 tools/setcfg.py AutoTest JobLevels "${JOBLV:-}" >/dev/null
 steam steam://rungameid/1173810 >/dev/null 2>&1 & disown
 # the old log is only replaced once the game starts writing
 timeout 20 tail -f /dev/null
@@ -62,6 +68,9 @@ python3 tools/setcfg.py AutoTest SkipOpeningAt 0 >/dev/null
 python3 tools/setcfg.py AutoTest OpeningFrom 0 >/dev/null
 python3 tools/setcfg.py AutoTest MenuShot -1 >/dev/null
 python3 tools/setcfg.py AutoTest MenuKeys "" >/dev/null
+python3 tools/setcfg.py AutoTest MainMenuKeys "" >/dev/null
+python3 tools/setcfg.py AutoTest Milestones "" >/dev/null
+python3 tools/setcfg.py AutoTest JobLevels "" >/dev/null
 # let the mod hold and quit by itself, then make sure
 for _ in 1 2 3 4 5 6 7 8; do pgrep -f "$P" >/dev/null || break; timeout 1 tail -f /dev/null; done
 pkill -f "$P"

@@ -36,6 +36,7 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<int> EnemyHpPercent;
     internal static ConfigEntry<bool> PartyRefill, Walk, OpenMap, OpenMenu;
     internal static ConfigEntry<float> SkipOpeningAt;
+    internal static ConfigEntry<string> MainMenuKeys, Milestones, JobLevels;
     internal static ConfigEntry<int> OpeningFrom;
     private bool _skipSent;
     // test only: start map for StartMap (0 = normal); applies only while Run is on
@@ -64,6 +65,9 @@ internal sealed class AutoTest : MonoBehaviour
         EnemyHpPercent = cfg.Bind("AutoTest", "EnemyHpPercent", 0, "Test only: when the battle starts, set each enemy's HP to this % of max (0 = leave), e.g. to reach a boss's low-HP phase.");
         PartyRefill = cfg.Bind("AutoTest", "PartyRefill", false, "Test only: keep the party's HP full while watching the battle, so the AI can be watched longer.");
         MenuShot = cfg.Bind("AutoTest", "MenuShot", -1, "Test only: stop on the party screen after this many of the scripted keys (0 main screen, 1 name error popup, 3 names filled, 4 start popup) and give the result there; -1 = off.");
+        MainMenuKeys = cfg.Bind("AutoTest", "MainMenuKeys", "", "Test only: with OpenMenu, comma-separated keys (Up/Down/Left/Right/Confirm/Cancel) pressed in the main menu; the result is given there, menu open.");
+        Milestones = cfg.Bind("AutoTest", "Milestones", "", "Test only: FFI progression milestones set after the map loads (Earth,Bahamut,Fire,Water,Wind; JobSystem). Never saved by tests.");
+        JobLevels = cfg.Bind("AutoTest", "JobLevels", "", "Test only: job:abilities pairs (e.g. 7:3,6:2) given to every FFI character after the map loads (JobSystem).");
         MenuKeys = cfg.Bind("AutoTest", "MenuKeys", "", "Test only: comma-separated party-screen keys (MenuKey names, e.g. Down,Confirm) to press instead of the scripted ones; the result is given on the screen they lead to (a last key Go carries on into the game).");
         OpenMap = cfg.Bind("AutoTest", "OpenMap", false, "Test only: after the map loads, open the full-screen world map (the minimap button) and give the result there.");
         OpeningFrom = cfg.Bind("AutoTest", "OpeningFrom", 0, "Test only: jump FFI's opening script to this instruction right after it starts (0 = from the beginning).");
@@ -73,6 +77,7 @@ internal sealed class AutoTest : MonoBehaviour
         if (!On) return;
         if (Battle.Value > 0 || Walk.Value) BattleLog.Patch();
         if (OpenMap.Value) PatchGps();
+        PatchNoSave();
         try { IL2CPPChainloader.AddUnityComponent<AutoTest>(); }
         catch (Exception e) { Plugin.L.LogError("[AUTOTEST] could not start: " + e); }
     }
@@ -112,6 +117,30 @@ internal sealed class AutoTest : MonoBehaviour
     private void MenuViewStep()
     {
         float t = Time.unscaledTime - _stepAt;
+        var keys = MainMenuKeys.Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (keys.Length > 0)
+        {
+            if (_menuPhase == 0 && t > 1f) { _menuPhase = 1; GameInput.Hold(Il2CppSystem.Input.Key.Menu, "menu", 0.15f); L("menukeys: menu key"); }
+            int k = (int)((t - 3f) / 0.8f);       // one key every 0.8 s from 3 s
+            if (_menuPhase >= 1 && k >= 0 && k < keys.Length && _menuPhase - 1 == k)
+            {
+                _menuPhase++;
+                if (Enum.TryParse<MenuCommandId>(keys[k], out var cmd) && keys[k].Length > 2)
+                {
+                    // a main-menu command by name (Job, Ability, Magic, ...): opened directly, never by walking the cursor
+                    var mm = UnityEngine.Object.FindObjectOfType<Last.UI.KeyInput.MainMenuController>();
+                    if (cmd == MenuCommandId.Save || cmd == MenuCommandId.Load || mm == null) L($"menukeys: {keys[k]} refused");
+                    else { mm.ShowBySpecifiedCommandId(cmd, null); L($"menukeys: opened {cmd}"); }
+                }
+                else
+                {
+                    GameInput.Hold(GameInput.ByName(keys[k]), keys[k], 0.12f);
+                    L($"menukeys: {keys[k]}");
+                }
+            }
+            if (t > 3f + keys.Length * 0.8f + 2.5f) Result($"menukeys: {string.Join(",", keys)} pressed");
+            return;
+        }
         if (_menuPhase == 0 && t > 1f) { _menuPhase = 1; GameInput.Hold(Il2CppSystem.Input.Key.Menu, "menu", 0.15f); L("openmenu: menu key"); }
         if (_menuPhase == 1 && t > 4f) { _menuPhase = 2; L($"openmenu: open, {FfiMusic.Playing()}"); GameInput.Hold(Il2CppSystem.Input.Key.Cancel, "cancel", 0.15f); }
         if (_menuPhase == 2 && t > 5.5f) { _menuPhase = 3; GameInput.Hold(Il2CppSystem.Input.Key.Cancel, "cancel", 0.15f); }
@@ -132,6 +161,20 @@ internal sealed class AutoTest : MonoBehaviour
             L("openmap: minimap button pressed");
         }
         if (t > 4f) Result($"openmap: {Gps()}; {_menuPoints}");
+    }
+
+    // Tests never save: every save path refuses while a self-test runs.
+    private static void PatchNoSave()
+    {
+        var h = new HarmonyLib.Harmony("ffv.ff1mod.autotest.nosave");
+        foreach (var m in typeof(Last.Management.SaveSlotManager).GetMethods())
+            if (m.Name == "Save" || m.Name == "SaveSlot")
+                h.Patch(m, prefix: new HarmonyLib.HarmonyMethod(typeof(AutoTest).GetMethod(nameof(NoSave), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)));
+    }
+    private static bool NoSave()
+    {
+        Plugin.L.LogWarning("[AUTOTEST] save refused (tests never save)");
+        return false;
     }
 
     private static void PatchGps()
