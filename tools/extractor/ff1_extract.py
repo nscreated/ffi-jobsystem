@@ -18,6 +18,8 @@ Output (under the cache folder):
                                        the MAPS bundles, at its in-game path below Res/Map/ (e.g.
                                        map/Map_10010/Map_10010/tilemap.json, map/Map_10010/Map_10010.png)
   gps/World1/gps_screen_N.png, gps_overlay_N.png   FFI world-map minimap images
+  gps/World1/points.json               FFI's world-map points (town / dungeon icons: gps_point of point group
+                                       1) with their area row and English area name
   audio/ff1_bgm.bundle                 FFI's BGM bundle (copied as is)
   manifest.json                        what was written, with the source game versions' bundle names
 """
@@ -230,6 +232,30 @@ def jobs_table(UnityPy, game, bmap):
     return jobs, [n for n in pool if n]
 
 
+def gps_points(UnityPy, bmap):
+    """FFI's world-map points (gps point group 1) with their area (id, map type, English name)."""
+    files = read_text_asset(UnityPy, bmap.get("master", []), {MASTER + n for n in
+                            ("gps.csv", "gps_point.csv", "gps_point_group.csv", "area.csv")})
+    text = read_text_asset(UnityPy, bmap.get("message", []), {TEXT}).get(TEXT, "")
+    names = dict(line.rstrip("\r").split("\t", 1) for line in text.splitlines() if "\t" in line)
+    rows = lambda n: list(csv.DictReader(io.StringIO(files.get(MASTER + n, ""))))
+    world = next(r for r in rows("gps.csv") if r["map_id"] == "1")
+    group = next(r for r in rows("gps_point_group.csv") if r["id"] == world["gps_point_group_id"])
+    base, count = int(group["base_id"]), int(group["point_max"])
+    areas = {r["id"]: r for r in rows("area.csv")}
+    out = []
+    for r in rows("gps_point.csv"):
+        if not base <= int(r["id"]) < base + count:
+            continue
+        p = {k: int(v) for k, v in r.items()}
+        a = areas.get(r["area_id"]) or areas.get(r["parent_area_id"])
+        if a:
+            p["area"] = {"id": int(a["id"]), "map_type": int(a["map_type"]),
+                         "name": names.get(a["area_name"], a["area_name"]).strip()}
+        out.append(p)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -364,6 +390,14 @@ def main():
                         n += 1
             print(f"  OK: {n} files" if n else "  FAILED: no textures")
             if not n:
+                failures += 1
+            pts = gps_points(UnityPy, bmaps["ff1"])
+            dest = os.path.join(out, "gps", "World1", "points.json")
+            with open(dest, "w", encoding="utf-8") as f:
+                json.dump(pts, f, indent=1, ensure_ascii=False)
+            manifest["map"].setdefault(base, []).append("World1/points.json")
+            print(f"  points.json: {len(pts)} points")
+            if not pts:
                 failures += 1
         except Exception as e:
             print(f"  FAILED: {base}: {type(e).__name__}: {e}")

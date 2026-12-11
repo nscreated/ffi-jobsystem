@@ -76,7 +76,11 @@ internal sealed class WorldMap : MonoBehaviour
     private const string GpsRow = "{0},{0},{0}," + GpsGroup + ",gps_overlay_1,gps_screen_1,256,256";
     // minimap images: FFI's, in a path-table group of their own (FFV's world1 stays as it is)
     private const string FfvGpsGroup = "world1", GpsGroup = "world1_ff1";
-    private const string GpsGroupRow = "{0},0,1";
+    private const string GpsGroupRow = "{0},{1},{2}";
+    // FFI's world-map points (town / dungeon icons; ff1-cache/gps/World1/points.json, extractor): gps_point
+    // ids 1000 + FFI id in point group 1001; their areas as area rows 1000 + FFI area id named with FFI's
+    // English names (message keys MSG_FF1_AREA_NN). FFV's points (1..109) and areas (1..86) stay as they are.
+    private const int PointBase = 1000, AreaBase = 1000;
     // FFV caches gps row 1 for map 1001 (it does not find our row by map id; seen in AutoTest's gps line):
     // while on map 1001, re-cache with gps row 1001 (FFI's minimap images).
     private float _nextGps;
@@ -104,9 +108,62 @@ internal sealed class WorldMap : MonoBehaviour
         int bgm = FfiMusic.Ready ? FfiMusic.WorldBgm : 2;
         maps[MapId] = new Last.Data.Master.Map(string.Format(MapRow, MapId, MapName, Group, bgm));
         gps[MapId] = new Last.Data.Master.Gps(string.Format(GpsRow, MapId));
-        groups[MapId] = new Last.Data.Master.GpsPointGroup(string.Format(GpsGroupRow, MapId));
+        int points = AddPoints(mm);
+        groups[MapId] = new Last.Data.Master.GpsPointGroup(string.Format(GpsGroupRow, MapId, points, points > 0 ? PointBase + 1 : 1));
         Plugin.L.LogInfo($"[WORLD] map {MapId} ({MapName}, group {Group}): bgm {maps[MapId].BgmId}, steps {maps[MapId].RequiredStepsMin}; gps row {MapId}");
         return true;
+    }
+
+    // FFV draws a map point's icon only once the place is visited (GpsPoint.IsTraverse, from its map flag).
+    // FFI's towns cannot be entered yet, so FFI's points (ids > PointBase) are shown as visited when the
+    // full-screen map opens. FFV's own points are left as they are.
+    private static void PatchMapMenu()
+    {
+        var h = new HarmonyLib.Harmony("ffv.ff1mod.worldmap.gps");
+        var prefix = new HarmonyLib.HarmonyMethod(typeof(WorldMap).GetMethod(nameof(ShowPrefix),
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static));
+        foreach (var m in typeof(GpsMenuUIManager).GetMethods())
+            if (m.Name == "Show" && m.GetParameters().Any(p => p.ParameterType == typeof(Last.UI.GpsData)))
+                h.Patch(m, prefix: prefix);
+    }
+
+    private static void ShowPrefix(Last.UI.GpsData gpsData)
+    {
+        var pts = gpsData?.GpsPoints;
+        if (pts == null) return;
+        foreach (var p in pts)
+            if (p != null && p.Id > PointBase && !p.IsTraverse) p.IsTraverse = true;
+    }
+
+    // Adds FFI's world-map points and their areas (names into the message dictionary). Returns the count.
+    private static int AddPoints(Last.Data.Master.MasterManager mm)
+    {
+        string file = Path.Combine(CacheSprites.CacheRoot, "gps", "World1", "points.json");
+        if (!File.Exists(file)) { Plugin.L.LogWarning($"[WORLD] missing {file} (run the extractor): no map icons"); return 0; }
+        var pts = mm.GetList<Last.Data.Master.GpsPoint>();
+        var areas = mm.GetList<Last.Data.Master.Area>();
+        var dict = MessageManager.Instance?.GetMessageDictionary();
+        if (pts == null || areas == null || dict == null) return 0;
+        int n = 0;
+        var names = new List<string>();
+        foreach (var p in JsonNode.Parse(File.ReadAllText(file))!.AsArray())
+        {
+            int Area(string k) => (int)p![k]! > 0 ? AreaBase + (int)p[k]! : 0;
+            if (p!["area"] is JsonObject a)
+            {
+                int id = AreaBase + (int)a["id"]!;
+                string key = $"MSG_FF1_AREA_{(int)a["id"]!:00}";
+                if (!dict.ContainsKey(key)) dict.Add(key, (string)a["name"]!);
+                if (!areas.ContainsKey(id)) areas.Add(id, new Last.Data.Master.Area($"{id},{(int)a["map_type"]!},{key}"));
+                if ((int)p["area_id"]! > 0) names.Add((string)a["name"]!);
+            }
+            int pid = PointBase + (int)p["id"]!;
+            pts[pid] = new Last.Data.Master.GpsPoint(
+                $"{pid},{Area("area_id")},{Area("parent_area_id")},{(int)p["pos_x"]!},{(int)p["pos_y"]!},{(int)p["icon_type"]!},0,{(int)p["display_flag"]!}");
+            n++;
+        }
+        Plugin.L.LogInfo($"[WORLD] map points: {n} ({string.Join(", ", names)})");
+        return n;
     }
 
     internal static void Start(ConfigFile cfg)
@@ -120,6 +177,8 @@ internal sealed class WorldMap : MonoBehaviour
         if (!On) return;
         try { IL2CPPChainloader.AddUnityComponent<WorldMap>(); }
         catch (Exception e) { Plugin.L.LogError("[WORLD] could not start: " + e); }
+        try { PatchMapMenu(); }
+        catch (Exception e) { Plugin.L.LogError("[WORLD] map menu patch failed: " + e); }
     }
 
     // Test only: [Map] SourceDir = another folder in the ff1-cache/map layout (e.g. FFV's own world map
