@@ -63,6 +63,7 @@ internal sealed class AutoTest : MonoBehaviour
         Walk = cfg.Bind("AutoTest", "Walk", false, "Test only: after the map loads, walk left/right until a random battle starts, then watch it like Battle.");
         if (!On) return;
         if (Battle.Value > 0 || Walk.Value) BattleLog.Patch();
+        if (OpenMap.Value) PatchGps();
         try { IL2CPPChainloader.AddUnityComponent<AutoTest>(); }
         catch (Exception e) { Plugin.L.LogError("[AUTOTEST] could not start: " + e); }
     }
@@ -109,7 +110,33 @@ internal sealed class AutoTest : MonoBehaviour
             ui.CallClickMinimapButtonCallback();
             L("openmap: minimap button pressed");
         }
-        if (t > 4f) Result($"openmap: {Gps()}");
+        if (t > 4f) Result($"openmap: {Gps()}; {_menuPoints}");
+    }
+
+    private static void PatchGps()
+    {
+        var h = new HarmonyLib.Harmony("ffv.ff1mod.autotest.gps");
+        foreach (var m in typeof(Last.Management.GpsMenuUIManager).GetMethods())
+            if (m.Name == "Show" && m.GetParameters().Length > 0 && m.GetParameters()[0].ParameterType == typeof(Last.UI.GpsData))
+                h.Patch(m, prefix: new HarmonyLib.HarmonyMethod(typeof(AutoTest).GetMethod(nameof(ShowPrefix), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)));
+    }
+    // the points the full-screen map was opened with (logged in full, summarised in the result)
+    private static string _menuPoints = "menu not opened";
+    private static void ShowPrefix(Last.UI.GpsData gpsData)
+    {
+        var pts = gpsData?.GpsPoints;
+        Plugin.L.LogInfo("[AUTOTEST] gps menu show: " + Points(pts));
+        int shown = 0;
+        if (pts != null) foreach (var p in pts) if (p != null && p.IsEnable && p.IsTraverse) shown++;
+        _menuPoints = $"map points {pts?.Length ?? 0}, shown {shown}";
+    }
+
+    private static string Points(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Last.UI.GpsPoint> pts)
+    {
+        if (pts == null) return "null";
+        var sb = new System.Text.StringBuilder($"{pts.Length}:");
+        foreach (var p in pts) if (p != null) sb.Append($" {p.Id}/a{p.AreaId}/{p.AreaMesId}/en{(p.IsEnable ? 1 : 0)}/tr{(p.IsTraverse ? 1 : 0)}/off{(p.IsIconOff ? 1 : 0)}");
+        return sb.ToString();
     }
 
     private void Go(Step s) { _step = s; _stepAt = Time.unscaledTime; L($"step {s}"); }
