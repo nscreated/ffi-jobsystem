@@ -46,6 +46,25 @@ coexistence rules in section 2.
 6. **Game-aware data.** Characters, maps, items and flags carry their game of origin, by id block or name
    prefix, so travel between games can be added later without migrating data.
 
+7. **Any number of owned characters.** The goal is dozens of reserve characters, swapped in and out of
+   the party with a menu at set times (as in FFVI). Nothing may make that harder later:
+   - **Owned is not party.** FFV keeps every recruited character in `OwnedCharacterList` (any length) and
+     the four party slots in `corpsList` (slot → character Id). Party members are always found through
+     `corpsList` and the character Id, never by position in the owned list. The one exception is the moment
+     right after `CreateSpecifyPlayerCharacters`, where the order is known.
+   - **No special "fifth" character.** Never write code that uses the owned list's index 4, an owned count
+     of 5, or a single "reserve" id. Code that handles characters outside the party loops over "every owned
+     character not in `corpsList`".
+   - **Per-character state belongs to the character.** Name, job, gear, ABP, sprites and flags live on the
+     owned character, or are keyed by its Id. Never use arrays sized 4 or 5. Only the four-slot party UI
+     may count to 4.
+   - **Say which set a feature touches.** Party-wide effects (starting gear, HP/MP refresh, field sprites,
+     battle rewards) state whether they apply to the party or to every owned character. Never assume the
+     two are the same.
+   - **Room in the registry.** Character ids (`character_status`, `field_character_asset`, character assets)
+     get blocks with room for dozens of characters per game (section 5).
+   - **Saves.** Save/load tests (7.1) include a save with more than five owned characters.
+
 ## 3. Status legend
 
 | Status | Meaning |
@@ -112,7 +131,8 @@ coexistence rules in section 2.
 **2.5 Leftovers**
 - FFI skin for the party menu: window and popup tints, see-through Name/Class boxes, keycap / pad-button key bar,
   class-screen layout, measured against FFI's own screens. All sprites are FFV's own (FFI's are identical). **DONE**
-- Hidden reserve (5th) character created by FFV's party call. **OPEN**
+- Hidden reserve (5th) character created by FFV's party call. **OPEN**. Rule 7 applies: whatever is decided,
+  the reserve must be an ordinary owned character, not one found at index 4 (as `PartyApply` does now).
 - Stray commands 39 Reveal / 31 Release removed from the new characters' rows (they came from Bartz's row);
   battle menu checked: Attack, job command, Items. **DONE**
 
@@ -233,8 +253,9 @@ coexistence rules in section 2.
 - Config defaults switched to the FFI experience. **OPEN** (when to switch them)
 
 **7.5 Large owned roster**
-- 30+ owned characters with an FFVI-style party selector. It is an untested goal; it matters for the
-  final goal's travel between games. **PLANNED**
+- Dozens of owned characters, with a party selector for swapping reserves in and out at set times (as in FFVI).
+  Not needed for FFI; it matters for the final goal's travel between games. Until then, rule 7 keeps the way
+  open. **PLANNED**
 
 ## 5. Id registry (FFI)
 
