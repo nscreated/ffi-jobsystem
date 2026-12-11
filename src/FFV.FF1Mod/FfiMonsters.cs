@@ -78,7 +78,7 @@ internal sealed class FfiMonsters : MonoBehaviour
         n += Add("monster", mm.GetList<Monster>(), l => new Monster(l));
         n += Add("monster_asset", mm.GetList<MonsterAsset>(), l => new MonsterAsset(l));
         n += Add("monster_ai_script", mm.GetList<MonsterAiScript>(), l => new MonsterAiScript(l));
-        n += Add("monster_party", mm.GetList<MonsterParty>(), l => new MonsterParty(l));
+        n += Add("monster_party", mm.GetList<MonsterParty>(), l => new MonsterParty(FfiMusic.PartyRow(l)));
         n += Add("ability", mm.GetList<Ability>(), l => new Ability(l));
         n += Add("content", mm.GetList<Content>(), l => new Content(l));
         n += Add("attribute_group", mm.GetList<AttributeGroup>(), l => new AttributeGroup(l));
@@ -88,6 +88,8 @@ internal sealed class FfiMonsters : MonoBehaviour
         n += Add("monster_set", mm.GetList<MonsterSet>(), l => new MonsterSet(l));
         n += Add("encount_area", mm.GetList<EncountArea>(), l => new EncountArea(l));
         n += Add("encount_area_grid", mm.GetList<EncountAreaGrid>(), l => new EncountAreaGrid(l));
+        var mp = mm.GetData<MonsterParty>(1001);
+        L($"monster_party 1001 battle bgm {(mp == null ? -1 : mp.BattleBgmAssetId)}");
         var g = mm.GetData<Monster>(1001);
         L($"rows added: {n}; check monster 1001 = {(g == null ? "MISSING" : $"{g.MesIdName} hp {g.Hp} asset {g.MonsterAssetId} ai {g.ScriptId}")}");
         return true;

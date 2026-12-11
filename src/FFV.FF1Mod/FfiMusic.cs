@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using BepInEx.Configuration;
 using Last.Management;
 using UnityEngine;
 
@@ -13,13 +14,83 @@ namespace FFV.FF1Mod;
 //     and the FFI TextAssets go into ResourceManager.completeAssetDic under the matching addresses;
 //   - a new bgm_asset row (1000 + FFI's bgm id) names the track.
 // FFV's rows, group and track stay as they are.
+// Tracks: world map 1070, battle 1077 ([Music] Battle = FFI: FFI's monster parties play FFI's battle theme),
+// menu 1075 ([Music] Menu = FFI: FFI plays it while the main menu is open; FFV's engine has the same code,
+// FieldMap.HaveMenuBgm, driven by game_constant_int BGM_MENU_OPEN, which FFV lacks: added as row 1212),
+// opening 1018 (FFI's opening, sc_e_0001; Opening.cs).
 internal static class FfiMusic
 {
     private const string FfvGroup = "ff5_bgm", FfiGroup = "ff1_bgm";
 
     // FFI world map: FFI bgm 70 = SWAV_BGM_FF1_04 (stands in for FFV's SWAV_BGM_FF5_03, bgm 2)
-    internal const int WorldBgm = 1070;
-    private static readonly (int id, string ffi, string ffv)[] Tracks = { (WorldBgm, "FF1_04", "FF5_03") };
+    internal const int WorldBgm = 1070, BattleBgm = 1077, MenuBgm = 1075, OpeningBgm = 1018;
+    // FFI bgm id -> ours (1000 + id); the FFV track is only the template for the path-table entries
+    private static readonly (int id, string ffi, string ffv)[] Tracks =
+    {
+        (WorldBgm, "FF1_04", "FF5_03"), (BattleBgm, "FF1_16", "FF5_03"), (MenuBgm, "FF1_12", "FF5_03"), (OpeningBgm, "FF1_34", "FF5_03"),
+    };
+    internal static ConfigEntry<string> Battle, Menu;
+    internal static bool FfiBattle => Battle == null || Battle.Value == "FFI";
+    private static bool FfiMenu => Menu == null || Menu.Value == "FFI";
+    internal const int FfvBattleBgm = 6, MenuConstantRow = 1212;
+
+    internal static void Bind(ConfigFile cfg)
+    {
+        Battle = cfg.Bind("Music", "Battle", "FFI",
+            new ConfigDescription("FFI = FFI's monster parties play FFI's battle theme. FFV = FFV's battle theme.", new AcceptableValueList<string>("FFI", "FFV")));
+        Menu = cfg.Bind("Music", "Menu", "FFI",
+            new ConfigDescription("FFI = FFI's menu theme plays while the main menu is open, as in FFI. Off = the field music keeps playing (FFV).", new AcceptableValueList<string>("FFI", "Off")));
+    }
+
+    // logs whenever the playing tracks change ([Recon] Scripts = Log); called from WorldMap's tick
+    private static string _last = "";
+    private static float _next;
+    internal static void Watch()
+    {
+        if (ScriptProbe.Mode?.Value != "Log" || Time.unscaledTime < _next) return;
+        _next = Time.unscaledTime + 0.25f;
+        try
+        {
+            var am = AudioManager.Instance;
+            if (am == null) return;
+            string now = $"{am.GetPlayingBgmId(BgmChannel.Primary)}/{am.GetPlayingBgmId(BgmChannel.Secondary)}";
+            if (now == _last) return;
+            _last = now;
+            Plugin.L.LogInfo($"[MUSIC] now {Playing()}");
+        }
+        catch { }
+    }
+
+    // what plays now, for logs: "bgm <primary>/<secondary>"
+    internal static string Playing()
+    {
+        try
+        {
+            var am = AudioManager.Instance;
+            if (am == null) return "bgm ?";
+            var sb = new System.Text.StringBuilder($"bgm {am.GetPlayingBgmId(BgmChannel.Primary)}/{am.GetPlayingBgmId(BgmChannel.Secondary)}");
+            var ch = am.bgmChannel?.channels;
+            if (ch != null)
+                for (int i = 0; i < ch.Length; i++)
+                {
+                    var p = ch[i];
+                    if (p == null) continue;
+                    var a = p.asset;
+                    sb.Append($" [{i}] {a?.masterId} {a?.assetName}{(p.IsPaused() ? " paused" : "")}{(p.IsFinished() ? " finished" : "")}");
+                }
+            return sb.ToString();
+        }
+        catch (Exception e) { return "bgm ?" + e.Message; }
+    }
+
+    // monster_party rows from ff1-cache carry FFV's battle theme (6) where FFI has its own (77)
+    internal static string PartyRow(string line)
+    {
+        if (!FfiBattle || !File.Exists(Path.Combine(CacheSprites.CacheRoot, "audio", FfiGroup + ".bundle"))) return line;
+        var p = line.Split(',');
+        if (p.Length > 2 && p[2] == FfvBattleBgm.ToString()) { p[2] = BattleBgm.ToString(); return string.Join(",", p); }
+        return line;
+    }
 
     private static AssetBundle? _bundle;
     private static bool _done, _failed;
@@ -67,6 +138,15 @@ internal static class FfiMusic
                 Plugin.L.LogInfo($"[MUSIC] bgm {id} = {line} (FFV's row: {(ffvRow == null ? "none" : ffvRow.Id + "," + ffvRow.BgmName + "," + ffvRow.AssetName)})");
             }
             if (!pm.ContainsKey(FfiGroup)) pm.Add(FfiGroup, group);
+            if (FfiMenu)
+            {
+                var gc = Last.Data.Master.MasterManager.Instance.GetList<Last.Data.Master.GameConstantInt>();
+                if (gc != null && !gc.ContainsKey(MenuConstantRow))
+                {
+                    gc.Add(MenuConstantRow, new Last.Data.Master.GameConstantInt($"{MenuConstantRow},BGM_MENU_OPEN,{MenuBgm},0"));
+                    Plugin.L.LogInfo($"[MUSIC] game_constant_int {MenuConstantRow}: BGM_MENU_OPEN = {MenuBgm}");
+                }
+            }
             _done = added > 0;
             if (!_done) _failed = true;
             return true;

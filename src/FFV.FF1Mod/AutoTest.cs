@@ -34,12 +34,12 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<string> MenuKeys;
     internal static ConfigEntry<float> BattleWatch;
     internal static ConfigEntry<int> EnemyHpPercent;
-    internal static ConfigEntry<bool> PartyRefill, Walk, OpenMap;
+    internal static ConfigEntry<bool> PartyRefill, Walk, OpenMap, OpenMenu;
     // test only: start map for StartMap (0 = normal); applies only while Run is on
     internal static int StartMap => On && StartMapEntry != null ? StartMapEntry.Value : 0;
     internal static bool On => Run != null && Run.Value == "NewGame";
 
-    private enum Step { Title, PartyMenu, Loading, Battle, Walk, Watch, MapView, Hold, Done }
+    private enum Step { Title, PartyMenu, Loading, Battle, Walk, Watch, MapView, MenuView, Hold, Done }
     private Step _step = Step.Title;
     private float _next, _stepAt, _start;
     private string _lastTitle = "";
@@ -63,6 +63,7 @@ internal sealed class AutoTest : MonoBehaviour
         MenuShot = cfg.Bind("AutoTest", "MenuShot", -1, "Test only: stop on the party screen after this many of the scripted keys (0 main screen, 1 name error popup, 3 names filled, 4 start popup) and give the result there; -1 = off.");
         MenuKeys = cfg.Bind("AutoTest", "MenuKeys", "", "Test only: comma-separated party-screen keys (MenuKey names, e.g. Down,Confirm) to press instead of the scripted ones; the result is given on the screen they lead to (a last key Go carries on into the game).");
         OpenMap = cfg.Bind("AutoTest", "OpenMap", false, "Test only: after the map loads, open the full-screen world map (the minimap button) and give the result there.");
+        OpenMenu = cfg.Bind("AutoTest", "OpenMenu", false, "Test only: after the map loads, open the main menu (menu key), close it again, and give the result after.");
         Walk = cfg.Bind("AutoTest", "Walk", false, "Test only: after the map loads, walk left/right until a random battle starts, then watch it like Battle.");
         if (!On) return;
         if (Battle.Value > 0 || Walk.Value) BattleLog.Patch();
@@ -88,6 +89,7 @@ internal sealed class AutoTest : MonoBehaviour
                 case Step.Walk: WalkStep(); break;
                 case Step.Watch: WatchStep(); break;
                 case Step.MapView: MapViewStep(); break;
+                case Step.MenuView: MenuViewStep(); break;
                 case Step.Hold:
                     if (Time.unscaledTime - _stepAt >= Hold.Value) Finish();
                     break;
@@ -98,6 +100,17 @@ internal sealed class AutoTest : MonoBehaviour
             Result("failed: exception " + e.Message);
             Plugin.L.LogError("[AUTOTEST] " + e);
         }
+    }
+
+    // Main menu: menu key at 1 s, music logged at 4 s (open), cancel at 5 s, result at 8 s (closed).
+    private int _menuPhase;
+    private void MenuViewStep()
+    {
+        float t = Time.unscaledTime - _stepAt;
+        if (_menuPhase == 0 && t > 1f) { _menuPhase = 1; GameInput.Hold(Il2CppSystem.Input.Key.Menu, "menu", 0.15f); L("openmenu: menu key"); }
+        if (_menuPhase == 1 && t > 4f) { _menuPhase = 2; L($"openmenu: open, {FfiMusic.Playing()}"); GameInput.Hold(Il2CppSystem.Input.Key.Cancel, "cancel", 0.15f); }
+        if (_menuPhase == 2 && t > 5.5f) { _menuPhase = 3; GameInput.Hold(Il2CppSystem.Input.Key.Cancel, "cancel", 0.15f); }
+        if (_menuPhase == 3 && t > 8f) Result("openmenu: closed again");
     }
 
     // Full-screen world map: press the minimap button (FFV's own callback), wait for it to open, result.
@@ -147,7 +160,7 @@ internal sealed class AutoTest : MonoBehaviour
     private void Result(string what)
     {
         if (_step == Step.Hold || _step == Step.Done) return;
-        Plugin.L.LogInfo($"[AUTOTEST] RESULT {what}");
+        Plugin.L.LogInfo($"[AUTOTEST] RESULT {what} || {FfiMusic.Playing()}");
         Go(Step.Hold);
     }
 
@@ -279,6 +292,7 @@ internal sealed class AutoTest : MonoBehaviour
                 if (Walk.Value) { L(loaded); _fieldMap = fieldMap; Go(Step.Walk); }
                 else if (Battle.Value > 0) { L(loaded); _fieldMap = fieldMap; Go(Step.Battle); }
                 else if (OpenMap.Value) { L(loaded); Go(Step.MapView); }
+                else if (OpenMenu.Value) { L(loaded); Go(Step.MenuView); }
                 else Result(loaded);
             }
             return;

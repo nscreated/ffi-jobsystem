@@ -213,6 +213,7 @@ internal sealed class WorldMap : MonoBehaviour
             if (!_resident) _resident = Resident();
             Buildings();
             FixGps();
+            FfiMusic.Watch();
             // our own addresses: (re-)add if anything dropped them (e.g. a cache flush)
             foreach (var kv in _ours)
             {
