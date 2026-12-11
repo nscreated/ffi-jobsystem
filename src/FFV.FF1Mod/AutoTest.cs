@@ -33,12 +33,12 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<int> StartMapEntry, Battle;
     internal static ConfigEntry<float> BattleWatch;
     internal static ConfigEntry<int> EnemyHpPercent;
-    internal static ConfigEntry<bool> PartyRefill, Walk;
+    internal static ConfigEntry<bool> PartyRefill, Walk, OpenMap;
     // test only: start map for StartMap (0 = normal); applies only while Run is on
     internal static int StartMap => On && StartMapEntry != null ? StartMapEntry.Value : 0;
     internal static bool On => Run != null && Run.Value == "NewGame";
 
-    private enum Step { Title, PartyMenu, Loading, Battle, Walk, Watch, Hold, Done }
+    private enum Step { Title, PartyMenu, Loading, Battle, Walk, Watch, MapView, Hold, Done }
     private Step _step = Step.Title;
     private float _next, _stepAt, _start;
     private string _lastTitle = "";
@@ -59,6 +59,7 @@ internal sealed class AutoTest : MonoBehaviour
         BattleWatch = cfg.Bind("AutoTest", "BattleWatchSeconds", 25f, "Test only: seconds to watch the battle (pressing Confirm for the party) before the result.");
         EnemyHpPercent = cfg.Bind("AutoTest", "EnemyHpPercent", 0, "Test only: when the battle starts, set each enemy's HP to this % of max (0 = leave), e.g. to reach a boss's low-HP phase.");
         PartyRefill = cfg.Bind("AutoTest", "PartyRefill", false, "Test only: keep the party's HP full while watching the battle, so the AI can be watched longer.");
+        OpenMap = cfg.Bind("AutoTest", "OpenMap", false, "Test only: after the map loads, open the full-screen world map (the minimap button) and give the result there.");
         Walk = cfg.Bind("AutoTest", "Walk", false, "Test only: after the map loads, walk left/right until a random battle starts, then watch it like Battle.");
         if (!On) return;
         if (Battle.Value > 0 || Walk.Value) BattleLog.Patch();
@@ -82,6 +83,7 @@ internal sealed class AutoTest : MonoBehaviour
                 case Step.Battle: BattleStep(); break;
                 case Step.Walk: WalkStep(); break;
                 case Step.Watch: WatchStep(); break;
+                case Step.MapView: MapViewStep(); break;
                 case Step.Hold:
                     if (Time.unscaledTime - _stepAt >= Hold.Value) Finish();
                     break;
@@ -92,6 +94,22 @@ internal sealed class AutoTest : MonoBehaviour
             Result("failed: exception " + e.Message);
             Plugin.L.LogError("[AUTOTEST] " + e);
         }
+    }
+
+    // Full-screen world map: press the minimap button (FFV's own callback), wait for it to open, result.
+    private bool _mapOpened;
+    private void MapViewStep()
+    {
+        float t = Time.unscaledTime - _stepAt;
+        if (!_mapOpened && t > 1f)
+        {
+            _mapOpened = true;
+            var ui = Last.Map.MapUIManager.Instance;
+            if (ui == null) { Result("openmap: no MapUIManager"); return; }
+            ui.CallClickMinimapButtonCallback();
+            L("openmap: minimap button pressed");
+        }
+        if (t > 4f) Result($"openmap: {Gps()}");
     }
 
     private void Go(Step s) { _step = s; _stepAt = Time.unscaledTime; L($"step {s}"); }
@@ -194,6 +212,7 @@ internal sealed class AutoTest : MonoBehaviour
                 string loaded = $"loaded map={CurMap()} pos=({pos.x:F0},{pos.y:F0}) after {t:F1} s; {Gps()}; {StartEquipment.Summary()}";
                 if (Walk.Value) { L(loaded); _fieldMap = fieldMap; Go(Step.Walk); }
                 else if (Battle.Value > 0) { L(loaded); _fieldMap = fieldMap; Go(Step.Battle); }
+                else if (OpenMap.Value) { L(loaded); Go(Step.MapView); }
                 else Result(loaded);
             }
             return;
