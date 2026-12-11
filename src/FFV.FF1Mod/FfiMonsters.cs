@@ -60,6 +60,7 @@ internal sealed class FfiMonsters : MonoBehaviour
             Ready = _rows && _messages && _assets;
             if (_assets) Restore();
             FfiBattleBg.Ensure();
+            FfiSpellEffects.Ensure();
         }
         catch (Exception e)
         {

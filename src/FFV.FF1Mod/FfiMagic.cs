@@ -54,6 +54,7 @@ public class FfiMagic : MonoBehaviour
         try
         {
             SpellTest.Tick();
+            FfiSpellEffects.Ensure();
             if (!GameContext.Ffi) return;
             if (!_rows) _rows = Rows();
             if (_rows) Messages();

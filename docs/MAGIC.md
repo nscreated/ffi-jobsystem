@@ -105,4 +105,6 @@ Each item below is either a test result or still to do.
     `ClacExecuteFF5.CheckMagicSwordForAddCondition`; new blades need that mapped).
   - Blue Magic Fear (deferred: the Goblin / Imp AI scripts need to cast it so Blue Mages can learn it).
   - The battle list layout.
-  - FFI spell effects (GameContext).
+  - FFI spell effects (GameContext): the six spells where FFV drew its own ef_ff5 effects now use FFI's ef_ff0
+    ones in FFI mode (FfiSpellEffects; Thundaga seen in a frame sheet). FFI-only effects (ef_ff1_* for Dia,
+    NulShock …; ef_ff0 quake / blind / fear / stun / hold / kill / scourge) still need FFI's bundles.

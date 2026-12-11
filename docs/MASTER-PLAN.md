@@ -204,7 +204,8 @@ coexistence rules in section 2.
   (FfiSpellRules). **DONE** (Diaja through Shell untested; Fear's flee open)
 - Spellblade Dark / Hold / Quake; Blue Magic Fear. **DEFERRED**: Spellblade's on-hit status is chosen by ability
   id inside FFV's battle code (`CheckMagicSwordForAddCondition`); Blue Fear needs the Goblin / Imp AI to cast it.
-- FFI spell effects (GameContext). **PLANNED**
+- FFI spell effects (GameContext): Fira, Blizzara / ga, Thunder / ara / aga use FFI's ef_ff0 effects. **DONE**.
+  FFI-only effects for the new spells (ef_ff1_*, ef_ff0 quake / blind / fear ...). **PLANNED**
 - Spells sold in FFI's shops (5.3). **PLANNED**
 
 ### Phase 5 — Places (PLANNED)
