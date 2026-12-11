@@ -65,6 +65,7 @@ public class Plugin : BasePlugin
             new ConfigDescription(
                 "Log = poll the new-game window controller (expensive scan).",
                 new AcceptableValueList<string>("Off", "Log")));
+        StartEquipment.Bind(Config);
         CharSelectMode = Config.Bind("NewGame", "CharacterSelect", "Off",
             new ConfigDescription(
                 "Off = nothing. Log = on BepInEx/ff1-cache/probe.now, load FFI's new-game bundles from the FFI install, log their contents, unload.",

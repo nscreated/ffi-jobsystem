@@ -175,7 +175,7 @@ internal sealed class AutoTest : MonoBehaviour
             if (Time.unscaledTime - _readySince >= 1f)
             {
                 var pos = _player.GetEntityPosition();
-                Result($"loaded map={CurMap()} pos=({pos.x:F0},{pos.y:F0}) after {t:F1} s; {Gps()}");
+                Result($"loaded map={CurMap()} pos=({pos.x:F0},{pos.y:F0}) after {t:F1} s; {Gps()}; {StartEquipment.Summary()}");
             }
             return;
         }

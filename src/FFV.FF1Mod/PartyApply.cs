@@ -21,6 +21,7 @@ internal struct PartyChoice
 //   3. UserDataClient.AddReleaseJob(job) once per distinct job (global: every character can then use it)
 //   4. per character: OwnedCharacterClient.ReleaseJob + SwitchJob (job stats, additive on the status row),
 //      ChangeParameter, ChangeCommand (job command), then the name.
+//   5. starting equipment taken off and discarded (StartEquipment, [NewGame] StartEquipment = None).
 // Must run while the stock new-game controller is at Select (before MainGame loads).
 // The 5th owned character is a reserve outside the party (accepted, see docs/PROJECT-SPEC.md).
 internal static class PartyApply
@@ -114,6 +115,7 @@ internal static class PartyApply
                 int rid = list[4].Id, rjob = list[4].JobId;
                 Try($"[{rid}] reserve ChangeParameter({rjob})", () => client.ChangeParameter(rid, rjob));
             }
+            ok &= StartEquipment.Apply(udm);
             ok &= UpdateHpMp(list);
             Log(ok ? "applied" : "applied WITH PROBLEMS", udm);
             return ok;
