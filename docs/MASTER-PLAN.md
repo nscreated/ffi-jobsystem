@@ -1,11 +1,11 @@
 # Master plan: FFI on the FFV engine
 
-This is the top-level plan. Detail lives in the other docs:
-- **docs/PROJECT-SPEC.md:** design decisions.
-- **docs/JOB-PROGRESSION-SPEC.md:** jobs and progression; authoritative for those.
-- **docs/MONSTERS.md:** monsters.
-- **docs/RECENT-FINDINGS.md:** how the engine works.
-- **docs/CURRENT-MICROOBJECTIVES.md:** the stage being worked on now.
+This is the top-level plan: goals, rules, design decisions, status and the id registry. Detail lives in:
+- **docs/JOB-PROGRESSION-SPEC.md:** jobs, progression and job sprites; authoritative for those.
+- **docs/MAGIC.md:** spells. **docs/MONSTERS.md:** monsters, encounters, battle checks.
+- **docs/ENGINE-NOTES.md:** how FFV's engine works (findings, by topic).
+- **docs/FFI-ASSETS.md:** what the extractor pulls from FFI.
+- **docs/DEVELOPMENT.md:** setup, build, self-test, working rules.
 
 ## 1. Goals
 
@@ -23,6 +23,16 @@ coexistence rules in section 2.
 - New Game → party select → all of FFI → Chaos → ending can be played through;
 - saving and loading work throughout;
 - with every switch Off, FFV itself still runs untouched.
+
+**Design decisions:**
+- FFV's engine drives growth: character levels and stats come from FFV's base status row plus the job's
+  additive modifiers. FFI and FFIII are sources of content (sprites, maps, monsters, text, layout), not of
+  growth mechanics.
+- Jobs, job levels, command slots, stat deltas, unlocks and sprites follow JOB-PROGRESSION-SPEC (user decision
+  2026-12-09).
+- The party is FFV's four corps slots, each pointing at an owned character. Duplicate classes are allowed; each
+  owned character has its own job, stats and command.
+- FFV's cast stays playable (Roster = FFV) and FFV's own rows and sprites stay untouched.
 
 ## 2. Coexistence rules (from the final goal)
 
@@ -111,8 +121,12 @@ coexistence rules in section 2.
 - Save/load tests, menu-navigation tests, scripted routes. **PLANNED**
 
 **1.4 Docs**
-- Spec, findings, job spec, monsters. **DONE**
-- This master plan. **DONE**
+- This plan, the job spec, engine notes, development guide, magic, monsters, FFI assets. **DONE**
+  (merged and pruned 2026-12-11; the milestone trackers live on as git tags m1-* / m2-*)
+
+**1.5 Code cleanup**
+- Remove the Milestone 1 experiments: `AdStub` / `AdvertisementMode` (Patches.cs), `DeepTrace`, and
+  probes no longer needed (`Recon/StartMapTest`, superseded by StartMap). **PLANNED**
 
 ### Phase 2 — New game and party (DONE, small items open)
 
@@ -223,7 +237,8 @@ coexistence rules in section 2.
   group. Covers tilemap, attribute, collision, entities and tilesets. **PLANNED**
 
 **5.2 NPCs and objects**
-- NPCs with FFI field sprites (the extractor gets FFI's NPC sprite bundles). **PLANNED**
+- NPCs with FFI field sprites (extracted: mo_ff1_n*). The party's FFI field sprites in towns and dungeons
+  (so far only seen on the world map). **PLANNED**
 - Doors, chests, switches, floor damage, teleporters, save points. **PLANNED**
 
 **5.3 Services**
@@ -252,9 +267,11 @@ coexistence rules in section 2.
 
 **6.3 Event scripts**
 - Recon: FFI's and FFV's script formats. **DONE**: the formats are the same; FFV ran FFI's opening script with only
-  id remaps and FFI's own system calls added (RECENT-FINDINGS, FFI opening). This makes event translation much cheaper.
+  id remaps and FFI's own system calls added (ENGINE-NOTES section 9). This makes event translation much cheaper.
 - Translate FFI's events to FFV's instruction set: messages, flags, battles, map changes, key-item gates.
   **PLANNED**
+- FFV's own party scripts (JoinButz…JoinKrile, SaveCorps / RestoreCorps) must never run on the FFI party, or
+  they may overwrite it (untested). **PLANNED**
 
 **6.4 Story chain**
 - Garland → bridge → ship → canoe → Earth, Fire, Water and Wind crystals → airship → Citadel of Trials

@@ -1,4 +1,4 @@
-> Authoritative for jobs, progression and sprites; wins over docs/PROJECT-SPEC.md where they disagree.
+> Authoritative for jobs, progression and sprites (docs/MASTER-PLAN.md, design decisions).
 > Filed 2026-12-09 (user-supplied design spec, kept verbatim below).
 
 # Final Fantasy V Pixel Remaster Mod Specification: FFI Job Progression & Sprite Coverage

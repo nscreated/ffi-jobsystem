@@ -10,7 +10,7 @@ namespace FFV.FF1Mod;
 
 // Field (walking) sprite of the party member FFV shows (the leader; L1/R1 cycles it) when that member is a
 // new character (status 7..11): its job's FFI / FFIII field sprite from ff1-cache (NewCharacters.FieldGroup). Route (recon,
-// docs/RECENT-FINDINGS.md): FieldPlayer.SpriteAnimLastField.SetupSpritesAnim(Dictionary<string, Sprite>,
+// docs/ENGINE-NOTES.md section 7): FieldPlayer.SpriteAnimLastField.SetupSpritesAnim(Dictionary<string, Sprite>,
 // its AnimAssetDatas, no custom anims) with every pose name of FFV's atlas mapped to a cache sprite; FFV's
 // atlas and files are untouched. FFV rebuilds the player on map loads, so a watcher re-applies whenever the
 // renderer shows a sprite that is not ours, or the shown member / its job changed. Active with Roster = New.

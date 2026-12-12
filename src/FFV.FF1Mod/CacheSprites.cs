@@ -9,7 +9,7 @@ namespace FFV.FF1Mod;
 
 // Battle sprite groups from BepInEx/ff1-cache (written by tools/extractor) made visible to FFV under their
 // own names (e.g. bc_ff1_p001), next to FFV's groups; FFV's own sprites are never touched.
-// Recipe (docs/RECENT-FINDINGS.md, "stage A"): per variant ("", "_o", "_z", poses as in FFV's template group)
+// Recipe (docs/ENGINE-NOTES.md section 7): per variant ("", "_o", "_z", poses as in FFV's template group)
 //   1. Sprite objects in ResourceManager.completeAssetDic under
 //      Assets/GameAssets/Serial/Res/Chara/Battle/<GROUP UPPER>/<Pose>,
 //   2. the group in AssetBundlePathMatch.originalData (pose -> that address),

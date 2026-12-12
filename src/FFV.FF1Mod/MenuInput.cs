@@ -15,7 +15,7 @@ internal struct MenuEvent
 
 // Menu input for our own screens (NewGameFlow / PartyMenu).
 // Legacy UnityEngine.Input only: it reads the keyboard AND the DualSense while Time.timeScale = 0;
-// the new InputSystem does not see the DualSense (MO-1 input recon, docs/RECENT-FINDINGS.md).
+// the new InputSystem does not see the DualSense (docs/ENGINE-NOTES.md section 11).
 // Pad layout is chosen from the pad's name because the game's Xbox and DualShock axes overlap.
 // Mapping follows FFI's new-game key bar: Confirm A/Cross/Enter, Back B/Circle/Backspace+Esc,
 // Done Y/Triangle/Tab, Suggested Names X/Square/Q.

@@ -1,0 +1,66 @@
+# Development: setup, build, test
+
+How to work on the mod. The engine itself: docs/ENGINE-NOTES.md. The plan: docs/MASTER-PLAN.md.
+
+## Environment
+
+| Item | Value |
+|---|---|
+| OS | CachyOS (Arch). Login shell fish; scripts use bash |
+| Game | FFV PR on Steam, Windows build under Proton Experimental |
+| Steam launch option | `WINEDLLOVERRIDES="winhttp=n,b" %command%` |
+| Game folder | `~/.steam/root/steamapps/common/FINAL FANTASY V PR` (FFI: `FINAL FANTASY PR`, FFIII: `FINAL FANTASY III PR`) |
+| .NET SDK | 10.x, building `net6.0` (BepInEx's bundled runtime) |
+| Repo | `nscreated/ffi-jobsystem` (private) |
+
+## BepInEx
+
+- The IL2CPP Windows build: `BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.*`. The Mono build installs silently and does
+  nothing (check `target_assembly` in `doorstop_config.ini`).
+- First launch generates `BepInEx/interop/`. `BepInEx/LogOutput.log` is overwritten every launch.
+- Config: `BepInEx/config/com.nscreated.ffv.ff1mod.cfg`. New keys appear only after a launch with the new build;
+  edit with `tools/setcfg.py`.
+
+## Layout and build
+
+- `src/FFV.FF1Mod/` the plugin (one module per feature, each behind a config switch; `Recon/` probes).
+  `dotnet build src/FFV.FF1Mod` builds and copies the DLL into the game's `BepInEx/plugins` (close the game first).
+- `libs/interop`, `libs/game`: symlinks into the game folder (references, `Private=false`).
+- `extracted/` (gitignored): decompiled interop of FFV and FFI (`ilspycmd -p -o extracted/ffv-interop
+  libs/interop/Assembly-CSharp.dll`), master tables, text, AI and map dumps used by the generators and recon.
+- `tools/extractor/` builds `BepInEx/ff1-cache/` from the player's own FFI / FFIII installs (docs/FFI-ASSETS.md).
+  `build.sh` makes the single-file executable `dist/ff1-extract`.
+- `tools/monsters/gen.py`, `tools/magic/gen.py`: generate the monster rows (run by the extractor) and
+  `FfiMagicRows.cs`.
+- `tools/recon/`: bundle and interop helpers (list_container, dump_text, members, has_setter, ...).
+- `research/` (gitignored): third-party mods and recon logs, never redistributed.
+- Nothing from the games is committed: assets are read from the player's installs at run time.
+
+## Self-test (`tools/autotest.sh`)
+
+`tools/autotest.sh [limit] [log tags]` starts FFV with `[AutoTest] Run = NewGame`, drives the title, party screen
+and map load, waits for `[AUTOTEST] RESULT`, prints the result and tagged log lines, closes the game and resets
+the switches. Environment variables pick a scenario: `BATTLE=<party>` with `CAST=` (spell harness: `STRONG`,
+`ST<n>`, `EST<n>`, `L<n>`, `HURT`), `WATCH`, `BATTLEKEYS`, `MAINMENU` + `MMKEYS`, `MENU` / `MENUKEYS`,
+`STARTMAP`, `SKIPAT` / `OPFROM` (opening), `MILESTONES`, `JOBLV`, `FIRSTJOB`, `SHOT=1` (screenshot). The header
+of the script lists them all.
+
+- Tests never save: `SaveSlotManager.Save` / `SaveSlot` are refused under AutoTest.
+- Stuck processes after a crash: `pgrep -af "FINAL FANTASY V"`, `pkill -f "FINAL FANTASY V"`.
+
+## Rules
+
+- One change per run; recon (log-only) before building; every new feature behind a switch (FFV's behaviour by
+  default, except features the user asked for, which default to FFI).
+- Say what is confirmed and what is inferred.
+- Never save during tests.
+- Add, never overwrite FFV rows or assets (MASTER-PLAN section 2).
+- Commit verified work and push.
+
+## Harmony and BepInEx IL2CPP quick reference
+
+- Plugin base `BasePlugin`, entry `Load()`. MonoBehaviours: `IL2CPPChainloader.AddUnityComponent<T>()`, with a
+  `T(IntPtr ptr) : base(ptr)` constructor.
+- Scene events need IL2CPP delegates: `SceneManager.sceneLoaded += (UnityAction<Scene, LoadSceneMode>)Handler`.
+- Look methods up with `AccessTools.Method` and log when null; wrap patch bodies in try/catch. What breaks:
+  docs/ENGINE-NOTES.md section 1.

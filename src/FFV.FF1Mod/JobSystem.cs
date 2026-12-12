@@ -135,7 +135,7 @@ internal sealed class JobSystem : MonoBehaviour
         return null;
     }
 
-    // abilities learned in a job (FFV's OwnedJobData.Level counts from 1 = none learned; see RECENT-FINDINGS)
+    // abilities learned in a job (FFV's OwnedJobData.Level counts from 1 = none learned; see ENGINE-NOTES section 6)
     internal static int Learned(OwnedCharacterData c, int job)
     {
         var j = JobData(c, job);
