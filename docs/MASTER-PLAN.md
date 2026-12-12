@@ -236,7 +236,7 @@ coexistence rules in section 2.
 - Which FFI monsters teach which Blue spells, Blue Magic Fear from cowardly monsters (Goblins, Imps), the AI lines
   that cast them. **PLANNED**
 
-### Phase 5 — Places, items and equipment (IN PROGRESS)
+### Phase 5 — Places, items and equipment (DONE 2026-12-12; scripted events wait for 6.3)
 
 **5.0 Items and equipment** (moved from 6.1: chests need the full equipment list; design in docs/ITEMS.md)
 - FFI's weapons, armor and items as new rows, stats on FFV's scale by rank, FFI names (`tools/items/gen.py`,
@@ -245,8 +245,9 @@ coexistence rules in section 2.
   per-item code); all tested in battle and through the menu functions (docs/ITEMS.md).
 - Which job equips what: FFI's permissions for the six FFI jobs, FFV's category rules for the others. Monk's
   weapon list checked (nunchaku, staves, Masamune). **DONE**
-- FFV items only where a job needs them (spears, bows, harps, bells, whips, rods, Throw, Mix, dancer gear).
-  **PLANNED**
+- FFV items only where a job needs them (spears, bows, harps, bells, whips, rods, Throw, Mix, dancer gear):
+  FFV-only ladders in the shops of the towns of their level and in 22 of FFI's gil chests (5.3, 5.4).
+  **DONE** (2026-12-12)
 - Same-name equipment (docs/PLAN-SAME-NAME-EQUIPMENT.md): common shop pieces merged into FFV's, every armlet
   FFV's accessory, the other same-name FFI pieces named with "Ⅰ"; FFI jobs on FFI's permissions (FFV pieces too),
   Ninja and the other jobs on FFV's; FFV's robe ladder for White / Black Mage. **DONE** (2026-12-12; tested:
@@ -255,10 +256,10 @@ coexistence rules in section 2.
 - Spellblade: Dark / Hold / Quake blades (ability 7132–7134, `tools/magic/gen.py`; on-hit blind / 35% paralysis
   in `FfiSpellRules.Blade`, keyed on the active blade). **DONE** (tested: Dark blinds, Hold paralyzes; Quake's earth
   element is the row's attribute, untested against an earth-weak enemy). FFI weapons join FFV's weapon groups, so
-  FFI knives and swords take blades. Open: FFV's blades and ours in the Black Magic shop lists (with shops, 5.3).
+  FFI knives and swords take blades. FFV's blades and ours are sold in the Black Magic shops by level (5.3).
 - Chest fairness: analysis of what each job finds; FFV-only ladders (plus a Samurai katana ladder) in Melmond /
   Crescent Lake / Gaia shops and in 22 of FFI's 106 gil chests (generated tables in docs/ITEMS.md,
-  `FfiItemRows.ChestSwaps`). **DONE** as data; applied with the dungeons (5.3).
+  `FfiItemRows.ChestSwaps`). **DONE**, applied in the chests (5.4).
 
 **5.1 Map import pipeline**
 - Recon: how FFV binds map ids, asset groups, entities and scripts for towns and dungeons. **DONE** (ENGINE-NOTES
@@ -363,7 +364,7 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | gps point | 1001–1033 | |
 | area | 1001+ (1000 + FFI area id) | names `MSG_FF1_AREA_NN` |
 | map (towns, dungeons) | 1002–1130 (1000 + FFI map id) | asset groups `<FFI group>_ff1`; map_script 1000 + FFI id |
-| mapobject (field sprites) | 1000 + FFI id | FFI's mo_* bundles, path groups of their own names |
+| mapobject (field sprites, map effects) | 1000 + FFI id | FFI's mo_* and ef_ff1_m_* bundles, path groups of their own names; FFI's map effects FFV ships use FFV's rows |
 | product group / product | 1001–1040 (1000 + FFI group), inns 1101–1107, churches 1201–1206, 1301–1307 secret Time Magic; products 1001+ | |
 | treasure flag (kTreasureFlag1) | 300–812 (300 + FFI flag) | FFV's chests use 0–260; the category holds 1024 |
 | text | `MSG_FF1_` + FFI key without `MSG_` | FFI's story and system text (FfiMaps), names (FfiItems) |
