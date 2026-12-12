@@ -5,6 +5,7 @@ Ids (MASTER-PLAN registry): map 1000 + FFI map id, map_script 1000 + FFI map_scr
 (names MSG_FF1_AREA_NN, as WorldMap's);
 asset group = FFI's asset group + "_ff1" (the map / package names stay FFI's, which mostly are FFV's names too: FFV
 derives map behaviour from the name). The world map (FFI map 1) is WorldMap's.
+Field sprites: mapobject 1000 + FFI mapobject id (FFI's mo_* bundles, ff1-cache/mapobject).
 Music: 1000 + FFI bgm id (FfiMusic registers FFI's tracks); map titles and area names as MSG_FF1_* keys.
 """
 import os
@@ -62,6 +63,12 @@ for a in table("ffi", "area"):
         areas.append(f'{1000 + int(a["id"])},{a["map_type"]},{k}')
 
 
+# field sprites (people, objects, vehicles): mapobject 1000 + FFI id, FFI's bundle (FfiMapObjects); effects
+# (ef_*) are not bundled yet
+mapobjects = [f'{1000 + int(r["id"])},{r["asset_name"]},{r["shadow_type"]},{r["shadow_name"]}'
+              for r in table("ffi", "mapobject") if r["asset_name"].startswith("mo_")]
+
+
 def cs_str(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
@@ -77,6 +84,7 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     f.write(cs_list("Map", maps))
     f.write(cs_list("MapScript", scripts))
     f.write(cs_list("Area", areas))
+    f.write(cs_list("MapObject", mapobjects))
     f.write("    /// <summary>(FFI asset group, package folder in ff1-cache/map) of every FFI town / dungeon package.</summary>\n")
     f.write("    public static readonly (string Group, string Package)[] Packages =\n    {\n")
     for g, p in sorted(packages.items()): f.write(f"        ({cs_str(g)}, {cs_str(p)}),\n")
@@ -89,5 +97,5 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     f.write("    public static readonly (string Key, string Text)[] Messages =\n    {\n")
     for k, v in MESSAGES.items(): f.write(f"        ({cs_str(k)}, {cs_str(v)}),\n")
     f.write("    };\n}\n")
-print(f"wrote {OUT}: {len(maps)} maps, {len(scripts)} map scripts, {len(areas)} areas, {len(packages)} packages, "
+print(f"wrote {OUT}: {len(maps)} maps, {len(scripts)} map scripts, {len(areas)} areas, {len(mapobjects)} mapobjects, {len(packages)} packages, "
       f"bgms {sorted(bgms)}, {len(MESSAGES)} messages")

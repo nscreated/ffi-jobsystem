@@ -30,6 +30,7 @@ Output (under the cache folder):
                                        and SE bundles (se_*.bundle), copied as is; manifest.tsv: bundle,
                                        path-table key, address
   effects/event, effects/map/          FFI's event and map effects (ef_ff1_e_* / ef_ff1_m_*), same format
+  mapobject/                           FFI's field sprite bundles (mo_*: people, objects, vehicles), same format
   data/                                FFI's data at its game path: Master/*.csv (all 91 tables), Message/* (all
                                        text), Battle/MonsterAI, Battle/BattleScript, BattleExtraData, Misc
   ui/common, ui/message, ui/title, ui/minigame   FFI's menu / window / title / 15-puzzle pictures (PNG)
@@ -408,7 +409,7 @@ def effect_key(address):
     return "/".join(parts[parts.index("Effects") + 3:])
 
 
-def copy_bundles(UnityPy, bmap, bases, dest, rename=lambda b: b):
+def copy_bundles(UnityPy, bmap, bases, dest, rename=lambda b: b, key=effect_key):
     """copies each bundle to dest/<name>.bundle; rows (bundle, key, address) for manifest.tsv (case kept:
     AssetBundle.GetAllAssetNames gives lower case only)."""
     os.makedirs(dest, exist_ok=True)
@@ -427,7 +428,7 @@ def copy_bundles(UnityPy, bmap, bases, dest, rename=lambda b: b):
                 continue
             for path, _ in o.read().m_Container:
                 address = os.path.splitext(path)[0]
-                rows.append((name, effect_key(address), address))
+                rows.append((name, key(address), address))
     return n, rows
 
 
@@ -460,6 +461,17 @@ def extract_scene_effects(UnityPy, bmap_ffi, out):
         write_manifest(dest, rows)
         total += n
     return total
+
+
+def extract_mapobjects(UnityPy, bmap_ffi, out):
+    """FFI's field sprites (people, objects, event characters, vehicles: every mo_* bundle FFI has) -> mapobject/
+    with manifest.tsv; path-table key = the asset's file name (FFV: mo_ff5_n011_c00[Default_00]); the mod loads
+    them as mapobject rows 1000 + FFI id (FfiMapObjects)."""
+    bases = sorted(b for b in bmap_ffi if re.match(r"^mo_ff\d_[a-z]\d{3}_c\d{2}$", b))
+    dest = os.path.join(out, "mapobject")
+    n, rows = copy_bundles(UnityPy, bmap_ffi, bases, dest, key=os.path.basename)
+    write_manifest(dest, rows)
+    return n
 
 
 def main():
@@ -689,6 +701,17 @@ def main():
             failures += 1
     except Exception as e:
         print(f"  FAILED: effects: {type(e).__name__}: {e}")
+        failures += 1
+
+    print("\n- mapobject: ff1 field sprites as bundles (people, objects, event characters, vehicles)")
+    try:
+        n = extract_mapobjects(UnityPy, bmaps["ff1"], out)
+        manifest["mapobject"] = n
+        print(f"  OK: {n} bundles" if n else "  FAILED: none found")
+        if not n:
+            failures += 1
+    except Exception as e:
+        print(f"  FAILED: mapobject: {type(e).__name__}: {e}")
         failures += 1
 
     # FFI opening (sc_e_0001 is in the world map's files): what its system calls show

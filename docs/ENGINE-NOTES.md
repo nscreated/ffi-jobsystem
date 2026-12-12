@@ -183,6 +183,10 @@ How to build and test: docs/DEVELOPMENT.md. History of how each fact was found: 
 - [C] FFI's town / dungeon packages load unchanged under a group of their own (`<group>_ff1`), names kept,
   also names FFV lacks (Map_30051_1): the "name must stay FFV's" rule applies to the world map only. Map
   changes (object type 3) work with `map_id` + 1000 and FFI's point ids; all 669 are plain (no script).
+- [C] FFI's field-sprite bundles (`mo_*`) have FFV's layout and no dependencies: `AssetBundle.LoadFromFile`,
+  each asset at its own address (key = file name, e.g. `mo_ff5_n011_c00[Default_00]`; frames loaded as `Sprite`),
+  a path group of the bundle's name and a `mapobject` row draw FFI's people with FFV's code.
+  `GetAllAssetNames` keeps the case for these bundles: compare without case.
 - [C] FFI-only system calls are added to `SystemCallTable` (public static Dictionary) under FFI's names; return
   `Core.Blank` to wait (runs again next step), `Core.Next` to move on. Id remaps: PlayBGM 18 → 1018, 70 → 1070;
   PlaySE n → 1000 + n.

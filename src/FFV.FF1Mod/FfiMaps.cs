@@ -26,10 +26,16 @@ internal static class FfiMaps
     internal static ConfigEntry<string> Mode;
     internal static bool On => WorldMap.On && Mode?.Value == "FFI";
     private const string Root = "Assets/GameAssets/Serial/Res/Map/";
+    // 6 people: FFI's sprite (mapobject 1000 + FFI id, FfiMapObjects) and plain message (MSG_FF1_*, FFI's story
+    // text); their scripts (talk events) wait for 6.3, so people who talk through a script are silent for now.
+    internal const int Person = 6;
     // default-entity object types kept for now: 0 entry points, 1 tile-animation areas, 3 map changes (target
     // moved to our map id, Retarget), 19 collisions, 20 teleport points. Dropped until their sprites / ids are
-    // mapped (5.2): 4 / 6 / 7 / 8 NPCs, objects, chests, 11 / 13 / 18 effects and event triggers.
-    private static readonly HashSet<int> Kept = new() { 0, 1, 3, 19, 20 };
+    // mapped (5.2): 2 forced battles, 5 objects, 7 chests, 10 / 11 effects, 17 shopkeepers.
+    // 4 layer changes (stairs, bridges), 8 door triggers (open the linked tile animation; FFI's door sound 9 is
+    // FFV's se 9 too), 13 NPC move areas, 16 talk-over-counter relays, 18 minimap icons, 22 route ignores: none
+    // carries a script or an FFI-only id.
+    private static readonly HashSet<int> Kept = new() { 0, 1, 3, 4, 6, 8, 13, 16, 18, 19, 20, 22 };
     internal const int MapChange = 3;
 
     // a map change (object type 3): FFI's map id -> ours (1000 + id; FFI's world map 1 -> WorldMap's 1001). All
@@ -58,8 +64,10 @@ internal static class FfiMaps
         string cacheDir)
     {
         if (!On) return;
-        if (!_built) { _built = true; Build(pm, cacheDir); }
+        if (!_built) { _built = true; FfiMapObjects.Load(pm); Build(pm, cacheDir); }
         if (!_rows) _rows = AddRows();
+        FfiMapObjects.Tick();
+        if (_rows) Messages();
     }
 
     private static void Build(Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Collections.Generic.Dictionary<string, string>> pm,
@@ -150,12 +158,66 @@ internal static class FfiMaps
                             if ((string?)p?["name"] == "object_type") type = (int)p!["value"]!;
                     if (!Kept.Contains(type)) { objs.RemoveAt(i); gone++; }
                     else if (type == MapChange) Retarget(objs[i]!);
+                    else if (type == Person && !PersonEntity(objs[i]!)) { objs.RemoveAt(i); gone++; }
                 }
             }
         }
         if (root["layers"] is JsonArray top) Walk(top);
         dropped = gone;
         return root.ToJsonString();
+    }
+
+    private static JsonNode Prop(JsonNode obj, string name)
+    {
+        if (obj["properties"] is JsonArray props)
+            foreach (var p in props)
+                if ((string?)p?["name"] == name) return p;
+        return null;
+    }
+
+    // a person: FFI's sprite as our mapobject row, FFI's message as ours, no script yet. False = leave it out
+    // (its sprite is not bundled).
+    private static bool PersonEntity(JsonNode obj)
+    {
+        var asset = Prop(obj, "asset_id");
+        if (asset == null || !FfiMapObjects.Has((int)asset["value"]!)) return false;
+        asset["value"] = 1000 + (int)asset["value"]!;
+        var msg = Prop(obj, "message_key");
+        if (msg != null && (string?)msg["value"] is { Length: > 0 } k) msg["value"] = TextKey(k);
+        var script = Prop(obj, "script_id");
+        if (script != null) script["value"] = 0;
+        return true;
+    }
+
+    // FFI's story text key -> ours: MSG_KON_CTY_30 -> MSG_FF1_KON_CTY_30
+    internal static string TextKey(string ffi) => "MSG_FF1_" + (ffi.StartsWith("MSG_") ? ffi.Substring(4) : ffi);
+
+    // FFI's story text (ff1-cache/data/Message/story_mes_en.txt, English as the rest of the mod) under our keys;
+    // put back whenever FFV rebuilds its message dictionary (language change)
+    private static List<(string, string)> _story;
+    private static int _msgCount = -1;
+    private static void Messages()
+    {
+        var dict = MessageManager.Instance?.GetMessageDictionary();
+        if (dict == null || dict.Count == 0) return;
+        if (_story == null)
+        {
+            _story = new();
+            string file = Path.Combine(CacheSprites.CacheRoot, "data", "Message", "story_mes_en.txt");
+            if (File.Exists(file))
+                foreach (var line in File.ReadAllLines(file))
+                {
+                    int tab = line.IndexOf('\t');
+                    if (tab > 0) _story.Add((TextKey(line.Substring(0, tab)), line.Substring(tab + 1).Replace("\\n", "\n")));
+                }
+            else Plugin.L.LogWarning($"[MAPS] missing {file} (run the extractor): people say nothing");
+        }
+        if (dict.Count == _msgCount || _story.Count == 0) return;
+        int added = 0;
+        foreach (var (k, v) in _story) if (!dict.ContainsKey(k)) { dict[k] = v; added++; }
+        bool first = _msgCount < 0;
+        _msgCount = dict.Count;
+        if (first) Plugin.L.LogInfo($"[MAPS] FFI story text: {added} lines as MSG_FF1_*; check MSG_FF1_KON_CTY_30 = '{MessageManager.Instance.GetMessage("MSG_FF1_KON_CTY_30")}'");
     }
 
     private static TextAsset Text(string name, string text)

@@ -269,8 +269,10 @@ coexistence rules in section 2.
   events are dropped until 5.2 / 6.3; FFI's map scripts (`sc_map_*`) are not run yet.
 
 **5.2 NPCs and objects**
-- NPCs with FFI field sprites (extracted: mo_ff1_n*). The party's FFI field sprites in towns and dungeons
-  (so far only seen on the world map). **PLANNED**
+- People with FFI field sprites: FFI's mo_* bundles loaded whole (`FfiMapObjects`, extractor `mapobject/`) as
+  mapobject 1000 + FFI id; plain-message people say FFI's lines (story text as `MSG_FF1_*`). **DONE**
+  (2026-12-12; tested in Corneria: sprites walk, a townsperson's line shown). People who talk through a script
+  (110) are silent until 6.3. The party's FFI field sprites in towns: seen working (FieldSprites). **DONE**
 - Doors, chests, switches, floor damage, teleporters, save points. **PLANNED**
 
 **5.3 Services**
