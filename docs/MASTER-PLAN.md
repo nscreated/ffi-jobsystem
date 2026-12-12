@@ -90,6 +90,9 @@ coexistence rules in section 2.
 - Reads the FFI and FFIII installs into ff1-cache: title logo, all job sprites (battle and field), world
   map, minimap and map points, FFI music, monster sprites and data (with gen.py). Linux binary.
   **DONE**
+- Everything FFI has that FFV lacks, for the later phases: every map, NPC / object / event / vehicle sprite,
+  battle weapon, battle / event / map effect, field sounds, all master data and text, UI, credits, library and
+  gallery pictures (docs/FFI-ASSETS.md). **DONE** (2026-12-11)
 - Windows build. **PLANNED**
 
 **1.3 Self-test runner** (`tools/autotest.sh`)

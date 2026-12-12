@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""FFV-Total-Replacement asset extractor.
+"""FFV-Total-Replacement asset extractor (inventory: docs/FFI-ASSETS.md).
 
 Reads assets from YOUR OWN Final Fantasy (FFI) and Final Fantasy III Pixel Remaster
 installs and writes them to <FFV folder>/BepInEx/ff1-cache/ for the plugin to use.
@@ -8,23 +8,33 @@ Nothing is redistributed; the cache is built on your machine from your own game 
 Output (under the cache folder):
   title_logo_en.png                    single assets (SINGLES below)
   chara/<game>/<bundle>/<Pose>.png     character sprites: battle poses (bc_*, 32x32) and field
-                                       frames (mo_*, 16x16), one PNG per Unity Sprite; also FFI's
-                                       bare-hand fist (wp_ff1_pu00_c00 / _c01, 16x16)
+                                       frames (mo_*, 16x16), one PNG per Unity Sprite; FFI: also every
+                                       NPC, building / object, event character and vehicle (mo_ff1_n/b/e/v*)
+                                       and every battle weapon (wp_ff1_*)
   chara/<game>/<bundle>/sprites.json   per sprite: size, pivot (0..1), pixels per unit
   chara/<game>/<bundle>/anim_info.json field animation table (field bundles only)
   chara/<game>/jobs.json               the game's jobs: id, English name, battle and field bundle
   chara/<game>/names.json              the game's suggested-name pool (initialize_name), English
-  map/<Res/Map relative path>          FFI world map: every TextAsset (tilemap, attribute, collision,
-                                       encounter grid, entities, scripts, package.json) and texture of
-                                       the MAPS bundles, at its in-game path below Res/Map/ (e.g.
+  map/<Res/Map relative path>          every FFI map (world, towns, castles, dungeons, far / near backgrounds,
+                                       map_common, map_script): every TextAsset (tilemap, attribute,
+                                       collision, encounter grid, entities, scripts, package.json) and texture,
+                                       at its in-game path below Res/Map/ (e.g.
                                        map/Map_10010/Map_10010/tilemap.json, map/Map_10010/Map_10010.png)
   gps/World1/gps_screen_N.png, gps_overlay_N.png   FFI world-map minimap images
   gps/World1/points.json               FFI's world-map points (town / dungeon icons: gps_point of point group
                                        1) with their area row and English area name
   audio/ff1_bgm.bundle                 FFI's BGM bundle (copied as is)
+  audio/se_ff0_field.bundle            FFI's field sounds (copied as is)
   battlebg/bg_ff1_NN.bundle            FFI's battle backgrounds (copied as is)
-  battlefx/                            FFI's spell effects (ef_*.bundle) and SE bundles (se_*.bundle) for the new
-                                       spells, copied as is; manifest.tsv: bundle, path-table key, address
+  battlefx/                            FFI's battle effects (ef_*.bundle: the new spells' and every other FFI one)
+                                       and SE bundles (se_*.bundle), copied as is; manifest.tsv: bundle,
+                                       path-table key, address
+  effects/event, effects/map/          FFI's event and map effects (ef_ff1_e_* / ef_ff1_m_*), same format
+  data/                                FFI's data at its game path: Master/*.csv (all 91 tables), Message/* (all
+                                       text), Battle/MonsterAI, Battle/BattleScript, BattleExtraData, Misc
+  ui/common, ui/message, ui/title, ui/minigame   FFI's menu / window / title / 15-puzzle pictures (PNG)
+  endroll/                             FFI's credits (text, PNG)
+  extras/library, extras/gallery       library thumbnails and gallery artwork (PNG)
   opening/                             FFI's opening extras: skybox/*.png (dark + normal world sky),
                                        ef_ff1_e_015.bundle (crystal effect), messages.tsv (MSG_OP_*);
                                        the sandstorm image is map/Map_Near/map_near_opening/
@@ -69,14 +79,21 @@ CHARA = {
     #   Ordeals, Mirage Tower, Western castle; FFI mapobject 163..168), same format as field sprites
     # + FFI's bare-hand fist wp_ff1_pu00_c00 / _c01 (battle_equipment_asset 60, drawn by the battle's weapon view
     #   when unarmed), same format
-    "ff1": r"^(bc_ff1_p0(0[1-9]|1[0-2])|mo_ff1_p0(0[1-9]|1[0-2])_c00|mo_ff1_b03[0-5]_c00|wp_ff1_pu00_c0[01])$",
+    # + every other FFI field sprite: NPCs mo_ff1_nNNN, buildings / objects mo_ff1_bNNN, event characters mo_ff1_eNNN,
+    #   vehicles mo_ff1_vNNN (ship, canoe, airship ...), all variants _cNN (Phase 5 NPCs, 3.4 vehicles)
+    # + every FFI battle weapon wp_ff1_<kind>NN_cNN (sword, knife, staff, axe, hammer, katana, nunchaku, fist, ...;
+    #   Phase 6 equipment)
+    "ff1": r"^(bc_ff1_p\d{3}|mo_ff1_[pnbev]\d{3}_c\d{2}|wp_ff1_[a-z]{2}\d{2}_c\d{2})$",
     "ff3": r"^(bc_ff3_p0(0[1-9]|1[0-9]|2[01])|bc_ff3_p022_c0[0-3]|mo_ff3_p0(0[1-9]|1[0-9]|2[01])_c00|mo_ff3_p022_c0[0-3])$",
 }
 EXPECTED = {"bc": (32, 32), "mo": (16, 16)}
 
 # ---- Maps (bundle base names, FFI) ---------------------------------------------------
-# map_10010 = the world map; map_far_world = its far-background / water textures.
-MAPS = ["map_10010", "map_far_world"]
+# Every FFI map bundle (Phase 5): map_10010 = the world map, map_NNNNN = towns, castles, dungeons and their floors,
+# map_far_* / map_near_* = far backgrounds and near overlays (world water, event scenes sc_e_*, the opening),
+# map_*_nighteffect, map_common (field-common sprites), map_script (map scripts). Many share their base name
+# with an FFV bundle (map_20011 ...) but hold FFI's map.
+MAPS_RX = r"^map_(\d{5}|\d{4}(_\d+)?_nighteffect|far_.+|near_.+|common|script)$"
 # FFI world-map minimap (GPS): Res/World/Gps/World1/gps_screen_N / gps_overlay_N
 GPS = ["world1"]
 GPS_ROOT = "Assets/GameAssets/Serial/Res/World/Gps/"
@@ -188,7 +205,8 @@ def extract_chara(UnityPy, game, base, paths, out_dir, log):
                 canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
                 canvas.paste(img, ((w - img.size[0]) // 2, h - img.size[1]))
                 img = canvas
-            if EXPECTED.get(kind) and (w, h) != EXPECTED[kind] and "_b0" not in base:
+            # sizes are fixed for the playable jobs only (buildings, vehicles and event characters vary)
+            if EXPECTED.get(kind) and (w, h) != EXPECTED[kind] and re.search(r"_p\d{3}", base):
                 warn += 1
                 log(f"    WARNING: {base}/{s.m_Name} is {w}x{h}, expected {EXPECTED[kind][0]}x{EXPECTED[kind][1]}")
             save_png(img, os.path.join(dest, f"{s.m_Name}.png"))
@@ -223,6 +241,58 @@ def extract_map(UnityPy, paths, out_dir):
                 save_png(o.image, dest if dest.lower().endswith(".png") else dest + ".png")
             written.append(rel)
     return written
+
+
+def tree_path(key):
+    """an asset's path below .../Res/ (or below Assets/GameAssets/ when it has no Res folder)."""
+    if "/Res/" in key:
+        return key.split("/Res/", 1)[1]
+    return key.split("Assets/GameAssets/", 1)[-1]
+
+
+def extract_tree(UnityPy, paths, out_dir, strip=""):
+    """Every TextAsset and Texture2D of the bundles at its own path (tree_path, minus `strip`) below out_dir:
+    text as is, textures as PNG. Returns the number written."""
+    n = 0
+    for b in paths:
+        env = UnityPy.load(b)
+        for key, ref in env.container.items():
+            if ref.type.name not in ("TextAsset", "Texture2D"):
+                continue
+            rel = tree_path(key)
+            if strip and rel.startswith(strip):
+                rel = rel[len(strip):]
+            dest = os.path.join(out_dir, *rel.split("/"))
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            o = ref.read()
+            if ref.type.name == "TextAsset":
+                raw = o.m_Script
+                data = raw.encode("utf-8", "surrogateescape") if isinstance(raw, str) else bytes(raw)
+                with open(dest + ".tmp", "wb") as f:
+                    f.write(data)
+                os.replace(dest + ".tmp", dest)
+            else:
+                save_png(o.image, dest if dest.lower().endswith(".png") else dest + ".png")
+            n += 1
+    return n
+
+
+# FFI's data, whole (the generators' input for Phase 5 / 6: items, shops, maps, events, flags, text):
+# each file at its game path: data/Master/*.csv, data/Message/*, data/Misc, data/BattleExtraData,
+# data/Battle/MonsterAI/*.json, data/Battle/BattleScript
+DATA = ["master", "message", "misc", "battleextradata", "monster_ai", "battle_script"]
+# FFI's pictures that are not maps, sprites or effects: bundle (or regex) -> folder below the cache
+PICTURES = [
+    ("common", "ui/common"),               # FFI's menu and window graphics (7.3 menu skins)
+    ("common_message", "ui/message"),      # message window parts
+    ("common_title", "ui/title"),          # the whole title screen (the logo is also title_logo_en.png)
+    ("common_minigame", "ui/minigame"),    # FFI's 15-puzzle (the ship's minigame)
+    ("end_roll", "endroll"),               # credits text and images (6.5)
+    (r"^mt_ff1_\d{3}_c\d{2}$", "extras/library"),   # bestiary / library thumbnails of FFI's monsters
+    (r"^gl_ff1_c\d{3}_c\d{2}$", "extras/gallery"),  # gallery artwork
+]
+# FFI's field sounds (doors, chests, footsteps ...; FFV's ff0_field differs): copied as is
+AUDIO = [("ff1_bgm", "ff1_bgm"), ("ff0_field", "se_ff0_field")]
 
 
 def jobs_table(UnityPy, game, bmap):
@@ -322,20 +392,33 @@ BATTLEFX = ["ef_ff1_dia", "ef_ff1_diara", "ef_ff1_diaga", "ef_ff1_diaja", "ef_ff
             "ef_ff1_temper", "ef_ff1_saber", "ef_ff0_blind", "ef_ff0_hold", "ef_ff0_fear", "ef_ff0_scourge",
             "ef_ff0_quake", "ef_ff0_stun", "ef_ff0_kill"]
 BATTLEFX_SE = ["ff0_battle_effect", "ff1_battle_effect"]
+# Every other FFI battle effect goes to battlefx/ too: all ef_ff1_* (monster skills: gazes, breaths, Nuke, Ink ...,
+# weapon hit sparks, Chaos's end) and FFI's ef_ff0_* that FFV lacks (Cureda, Flare / Holy on all, gazes)
+EFFECT_RX = r"^ef_ff[01]_[a-z]+$"
+# FFI's event effects (ef_ff1_e_NNN, screen effects of story scenes) and map effects (ef_ff1_m_NNN) -> effects/
+SCENE_EFFECT_RX = r"^ef_ff1_[em]_\d{3}$"
 
 
-def extract_battlefx(UnityPy, bmap_ffi, out):
-    """Copies FFI's effect and SE bundles to battlefx/ and writes battlefx/manifest.tsv: bundle, path-table key,
-    address, for every asset (with its case: AssetBundle.GetAllAssetNames gives lower case only)."""
-    dest = os.path.join(out, "battlefx")
+def effect_key(address):
+    """the path-table key of an effect or SE asset: SE = its file name; effect = the path below
+    Effects/<Kind>/<Name>/ (e.g. Prefabs/EffectPrefab)."""
+    if address.endswith(".sab"):          # SE: ...ff1_battle_effect/SWAV_ff1_se015_dia.sab.bytes
+        return os.path.basename(address)
+    parts = address.split("/")
+    return "/".join(parts[parts.index("Effects") + 3:])
+
+
+def copy_bundles(UnityPy, bmap, bases, dest, rename=lambda b: b):
+    """copies each bundle to dest/<name>.bundle; rows (bundle, key, address) for manifest.tsv (case kept:
+    AssetBundle.GetAllAssetNames gives lower case only)."""
     os.makedirs(dest, exist_ok=True)
     rows, n = [], 0
-    for base in BATTLEFX + BATTLEFX_SE:
-        paths = bmap_ffi.get(base, [])
+    for base in bases:
+        paths = bmap.get(base, [])
         if len(paths) != 1:
             print(f"  missing: {base}")
             continue
-        name = base if base.startswith("ef_") else "se_" + base
+        name = rename(base)
         shutil.copyfile(paths[0], os.path.join(dest, name + ".bundle"))
         n += 1
         env = UnityPy.load(paths[0])
@@ -344,16 +427,39 @@ def extract_battlefx(UnityPy, bmap_ffi, out):
                 continue
             for path, _ in o.read().m_Container:
                 address = os.path.splitext(path)[0]
-                if address.endswith(".sab"):          # SE: ...ff1_battle_effect/SWAV_ff1_se015_dia.sab.bytes
-                    key = os.path.basename(address)
-                else:                                   # effect: .../Battle/EF_FF1_Dia/Prefabs/EffectPrefab.prefab
-                    parts = address.split("/")
-                    key = "/".join(parts[parts.index("Battle") + 2:])
-                rows.append((name, key, address))
+                rows.append((name, effect_key(address), address))
+    return n, rows
+
+
+def write_manifest(dest, rows):
     with open(os.path.join(dest, "manifest.tsv"), "w", encoding="utf-8", newline="\n") as f:
         for r in sorted(set(rows)):
             f.write("\t".join(r) + "\n")
-    return n, len(BATTLEFX) + len(BATTLEFX_SE)
+
+
+def extract_battlefx(UnityPy, bmap_ffi, bmap_ffv, out):
+    """Copies FFI's battle effects and SE bundles to battlefx/ (manifest.tsv: bundle, path-table key, address):
+    the new spells' (BATTLEFX, required) and every other FFI battle effect FFV does not have."""
+    dest = os.path.join(out, "battlefx")
+    extra = sorted(b for b in bmap_ffi if re.match(EFFECT_RX, b) and b not in BATTLEFX
+                   and (b.startswith("ef_ff1_") or b not in bmap_ffv))
+    n, rows = copy_bundles(UnityPy, bmap_ffi, BATTLEFX + BATTLEFX_SE, dest,
+                           lambda b: b if b.startswith("ef_") else "se_" + b)
+    m, more = copy_bundles(UnityPy, bmap_ffi, extra, dest)
+    write_manifest(dest, rows + more)
+    return n, len(BATTLEFX) + len(BATTLEFX_SE), m
+
+
+def extract_scene_effects(UnityPy, bmap_ffi, out):
+    """FFI's event and map effects -> effects/event, effects/map (each with manifest.tsv)."""
+    total = 0
+    for kind, tag in (("event", "_e_"), ("map", "_m_")):
+        bases = sorted(b for b in bmap_ffi if re.match(SCENE_EFFECT_RX, b) and tag in b)
+        dest = os.path.join(out, "effects", kind)
+        n, rows = copy_bundles(UnityPy, bmap_ffi, bases, dest)
+        write_manifest(dest, rows)
+        total += n
+    return total
 
 
 def main():
@@ -457,20 +563,21 @@ def main():
 
     # FFI world map
     manifest["map"] = {}
-    for base in MAPS:
-        print(f"\n- map: ff1 {base}")
-        paths = bmaps["ff1"].get(base, [])
-        if not paths:
-            print("  FAILED: bundle not found")
-            failures += 1
-            continue
+    maps = sorted(b for b in bmaps["ff1"] if re.match(MAPS_RX, b))
+    print(f"\n- map: ff1 {len(maps)} map bundles")
+    nfiles = 0
+    for base in maps:
         try:
-            files = extract_map(UnityPy, paths, os.path.join(out, "map"))
+            files = extract_map(UnityPy, bmaps["ff1"][base], os.path.join(out, "map"))
             manifest["map"][base] = sorted(files)
-            print(f"  OK: {len(files)} files")
+            nfiles += len(files)
         except Exception as e:
             print(f"  FAILED: {base}: {type(e).__name__}: {e}")
             failures += 1
+    if "map_10010" not in manifest["map"] or not manifest["map"]["map_10010"]:
+        print("  FAILED: world map map_10010 missing")
+        failures += 1
+    print(f"  OK: {len(maps)} bundles, {nfiles} files")
 
     # FFI world-map minimap
     for base in GPS:
@@ -502,19 +609,54 @@ def main():
             print(f"  FAILED: {base}: {type(e).__name__}: {e}")
             failures += 1
 
-    # FFI music: FFI's BGM bundle, copied as is (same Unity version as FFV; the mod opens it with
+    # FFI music and field sounds: copied as is (same Unity version as FFV; the mod opens a bundle with
     # AssetBundle.LoadFromFile and adds its tracks next to FFV's)
-    print("\n- audio: ff1 ff1_bgm")
-    paths = bmaps["ff1"].get("ff1_bgm", [])
-    if len(paths) == 1:
-        dest = os.path.join(out, "audio", "ff1_bgm.bundle")
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        shutil.copyfile(paths[0], dest)
-        manifest["audio"] = ["ff1_bgm.bundle"]
-        print(f"  OK: {os.path.getsize(dest) // (1024 * 1024)} MiB")
-    else:
-        print(f"  FAILED: expected 1 ff1_bgm bundle, found {len(paths)}")
-        failures += 1
+    manifest["audio"] = []
+    for base, name in AUDIO:
+        print(f"\n- audio: ff1 {base}")
+        paths = bmaps["ff1"].get(base, [])
+        if len(paths) == 1:
+            dest = os.path.join(out, "audio", name + ".bundle")
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            shutil.copyfile(paths[0], dest)
+            manifest["audio"].append(name + ".bundle")
+            print(f"  OK: {os.path.getsize(dest) // 1024} KiB")
+        else:
+            print(f"  FAILED: expected 1 {base} bundle, found {len(paths)}")
+            failures += 1
+
+    # FFI's data: every master table, every text file, the monster AI and battle scripts
+    print("\n- data: ff1 master tables, text, scripts")
+    manifest["data"] = {}
+    for base in DATA:
+        try:
+            n = extract_tree(UnityPy, bmaps["ff1"].get(base, []), os.path.join(out, "data"), "Serial/Data/")
+            manifest["data"][base] = n
+            if not n:
+                print(f"  FAILED: {base}: nothing found")
+                failures += 1
+        except Exception as e:
+            print(f"  FAILED: {base}: {type(e).__name__}: {e}")
+            failures += 1
+    print(f"  OK: {sum(manifest['data'].values())} files ({', '.join(f'{k} {v}' for k, v in manifest['data'].items())})")
+
+    # FFI's other pictures: UI, title, minigame, credits, library thumbnails, gallery
+    print("\n- pictures: ff1 UI, title, minigame, credits, library, gallery")
+    manifest["pictures"] = {}
+    for pat, folder in PICTURES:
+        bases = sorted(b for b in bmaps["ff1"] if re.match(pat, b)) if pat.startswith("^") else [pat]
+        n = 0
+        try:
+            for b in bases:
+                n += extract_tree(UnityPy, bmaps["ff1"].get(b, []), os.path.join(out, folder))
+        except Exception as e:
+            print(f"  FAILED: {folder}: {type(e).__name__}: {e}")
+            failures += 1
+        manifest["pictures"][folder] = n
+        if not n:
+            print(f"  FAILED: {folder}: nothing found")
+            failures += 1
+    print("  OK: " + ", ".join(f"{k} {v}" for k, v in manifest["pictures"].items()))
 
     # FFI battle backgrounds: FFI's bg_ff1_NN bundles, copied as is (FFV's own layout and dependency; the mod
     # registers them as backgrounds 1000 + NN, FfiBattleBg)
@@ -530,10 +672,23 @@ def main():
         print("  FAILED: no bg_ff1 bundles found")
         failures += 1
 
-    print("\n- battlefx: ff1 spell effects and their sounds")
-    got, want = extract_battlefx(UnityPy, bmaps["ff1"], out)
-    print(f"  {'OK' if got == want else 'FAILED'}: {got}/{want} bundles")
+    print("\n- battlefx: ff1 battle effects and their sounds")
+    ffv_bmap = bundles_by_base(bundle_dir(ffv)) if ffv and bundle_dir(ffv) else {}
+    got, want, extra = extract_battlefx(UnityPy, bmaps["ff1"], ffv_bmap, out)
+    print(f"  {'OK' if got == want else 'FAILED'}: {got}/{want} spell bundles, {extra} more FFI battle effects")
     if got != want:
+        failures += 1
+    manifest["battlefx"] = got + extra
+
+    print("\n- effects: ff1 event and map effects")
+    try:
+        n = extract_scene_effects(UnityPy, bmaps["ff1"], out)
+        manifest["effects"] = n
+        print(f"  OK: {n} bundles" if n else "  FAILED: none found")
+        if not n:
+            failures += 1
+    except Exception as e:
+        print(f"  FAILED: effects: {type(e).__name__}: {e}")
         failures += 1
 
     # FFI opening (sc_e_0001 is in the world map's files): what its system calls show
