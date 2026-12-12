@@ -273,7 +273,10 @@ coexistence rules in section 2.
   mapobject 1000 + FFI id; plain-message people say FFI's lines (story text as `MSG_FF1_*`). **DONE**
   (2026-12-12; tested in Corneria: sprites walk, a townsperson's line shown). People who talk through a script
   (110) are silent until 6.3. The party's FFI field sprites in towns: seen working (FieldSprites). **DONE**
-- Doors, chests, switches, floor damage, teleporters, save points. **PLANNED**
+- Doors (type 8, kept with their tile animations) and chests (5.4): **DONE**. Inspected spots (wells, signs,
+  gravestones: 64, type 5 with a plain message): **DONE** (2026-12-12; tested: "It's a gravestone." in Crescent
+  Lake). Torches and light shafts (types 10 / 11, FFI effect bundles), FFI's warp tiles and forced battles
+  (scripted, type 2), floor damage: **PLANNED**. FFI has no save points.
 
 **5.3 Services**
 - Shops (lists and prices): FFI's lists with our item and spell ids; FFV-only ladders, Spellblade and Mix
@@ -288,7 +291,9 @@ coexistence rules in section 2.
   sounds as se_asset 1000 + FFI's, text `MSG_FF1_*`); prices through the shop curve (inns 1101–1107 70–1500 gil,
   churches' groups 1201–1206 ready). **DONE** (2026-12-12; tested: Corneria's inn charges 70 gil, the party
   sleeps and walks out to Corneria). Churches (revive) call FFI-only system calls: **PLANNED** (6.3).
-- Tent and Cottage behaviour. **PLANNED**
+- Tent and Cottage behaviour: they are FFV's own rows (Sleeping Bag a copy of Tent), so FFV's rule applies:
+  usable on the world map and at save points. FFI's places have no save points, so it matches FFI's world-map
+  rule. **DONE** (no change; Sleeping Bag tested through the menu earlier, ITEMS=menu).
 
 **5.4 Treasure**
 - FFI chest contents mapped to items, with new treasure flags. **DONE** (2026-12-12): every chest's contents from

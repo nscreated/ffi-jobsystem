@@ -39,11 +39,14 @@ internal static class FfiMaps
     private static Dictionary<(string, int), (int Content, int Count, bool Gil)> _chests;
     // default-entity object types kept for now: 0 entry points, 1 tile-animation areas, 3 map changes (target
     // moved to our map id, Retarget), 19 collisions, 20 teleport points. Dropped until their sprites / ids are
-    // mapped (5.2): 2 forced battles, 5 objects, 10 / 11 effects.
+    // mapped (5.2): 2 forced battles, 10 / 11 effects (torches, light shafts: FFI effect bundles).
     // 4 layer changes (stairs, bridges), 8 door triggers (open the linked tile animation; FFI's door sound 9 is
     // FFV's se 9 too), 13 NPC move areas, 16 talk-over-counter relays, 18 minimap icons, 22 route ignores: none
     // carries a script or an FFI-only id.
-    private static readonly HashSet<int> Kept = new() { 0, 1, 3, 4, 6, 7, 8, 13, 16, 17, 18, 19, 20, 22 };
+    private static readonly HashSet<int> Kept = new() { 0, 1, 3, 4, 5, 6, 7, 8, 13, 16, 17, 18, 19, 20, 22 };
+    // 5 inspected spots (wells, signs: no sprite, a plain message; 64 in FFI): kept with FFI's text. The others
+    // (FFI's warp tiles with a script, the world map's castle models) are left out (InspectEntity).
+    internal const int Inspect = 5;
     internal const int MapChange = 3;
 
     // a map change (object type 3): FFI's map id -> ours (1000 + id; FFI's world map 1 -> WorldMap's 1001). All
@@ -228,6 +231,7 @@ internal static class FfiMaps
                     else if (type == MapChange) Retarget(objs[i]!);
                     else if ((type == Person || type == Shopkeeper) && !PersonEntity(objs[i]!)) { objs.RemoveAt(i); gone++; }
                     else if (type == Chest && !ChestEntity(objs[i]!, mapName)) { objs.RemoveAt(i); gone++; }
+                    else if (type == Inspect && !InspectEntity(objs[i]!)) { objs.RemoveAt(i); gone++; }
                 }
             }
         }
@@ -298,6 +302,17 @@ internal static class FfiMaps
         if (group != null && (int)group["value"]! > 0) group["value"] = 1000 + (int)group["value"]!;
         var script = Prop(obj, "script_id");
         if (script != null) script["value"] = FfiScripts.Row((int)script["value"]!);
+        return true;
+    }
+
+    // an inspected spot: kept when it has no sprite, no script and a message (FFI's text as ours)
+    private static bool InspectEntity(JsonNode obj)
+    {
+        if ((int?)Prop(obj, "asset_id")?["value"] is int a && a != 0) return false;
+        if ((int?)Prop(obj, "script_id")?["value"] is int sc && sc != 0) return false;
+        var msg = Prop(obj, "message_key");
+        if (msg == null || (string?)msg["value"] is not { Length: > 0 } k || k == "None") return false;
+        msg["value"] = TextKey(k);
         return true;
     }
 
