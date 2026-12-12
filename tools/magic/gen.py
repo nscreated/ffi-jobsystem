@@ -260,6 +260,18 @@ blade(2, "Hold", "Weapon may paralyze the enemy it hits.", 100, 2, effect=TABLES
 blade(4, "Quake", "Adds earth to the weapon.", 100, 6, attr=EARTH)
 
 
+# ---- FFI's level 7 spells first merged into FFV's (balance review 2026-12-12, docs/ITEMS.md decision 9);
+# last, so every earlier spell keeps its id ----
+# Curaja: FFI's full heal of one ally. Curaga's row with Elixir's process (ELIXIR, data_a 1 = all HP, as FFV's Mix
+# X-Potion) and Esuna's function group (349: Unique, then cure the statuses of list 203)
+ESUNA_FG = 349
+spell("W", 6, "Curaja", "Fully restores one ally's HP and cures most ailments.", CURAGA, 40, rng=ONE,
+      fg=ESUNA_FG, menu_fg=ESUNA_FG, prog="ELIXIR", data_a=1, data_b=0, standard_value=0)
+# Blind: the stronger Dark, every enemy at a better rate
+spell("B", 5, "Blind", "Inflicts Darkness on all enemies.", SLEEP_SP, 12, hit=100, rng=ENEMIES,
+      fg=fgroup((9, BLIND)))
+
+
 # ---- blank cells for the magic list (FfiMagic pads each spell level to whole rows of 3) ----
 # never owned and in no ability group, so FFV lists them nowhere by itself; each its own id (FFV keys the list's
 # usable-ability table by ability id)

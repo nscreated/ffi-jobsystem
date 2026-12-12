@@ -39,6 +39,8 @@ internal static class FfiMagicRows
         "7132,7132,1,4,502,0,0,2,2,0,0,0,0,0,100,0,1,1,5,5,5,0,1,0,0,248,0,0,0,386,0,0,0,0,MAGIC_SWORD1,0,0,0",
         "7133,7133,2,4,502,0,0,2,2,0,0,0,0,0,100,0,1,1,5,5,5,0,1,0,0,257,0,0,0,386,0,0,0,0,MAGIC_SWORD1,0,0,0",
         "7134,7134,4,4,502,4,4,2,6,0,0,0,0,0,100,0,1,1,5,5,5,0,1,0,0,249,0,0,0,386,0,0,0,0,MAGIC_SWORD1,0,0,0",
+        "7135,7135,6,1,1,0,0,1,40,0,0,0,0,0,128,0,1,1,7,7,7,0,0,0,0,5,205,0,349,349,10000,0,0,0,ELIXIR,1,0,0",
+        "7136,7136,5,2,2,0,0,5,12,0,0,0,0,0,100,0,1,1,4,4,4,0,0,0,0,23,0,0,0,7120,6000,0,0,0,SET_STATUS_B,100,0,0",
         "7181,7181,0,0,1,0,0,1,0,15,0,0,0,0,128,0,1,1,6,6,6,0,0,0,0,0,0,0,24,24,0,0,0,0,HEAL,0,15,0",
         "7182,7182,0,0,1,0,0,1,0,15,0,0,0,0,128,0,1,1,6,6,6,0,0,0,0,0,0,0,24,24,0,0,0,0,HEAL,0,15,0",
         "7183,7183,0,0,1,0,0,1,0,15,0,0,0,0,128,0,1,1,6,6,6,0,0,0,0,0,0,0,24,24,0,0,0,0,HEAL,0,15,0",
@@ -97,6 +99,8 @@ internal static class FfiMagicRows
         "7132,MSG_FF1_MGC_NAME_32,None,MSG_FF1_MGC_INF_32,0,4,7132",
         "7133,MSG_FF1_MGC_NAME_33,None,MSG_FF1_MGC_INF_33,0,4,7133",
         "7134,MSG_FF1_MGC_NAME_34,None,MSG_FF1_MGC_INF_34,0,4,7134",
+        "7135,MSG_FF1_MGC_NAME_35,None,MSG_FF1_MGC_INF_35,0,4,7135",
+        "7136,MSG_FF1_MGC_NAME_36,None,MSG_FF1_MGC_INF_36,0,4,7136",
         "7181,MSG_FF1_MGC_BLANK,None,MSG_FF1_MGC_BLANK,0,4,7181",
         "7182,MSG_FF1_MGC_BLANK,None,MSG_FF1_MGC_BLANK,0,4,7182",
         "7183,MSG_FF1_MGC_BLANK,None,MSG_FF1_MGC_BLANK,0,4,7183",
@@ -153,6 +157,7 @@ internal static class FfiMagicRows
         "7117,23,0,0,0,9,8,0,0,0,0,0,0",
         "7118,23,0,0,0,9,7109,0,0,0,0,0,0",
         "7119,23,0,0,0,27,40,0,0,0,0,0,0",
+        "7120,23,0,0,0,9,9,0,0,0,0,0,0",
     };
 
     public static readonly string[] AttributeGroup =
@@ -267,6 +272,10 @@ internal static class FfiMagicRows
         ("MSG_FF1_MGC_INF_33", "Weapon may paralyze the enemy it hits."),
         ("MSG_FF1_MGC_NAME_34", "<IC_SRD>Quake"),
         ("MSG_FF1_MGC_INF_34", "Adds earth to the weapon."),
+        ("MSG_FF1_MGC_NAME_35", "<IC_WMGC>Curaja"),
+        ("MSG_FF1_MGC_INF_35", "Fully restores one ally's HP and cures most ailments."),
+        ("MSG_FF1_MGC_NAME_36", "<IC_BMGC>Blind"),
+        ("MSG_FF1_MGC_INF_36", "Inflicts Darkness on all enemies."),
         ("MSG_FF1_MGC_BLANK", ""),
     };
 
@@ -304,6 +313,8 @@ internal static class FfiMagicRows
         (7129, 7129, 'T', 4, "Stun"),
         (7130, 7130, 'T', 5, "Saber"),
         (7131, 7131, 'T', 5, "Fear"),
+        (7135, 7135, 'W', 6, "Curaja"),
+        (7136, 7136, 'B', 5, "Blind"),
     };
 
     public const int TemperCondition = 7108;

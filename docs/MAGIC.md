@@ -26,8 +26,8 @@ enemies, party or self, as listed.
 | 2 | NulShock: party immune to lightning, MP 6<br>Blindna: cures Darkness, MP 2<br>Vox: cures Silence, MP 3 | Focus: −25 evasion, MP 4 | Temper: +15% attack, stacks, MP 6<br>Hold: Paralyze, 80%, MP 6 |
 | 3 | Diara: holy 65, MP 10<br>NulBlaze: party immune to fire, MP 9<br>Heal: party cure 25, MP 12 | Sleepra: all enemies Sleep, MP 12 | Slowra: Slow, one or all, MP 6 |
 | 4 | NulFrost: party immune to ice, MP 12<br>Stona: cures Petrify, MP 8<br>Protera: party Protect, MP 18 | Focara: all enemies −25 evasion, MP 10<br>Quake: earth 75, all enemies, misses floating foes, MP 20 | Stun: Paralyze, bosses immune, MP 14 |
-| 5 | Diaga: holy 110, MP 20<br>Healara: party cure 55, MP 24<br>Invisira: party +20 evasion, MP 15 | Scourge: poison 95 (Bio's formula), all enemies, MP 22 | Saber: self +30% attack, +100 accuracy, MP 20<br>Fear: enemies flee (FFI's Fear function), MP 18 |
-| 6 | NulDeath: party immune to KO, Petrify, Old, MP 25<br>Healaga: party cure 105, MP 42<br>NulAll: nullifies all elements but holy, and Poison, MP 35<br>Diaja: holy 175, MP 30 | Kill: death, 90%, MP 30 | |
+| 5 | Diaga: holy 110, MP 20<br>Healara: party cure 55, MP 24<br>Invisira: party +20 evasion, MP 15 | Scourge: poison 95 (Bio's formula), all enemies, MP 22<br>Blind: all enemies Darkness, 100%, MP 12 | Saber: self +30% attack, +100 accuracy, MP 20<br>Fear: enemies flee (FFI's Fear function), MP 18 |
+| 6 | NulDeath: party immune to KO, Petrify, Old, MP 25<br>Healaga: party cure 105, MP 42<br>NulAll: nullifies all elements but holy, and Poison, MP 35<br>Diaja: holy 175, MP 30<br>Curaja: one ally to full HP and cures Esuna's statuses (Elixir's process, Esuna's function group), MP 40 | Kill: death, 90%, MP 30 | |
 
 ## How each effect is built
 
@@ -97,6 +97,8 @@ Each item below is either a test result or still to do.
     holds).
   - Status hits are level-based (FFV): Slowra / Stun / Kill miss high-level targets for a level-1 party.
   - Heal / Healara / Healaga bring the whole party from 1 HP back up (`HURT` token).
+  - Curaja: from 1 HP to full (49 / 49) and cures the target's Blind (`HURT,ST9`). Blind: Darkness on about
+    half of three Goblins a cast for a level-1 party (FFV's level-based hit).
 - Cures. **Tested:** Blindna clears Blind and Vox clears Silence (harness `ST9/1,ST6/1`); Stona clears a
   Cockatrice's real Petrify (party 1069). A Petrify put on by the harness (`ST11`) is cured by neither Stona nor
   FFV's own Esuna: FFV keeps petrification somewhere besides the condition list, so stone tests need a real one.

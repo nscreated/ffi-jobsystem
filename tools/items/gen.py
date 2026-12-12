@@ -234,7 +234,7 @@ def resists(fr):
 
 # ---- spells: FFV's and the magic plan's, by name ----
 SPELL_ALIAS = {"Life": "Raise", "Full-Life": "Arise", "Warp": "Banish", "Exit": "Teleport",
-               "Curaja": "Curaga", "Blind": "Dark"}     # FFI spells with no same-name spell (docs/ITEMS.md)
+               }                                         # FFI spells with no same-name spell (docs/ITEMS.md)
 VABIL = {r["id"]: r for r in V["ability"]}
 SPELLS = {}                                              # name -> (ability row as dict, content id, name key)
 for r in V["ability"]:
@@ -443,7 +443,9 @@ A_LADDER["body"] = [VA_ID[40]] + A_LADDER["light"]                   # everyone'
 A_LADDER["cap"] = [VA_ID[17], VA_ID[18]]
 A_LADDER["glove"] = [VA_ID[78]]
 A_LADDER["cloak"] = A_LADDER["shield"]
-A_LOOK = {54: 30, 73: 85}
+A_LOOK = {54: 30, 73: 85,
+          18: 63}   # Mythril Mail -> FFV's Mythril Armor (def 9): between Iron (6) and Knight's (13), the Red Mage's best
+
 RANK_FAMILY = {"cloak": "shield"}                                    # ranked among the shields                                            # FFI Ribbon, Protect Ring -> FFV's
 A_RULE = {"shield": {18}, "heavy": {22}, "light": {23}, "robe": {24}, "helm": {19}, "gauntlet": {25}}
 A_CLEAR = ["trigger_ability_id", "wear_function_group_id", "wear_condition_group_id", "resistance_attribute",
@@ -596,7 +598,7 @@ LADDERS = {
     "Geomancer (bells)": ([("Crescent Lake", ["Diamond Bell"]), ("Gaia", ["Gaia Bell"])], [(4, "Rune Chime"), (5, "Tinklebell")]),
     "Beastmaster (whips)": ([("Melmond", ["Whip"]), ("Crescent Lake", ["Blitz Whip"]), ("Gaia", ["Chain Whip"])],
                             [(3, "Beast Killer"), (4, "Fire Lash"), (5, "Dragon's Whisker")]),
-    "Samurai (katanas)": ([("Melmond", ["Ashura"]), ("Crescent Lake", ["Kotetsu"]), ("Gaia", ["Osafune"])],
+    "Samurai (katanas)": ([("Melmond", ["Ashura"]), ("Crescent Lake", ["Osafune"]), ("Gaia", ["Kotetsu"])],   # by attack
                           [(3, "Kikuichimonji"), (4, "Murasame"), (5, "Murakumo")]),
     "rod casters (rods)": ([("Melmond", ["Rod"]), ("Crescent Lake", ["Flame Rod", "Frost Rod", "Thunder Rod"]), ("Gaia", ["Poison Rod"])],
                            [(3, "Lilith Rod"), (4, "Magus Rod")]),
@@ -765,14 +767,19 @@ def ffi_prices():
                 PRICE_REPORT.append((n, num(vr, "buy"), p, why))
 
 
+# FFV rows with other stats in FFI mode: Leather Armor a step above Clothes (both def 1 otherwise; 2026-12-12)
+FFV_STATS = {("3", 40): {"defense": 2}}
+
+
 def ffv_rows():
-    for (t, vid) in sorted(set(FFV_PERM) | set(FFV_PRICE)):
+    for (t, vid) in sorted(set(FFV_PERM) | set(FFV_PRICE) | set(FFV_STATS)):
         if t == "1":
             r = dict(VITEM[vid]); r["buy"] = str(FFV_PRICE[(t, vid)]); r["sell"] = str(FFV_PRICE[(t, vid)] // 2)
             ROWS["ffv_item"].append(csv_line([r[c] for c in COLS["item"]])); continue
         r = dict(next(x for x in V["weapon" if t == "2" else "armor"] if num(x, "id") == vid))
         if (t, vid) in FFV_PERM: r["equip_job_group_id"] = job_group(FFV_PERM[(t, vid)])
         if (t, vid) in FFV_PRICE: r["buy"] = str(FFV_PRICE[(t, vid)]); r["sell"] = str(FFV_PRICE[(t, vid)] // 2)
+        r.update({k: str(v) for k, v in FFV_STATS.get((t, vid), {}).items()})
         ROWS["ffv_weapon" if t == "2" else "ffv_armor"].append(csv_line([r[c] for c in COLS["weapon" if t == "2" else "armor"]]))
 
 TIERS = {2: ["Cavern of Earth", "Mount Duergar", "Elven Castle", "Giant's Cave", "Marsh Cave", "Western Keep"],
