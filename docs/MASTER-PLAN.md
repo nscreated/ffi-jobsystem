@@ -163,7 +163,7 @@ coexistence rules in section 2.
 
 **3.5 World encounters**
 - FFI's encounter grid → FFI monster sets. **DONE**
-- Per-region checks of the encounter mix. **PLANNED**
+- Per-region checks of the encounter mix: every area, set and rate matches FFI's tables (docs/MONSTERS.md). **DONE**
 
 ### Phase 4 — Combat (PARTIAL)
 
@@ -175,7 +175,8 @@ coexistence rules in section 2.
 
 **4.2 Monster gaps**
 - Touch-status attacks (FFI on-hit status, 38 monsters). **DONE**. Counters: FFI has none. **N/A**
-- In-game checks: resist → half damage, status hit rates, drops and steals. **PLANNED**
+- In-game checks: element weak / half **DONE**; status hits are level-based (docs/MAGIC.md); drops and steals
+  **PLANNED**.
 - Balance pass, done during playthroughs. **PLANNED**
 
 **4.3 Battle presentation**

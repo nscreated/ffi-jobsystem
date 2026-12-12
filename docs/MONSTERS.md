@@ -182,3 +182,12 @@ Verified:
 | party 1130 | Winter Wolves attack and use Icestorm (copy 3001) |
 | party 1346, ENEMYHP=20 | Chaos opens with Flare (phase 3), then Blizzara, Tsunami |
 | WALK on map 1001 | random battle of FFI Goblins from monster set 1052 (FFI's Corneria set); the level-1 party wins |
+
+## Checks (2026-12-11)
+
+- Element affinities: Fire 128 / Blizzard 32 on a Mummy (weak fire, half ice) against 60 / 64 on an Ogre (none).
+- World encounters: all 128 FFI encounter areas (4096 terrain cells), their monster sets and set rates match FFI's
+  own tables under the id offsets, with no set or party missing (a script over ff1-cache/monsters/rows against
+  FFI's master data).
+- Not yet checked in game: drops and steals (the self-test does not log the spoils).
+
