@@ -221,10 +221,9 @@ saber = condition(C_ATTACKUP, status_name("T", "Saber"), condition_type=101, sys
                   parameter_group_id=params([(ATTACK, PERCENT, 30), (ACCURACY, ADD, 100)]))
 spell("T", 5, "Saber", "Greatly raises the caster's attack and accuracy.", HASTE, 20, rng=SELF,
       fg=fgroup((9, saber)))
-fear_down = condition(C_ATTACKUP, status_name("T", "Fear"), condition_type=0, system_type=4,
-                      parameter_group_id=params([(ATTACK, PERCENT, -25)]))
-spell("T", 5, "Fear", "Frightens enemies: they may flee, and lose attack.", SLEEP_SP, 18, hit=100, rng=ENEMIES,
-      fg=fgroup((27, 40), (9, fear_down)))
+# FFI's Fear function only (morale -40); FfiFear makes frightened non-boss enemies flee on their turn
+spell("T", 5, "Fear", "Frightens enemies into fleeing.", SLEEP_SP, 18, hit=100, rng=ENEMIES,
+      fg=fgroup((27, 40)))
 
 
 # ---- blank cells for the magic list (FfiMagic pads each spell level to whole rows of 3) ----
@@ -269,7 +268,7 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     for cid, aid, s, lv, n in SPELLS:
         f.write(f"        ({cid}, {aid}, '{s}', {lv}, {cs_str(n)}),\n")
     f.write("    };\n\n")
-    f.write(f"    public const int TemperCondition = {temper}, FearCondition = {fear_down};\n\n")
+    f.write(f"    public const int TemperCondition = {temper};\n\n")
     f.write("    /// <summary>(content id, ability id) of the blank cells that pad the magic list.</summary>\n")
     f.write("    public static readonly (int Content, int Ability)[] Blanks =\n    {\n")
     for cid, aid in BLANKS:

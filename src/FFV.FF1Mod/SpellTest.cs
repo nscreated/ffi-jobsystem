@@ -155,7 +155,7 @@ internal static class SpellTest
         var q = u.BattleUnitDataInfo.Parameter;
         var conds = new List<string>();
         if (q.CurrentConditionList != null) foreach (var c in q.CurrentConditionList) if (c != null) conds.Add(c.Id.ToString());
-        return $"{side} hp {q.CurrentHP} mp {q.CurrentMP} atk {q.ConfirmedAttack()} eva {q.ConfirmedEvasionRate()} acc {q.ConfirmedAccuracyRate()} [{string.Join(",", conds)}]";
+        return $"{side} hp {q.CurrentHP} mp {q.CurrentMP} atk {q.ConfirmedAttack()} eva {q.ConfirmedEvasionRate()} acc {q.ConfirmedAccuracyRate()}{(side == "E" ? $" fear {q.BaseFear}/{q.TemporaryFear}/{q.ConfirmedFear()}" : "")} [{string.Join(",", conds)}]";
     }
 
     private static string Name(int content)

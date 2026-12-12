@@ -37,6 +37,7 @@ public class FfiMagic : MonoBehaviour
             h.Patch(HarmonyLib.AccessTools.Method(t, nameof(Serial.FF5.UI.KeyInput.AbilityContentListController.ShowUseList)),
                 postfix: new HarmonyLib.HarmonyMethod(typeof(FfiMagic), nameof(ShowUseListPost)));
             FfiSpellRules.Patch(h);
+            FfiFear.Patch(h);
             h.Patch(HarmonyLib.AccessTools.Method(typeof(Serial.FF5.UI.KeyInput.BattleQuantityAbilityInfomationController),
                     nameof(Serial.FF5.UI.KeyInput.BattleQuantityAbilityInfomationController.GetAbilityListData)),
                 postfix: new HarmonyLib.HarmonyMethod(typeof(FfiMagic), nameof(BattleListPost)));

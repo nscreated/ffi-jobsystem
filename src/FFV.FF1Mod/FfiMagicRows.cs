@@ -124,7 +124,6 @@ internal static class FfiMagicRows
         "7107,24,2,1,0,0,0,2,0,0,0,0,0,0,7104,7102,0,0,0,0,0,MSG_FF1_MGC_STATUS_07,None,1,0,94,1,0,0",
         "7108,18,2,1,1,0,0,2,0,0,0,0,0,7105,0,0,0,0,0,0,0,MSG_FF1_MGC_STATUS_08,None,1,0,0,0,0,0",
         "7109,101,2,1,0,0,0,2,0,0,0,0,0,7106,0,0,0,0,0,0,0,MSG_FF1_MGC_STATUS_09,None,1,0,0,0,0,0",
-        "7110,0,4,1,0,0,0,2,0,0,0,0,0,7107,0,0,0,0,0,0,0,MSG_FF1_MGC_STATUS_10,None,1,0,0,0,0,0",
     };
 
     public static readonly string[] FunctionGroup =
@@ -147,7 +146,7 @@ internal static class FfiMagicRows
         "7116,23,0,0,0,9,8,0,0,0,0,0,0",
         "7117,23,0,0,0,9,8,0,0,0,0,0,0",
         "7118,23,0,0,0,9,7109,0,0,0,0,0,0",
-        "7119,23,0,0,0,27,40,0,0,9,7110,0,0",
+        "7119,23,0,0,0,27,40,0,0,0,0,0,0",
     };
 
     public static readonly string[] AttributeGroup =
@@ -181,7 +180,6 @@ internal static class FfiMagicRows
         "17105,7105,10,3,15",
         "17106,7106,10,3,30",
         "17107,7106,16,1,100",
-        "17108,7107,10,3,-25",
     };
 
     public static readonly (string Key, string Text)[] Messages =
@@ -255,9 +253,8 @@ internal static class FfiMagicRows
         ("MSG_FF1_MGC_STATUS_09", "<IC_TMGC>Saber"),
         ("MSG_FF1_MGC_NAME_30", "<IC_TMGC>Saber"),
         ("MSG_FF1_MGC_INF_30", "Greatly raises the caster's attack and accuracy."),
-        ("MSG_FF1_MGC_STATUS_10", "<IC_TMGC>Fear"),
         ("MSG_FF1_MGC_NAME_31", "<IC_TMGC>Fear"),
-        ("MSG_FF1_MGC_INF_31", "Frightens enemies: they may flee, and lose attack."),
+        ("MSG_FF1_MGC_INF_31", "Frightens enemies into fleeing."),
         ("MSG_FF1_MGC_BLANK", ""),
     };
 
@@ -297,7 +294,7 @@ internal static class FfiMagicRows
         (7131, 7131, 'T', 5, "Fear"),
     };
 
-    public const int TemperCondition = 7108, FearCondition = 7110;
+    public const int TemperCondition = 7108;
 
     /// <summary>(content id, ability id) of the blank cells that pad the magic list.</summary>
     public static readonly (int Content, int Ability)[] Blanks =

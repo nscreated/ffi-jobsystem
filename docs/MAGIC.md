@@ -26,7 +26,7 @@ enemies, party or self, as listed.
 | 2 | NulShock: party immune to lightning, MP 6<br>Blindna: cures Darkness, MP 2<br>Vox: cures Silence, MP 3 | Focus: −25 evasion, MP 4 | Temper: +15% attack, stacks, MP 6<br>Hold: Paralyze, 80%, MP 6 |
 | 3 | Diara: holy 65, MP 10<br>NulBlaze: party immune to fire, MP 9<br>Heal: party cure 25, MP 12 | Sleepra: all enemies Sleep, MP 12 | Slowra: Slow, one or all, MP 6 |
 | 4 | NulFrost: party immune to ice, MP 12<br>Stona: cures Petrify, MP 8<br>Protera: party Protect, MP 18 | Focara: all enemies −25 evasion, MP 10<br>Quake: earth 75, all enemies, misses floating foes, MP 20 | Stun: Paralyze, bosses immune, MP 14 |
-| 5 | Diaga: holy 110, MP 20<br>Healara: party cure 55, MP 24<br>Invisira: party +20 evasion, MP 15 | Scourge: poison 95 (Bio's formula), all enemies, MP 22 | Saber: self +30% attack, +100 accuracy, MP 20<br>Fear: enemies flee (FFI's Fear function) and −25% attack, MP 18 |
+| 5 | Diaga: holy 110, MP 20<br>Healara: party cure 55, MP 24<br>Invisira: party +20 evasion, MP 15 | Scourge: poison 95 (Bio's formula), all enemies, MP 22 | Saber: self +30% attack, +100 accuracy, MP 20<br>Fear: enemies flee (FFI's Fear function), MP 18 |
 | 6 | NulDeath: party immune to KO, Petrify, Old, MP 25<br>Healaga: party cure 105, MP 42<br>NulAll: nullifies all elements but holy, and Poison, MP 35<br>Diaja: holy 175, MP 30 | Kill: death, 90%, MP 30 | |
 
 ## How each effect is built
@@ -54,7 +54,8 @@ enemies, party or self, as listed.
   | NulAll | 24 | null on 7 elements, Poison immunity |
 
 - Focus / Focara: FFI's function 6, a parameter change for the rest of the battle.
-- Fear: FFI's function 27 (Fear, value 40), plus an attack-down condition.
+- Fear: FFI's function 27 (Fear, value 40) only, as FFI. FFV's engine keeps the morale drop (the enemy's
+  `TemporaryFear` / `ConfirmedFear`, +40 a cast) but never acts on it; `FfiFear` does (below).
 
 ## Magic list (menu)
 
@@ -78,12 +79,7 @@ and before it applies them (`SerialBattleUtility.GetSerialCalcResultDic`). Only 
 | Stun: only below the caster's level | Result on a target of equal or higher level becomes a miss. |
 | Temper: up to +60% | FFV already stacks the condition (overlapped_type 1) without a limit; a 5th cast misses. |
 | Diaja: pierces Shell | The target's Shell (condition 24) is set aside while FFV computes Diaja (`ClacExecuteFF5.MainExecution` prefix / postfix). Not tested in battle. |
-
-Not done: Fear's flee on non-bosses. Tried: the act's results carry neither Fear's attack-down (applied outside
-them, like KO) nor a working flee (FFV's Escape condition 3 added to a Wolf's result stays on a Wolf that keeps
-fighting; FFV's escape needs its own act). The boss flag is reachable (`BattleEnemyData.MonsterMaster.IsBoss()`). FFV has no morale; FFI's monsters keep their own Flee (ability 415, which
-leaves condition 3), and that is the likely route. The attack-down applies to every target for now; no runtime boss
-flag is reachable from the results.
+| Fear: frightened enemies flee, bosses never | `FfiFear`, a prefix on `BattleStatusControlInfo.ActDecision`: a non-boss FFI monster with fear decides an act; it may run instead (its act becomes Flee, 415, the FFI monsters' own). Chance per act: half its fear (one cast 20%, two 40%), +20 if its level is below the party's highest, at most 80%. FFV has no Fear spell; FFI's chance is in its engine and not in its data, so this formula is ours. |
 
 ## Status
 
@@ -94,7 +90,8 @@ Each item below is either a test result or still to do.
   - Invis (eva +20), Invisira (all, eva +20), Protera (Protect 25 on all), NulShock / NulBlaze / NulFrost /
     NulDeath / NulAll (their conditions on all), Saber (atk +30%), Temper (+15% per cast, capped at 4).
   - Dark (Blind 9), Sleepra (Sleep 7), Hold and Stun (Paralyze 8), Slowra (Slow 27, on a low-level target),
-    Focus / Focara (evasion down: function 6 works), Fear (attack-down condition on all enemies).
+    Focus / Focara (evasion down: function 6 works), Fear (Wolves flee: 2 of 4 after two casts, battle over;
+    Garland at fear 120 never rolls).
   - Dia 248, Diara / Diaga / Diaja damage; Dia family misses non-undead (Ogre) and hits undead (Mummy,
     Specter); Quake 166, Scourge 384 + its status, Kill (kills below 25% HP through immunity; at full HP immunity
     holds).
@@ -102,7 +99,6 @@ Each item below is either a test result or still to do.
   - Heal / Healara / Healaga bring the whole party from 1 HP back up (`HURT` token).
 - Not yet tested in battle: cures (Blindna, Vox, Stona), Diaja through Shell.
 - Still to do:
-  - Fear's flee (above).
   - Spellblade Dark / Hold / Quake (deferred: FFV picks a blade's on-hit status by ability id in its battle code,
     `ClacExecuteFF5.CheckMagicSwordForAddCondition`; new blades need that mapped).
   - Blue Magic Fear (deferred: the Goblin / Imp AI scripts need to cast it so Blue Mages can learn it).
