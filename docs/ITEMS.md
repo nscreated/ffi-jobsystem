@@ -78,12 +78,23 @@ the shops sell. Status per part: MASTER-PLAN Phase 5. FFI's data: `ff1-cache/dat
    Black lists and, with FFV's Time spells of the same level, go to a hidden shop in the same town: a seller
    off the beaten path (behind a counter, in a back room, a hidden corridor), different in each town and
    unmarked on the map. Each town's secret shop sells the Time spells of that town's spell level.
-   Placed (2026-12-12): an old man in a back corner of each magic town's Black Magic shop (the walkable
-   back-row tile farthest from the clerk, beside the shelves; tools/maps/gen.py). Lufenia has no secret shop.
-   Varying the hiding place per town (back rooms, corridors) is left for later.
-7. **Summons and songs** (no FFI source): Summon Lv. 1–3 sold in the Black Magic shops of the later towns
-   (Elfheim on), Lv. 4–5 as story rewards (Phase 6). Bard songs taught for gil by a bard NPC in a few towns
-   (FFV learns them from pianos).
+   Placed (user design, 2026-12-12): a magus (FFIII's field sprite) in a back corner of each magic town's
+   Black Magic shop (tools/maps/gen.py places every special seller: the reachable back-row tile farthest from
+   the clerk that blocks no one's way). Lufenia has none.
+7. **Special sellers** (user design, 2026-12-12; replaces "Summon Lv. 4–5 as story rewards"): each kind of
+   magic FFI has no shop for is sold by its own figure, product groups 1000 + 100·kind + 1 + town index:
+   - Spellblade: a dark knight (FFIII) in the weapon shop, groups 1401+; each blade in the first town of its
+     level, priced `SPELL_PRICE` by level.
+   - Songs: a bard (FFIII) in the White Magic shop, groups 1501+ (FFV teaches them at pianos). Levels: Sinewy
+     Etude and Swift Song 1, Mighty March and Mana's Paean 2, Hero's Rime 3, Requiem 4, Romeo's Ballad 5,
+     Alluring Air 6; price `SPELL_PRICE` by level.
+   - Summons: a hooded figure (FFI's mapobject 84) beside the church aisle, groups 1601+: Lv. 1 Corneria,
+     2 Pravoka, 3 Elfheim, 4 Crescent Lake, 5 Onrac, Bahamut in Gaia. Lv. 1 keep FFV's prices, the rest
+     `SPELL_PRICE` by level (Bahamut 10000).
+   - FFV's White and Black spells FFI never sold (Libra, Mini, Shell, Reflect, Berserk, Esuna, Poison, Toad,
+     Drain, Bio, Osmose): in the town of their level, on that town's first list of the school.
+   The sprites: FFIII's Magus, Bard and Dark Knight field bundles (mapobject 1900 + FFIII job: 1913, 1919,
+   1920), copied by the extractor from the FFIII install.
 
 8. **Prices** (decided 2026-12-12): proportionate to where FFI sells things and to the other pieces in the
    same shop; a special piece is never cheaper than a plain one. Rules and the resulting prices: the generated
@@ -129,7 +140,7 @@ item:
 - FFI's lists, with FFI's items replaced by their new rows and FFI's spells by our spell ids (FFV's spell where
   FFV has the same one, the new 7101+ rows otherwise). FFI's prices.
 - Added: the FFV-only ladders (the town's shop of the piece's kind; Melmond has no item shop, so its scrolls
-  and Mix ingredients are in the weapon shop), Spellblade (Black Magic shops), the secret Time Magic shops.
+  and Mix ingredients are in the weapon shop), the special sellers (decision 7).
 - Town spell levels on FFV's scale, in travel order: Corneria 1, Pravoka 2, Elfheim 3, Melmond 4, Crescent Lake
   and Onrac 5, Gaia and Lufenia 6. FFV's Time spells and the Spellblades of a level are sold in the first town
   of that level; a Time spell in two FFI lists (Exit / Teleport, Warp / Banish) is sold once.

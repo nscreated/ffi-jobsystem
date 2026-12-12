@@ -291,10 +291,12 @@ coexistence rules in section 2.
   ingredients added (`tools/items/gen.py` shops(), product groups 1001+; table in docs/ITEMS.md); shopkeepers
   open them (FfiMaps). **DONE** (2026-12-12; tested Corneria's weapon and Black Magic shops). Spellblades are
   priced through the product coefficient (FFV's blade rows have no price; the coefficient adds to it).
-- A secret Time Magic shop in each magic town: the lists are generated (groups 1301–1307: each town's Time
-  spells plus FFV's Time spells up to the town's level). **DONE** (2026-12-12): an old man in a back corner of
-  each Black Magic shop (FfiMaps.SecretShop, placement from collision in tools/maps/gen.py). Tested: Corneria's
-  sells Speed, Slow, Regen.
+- Special sellers (docs/ITEMS.md decision 7): a magus sells Time Magic in the Black Magic shop (groups
+  1301–1307), a dark knight Spellblades in the weapon shop (1401+), a bard songs in the White Magic shop
+  (1501+), a hooded figure summons in the church (1601+); FFV's White / Black spells FFI never sold join the
+  town of their level. **DONE** (2026-12-12): tools/items/gen.py writes the lists and sellers.json,
+  tools/maps/gen.py places each seller (FfiMapRows.Sellers), FfiMaps.Sellers adds them. Tested in Corneria and
+  Pravoka: each opens its list (Time Magic, Spellblade, Songs, Summons).
 - Inns: FFI's inn scripts (sc_sty_*) run with our ids (`FfiScripts`: price group 1000 + FFI's, maps, tracks,
   sounds as se_asset 1000 + FFI's, text `MSG_FF1_*`); prices through the shop curve (inns 1101–1107 70–1500 gil,
   **DONE** (2026-12-12; tested: Corneria's inn charges 70 gil, the party sleeps and walks out to Corneria).
@@ -374,8 +376,8 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | gps point | 1001–1033 | |
 | area | 1001+ (1000 + FFI area id) | names `MSG_FF1_AREA_NN` |
 | map (towns, dungeons) | 1002–1130 (1000 + FFI map id) | asset groups `<FFI group>_ff1`; map_script 1000 + FFI id |
-| mapobject (field sprites, map effects) | 1000 + FFI id | FFI's mo_* and ef_ff1_m_* bundles, path groups of their own names; FFI's map effects FFV ships use FFV's rows |
-| product group / product | 1001–1040 (1000 + FFI group), inns 1101–1107, churches 1201–1206, 1301–1307 secret Time Magic; products 1001+ | |
+| mapobject (field sprites, map effects) | 1000 + FFI id; 1900 + FFIII job | FFI's mo_* and ef_ff1_m_* bundles, path groups of their own names; FFI's map effects FFV ships use FFV's rows; 1913 / 1919 / 1920 FFIII's Magus / Bard / Dark Knight (the sellers) |
+| product group / product | 1001–1040 (1000 + FFI group), inns 1101–1107, churches 1201–1206, sellers: 1301+ Time Magic, 1401+ Spellblade, 1501+ songs, 1601+ summons; products 1001+ | |
 | treasure flag (kTreasureFlag1) | 300–812 (300 + FFI flag) | FFV's chests use 0–260; the category holds 1024 |
 | text | `MSG_FF1_` + FFI key without `MSG_` | FFI's story and system text (FfiMaps), names (FfiItems) |
 | script / se_asset | 1000 + FFI id | FFI script names (FfiScripts runs inns); FFI's own sounds (ff1_se) |
