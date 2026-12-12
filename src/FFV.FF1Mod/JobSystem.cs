@@ -291,6 +291,7 @@ internal sealed class JobSystem : MonoBehaviour
         var ms = AutoTest.Milestones?.Value ?? "";
         foreach (var name in ms.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             if (Enum.TryParse<Milestone>(name, true, out var m)) SetMilestone(m, true);
+        if (ms.Length > 0) Upkeep(u);   // release the milestone's jobs now, so a FirstJob switch below can take one
         var jl = AutoTest.JobLevels?.Value ?? "";
         foreach (var pair in jl.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
@@ -312,7 +313,10 @@ internal sealed class JobSystem : MonoBehaviour
         {
             var c = u.OwnedCharacterList[0];
             if (JobData(c, fj) == null) new OwnedCharacterClient().ReleaseJob(c.Id, fj);
-            new OwnedCharacterClient().SwitchJob(c.Id, fj);
+            var occ = new OwnedCharacterClient();
+            occ.SwitchJob(c.Id, fj);
+            occ.ChangeParameter(c.Id, fj);   // as the job menu: the job's stats and commands too
+            occ.ChangeCommand(c.Id, fj);
             L($"test: [{c.Id}] switched to job {fj} (now {c.JobId})");
         }
         if (jl.Length > 0 || fj > 0) LogJobs(u);
@@ -373,6 +377,13 @@ internal sealed class JobSystem : MonoBehaviour
         }
     }
 
+    private static string Ids(Il2CppSystem.Collections.Generic.List<int> l)
+    {
+        var o = new List<string>();
+        foreach (var x in l) o.Add(x.ToString());
+        return string.Join(",", o);
+    }
+
     private static void ResultPost(Last.Data.BattleResultData __result)
     {
         try
@@ -383,6 +394,10 @@ internal sealed class JobSystem : MonoBehaviour
                 if (__result.ItemList != null) foreach (var d in __result.ItemList) if (d != null) items.Add($"{d.ContentId}x{d.DropValue}");
                 L($"spoils: gil {__result.GetGil} exp {__result.GetExp} abp {__result.GetAbp} items [{string.Join(",", items)}]; bag before the spoils: {StartItems.Summary()}");
             }
+            if (AutoTest.On && __result?.CharacterList != null)
+                foreach (var cd in __result.CharacterList)
+                    if (cd?.LearningList != null && cd.LearningList.Count > 0)
+                        L($"test: [{cd.AfterData?.Id}] learns {Ids(cd.LearningList)}");
             if (!Active || __result?.CharacterList == null) return;
             foreach (var cd in __result.CharacterList)
             {

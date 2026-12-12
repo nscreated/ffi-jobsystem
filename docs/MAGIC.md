@@ -81,6 +81,69 @@ and before it applies them (`SerialBattleUtility.GetSerialCalcResultDic`). Only 
 | Diaja: pierces Shell | The target's Shell (condition 24) is set aside while FFV computes Diaja (`ClacExecuteFF5.MainExecution` prefix / postfix). Tested: on a 7000-HP undead (party 1197) with Shell, Diaja 1408 / 1512 against 1456 / 1416 without; Diaga, the control, 456 against 896. |
 | Fear: frightened enemies flee, bosses never | `FfiFear`, a prefix on `BattleStatusControlInfo.ActDecision`: a non-boss FFI monster with fear decides an act; it may run instead (its act becomes Flee, 415, the FFI monsters' own). Chance per act: half its fear (one cast 20%, two 40%), +20 if its level is below the party's highest, at most 80%. FFV has no Fear spell; FFI's chance is in its engine and not in its data, so this formula is ours. |
 
+## Blue Magic (MASTER-PLAN 4.6)
+
+The Blue Mage opens at the Earth Crystal (after Lich, Red Mage branch). All 30 of FFV's Blue spells are learnable
+from FFI's monsters, in travel order; the strongest (Mighty Guard) comes from the Stone Golems of the Flying Fortress
+and the final Chaos Shrine.
+
+How FFV learns (found 2026-12-12): at the end of a won battle `Last.Systems.StatusUpProvider.GetLearningAbility`
+looks through the battle's acts for abilities of type 504 (Blue Magic) that hit a party member, for a character who
+has Learning (ability 74, the Blue Mage's own). `BlueMagicData.BlueMagicLearningAbilityIds` maps teaching ability
+ids to the spell (key = Blue spell 383-412). FFV's monster AI scripts use the Blue spell's own id (Goblin: `Act
+381, 400`); the teaching ids in the table (724 for Goblin Punch ...) are the monster-side versions used when
+confused, and target the monster's own side. Blue spells are the party's (every character owns them once learned).
+
+How the mod teaches (`tools/monsters/gen.py`, `FfiBlueMagic`):
+- FFI skills of a Blue spell's kind keep their FFI power and teach through a copy of their monster ability with
+  type 504 (ids 3001+), linked to the spell at runtime from `monsters/blue.tsv` (added in FFI mode, taken out
+  otherwise): Blaze -> Flamethrower, Flash / Ink -> Flash, Mind Blast, Poison Darts -> 1000 Needles,
+  Chaos's Cyclone -> Aeroga, Tsunami -> Aqua Breath, Warmech's Nuke -> Missile.
+- The other spells are added to suitable monsters as one more action (20% of their table), with the spell's own
+  id, as FFV's scripts do; their MP is raised to 200 so they can cast.
+- Every teaching monster gets a Control list (Beastmaster): Attack and its Blue spells (FFV's Control command
+  row copied, new command / command_group rows). Spells that only touch the monster's own side (Mighty Guard,
+  White Wind, Transfusion) are learned as in FFV: Control the monster and have it cast on the party.
+
+| Monster | Blue spell | Where |
+|---|---|---|
+| Goblin, Goblin Guard | Goblin Punch | Chaos Shrine, world map |
+| Crawler | Pond's Chorus | Marsh Cave |
+| Shadow | Dark Spark | Marsh Cave |
+| Gargoyle | Aero | Marsh Cave, Cavern of Earth |
+| Werewolf | Moon Flute | Marsh Cave, Cavern of Earth |
+| Mummy | Level 2 Old | Cavern of Earth |
+| Piscodemon | Lilliputian Lyric | Cavern of Earth |
+| Hill Gigas | Off-Guard | Cavern of Earth, Mount Gulg |
+| Troll | ??? | Cavern of Earth |
+| Earth Elemental | Level 4 Graviga | Cavern of Earth |
+| Ogre Mage | Magic Hammer | Mount Gulg |
+| Sphinx | Time Slip | Mount Gulg |
+| Fire Elemental | Level 3 Flare | Mount Gulg |
+| Lava Worm | Self-Destruct | Mount Gulg |
+| Hellhound, Fire Hydra, Chimera, Red Dragon, Fire Lizard (Blaze) | Flamethrower | from Mount Gulg on |
+| Specter | Doom | Ice Cavern |
+| Dark Wizard | Level 5 Death | Ice Cavern |
+| Manticore (Poison Darts) | 1000 Needles | from the Ice Cavern on |
+| Kraken (Ink), Deepeyes (Flash) | Flash | Sunken Shrine |
+| Mindflayer (Mind Blast) | Mind Blast | Sunken Shrine, Flying Fortress |
+| Sahagin Prince, Sea Troll | Aqua Breath | Sunken Shrine |
+| Water Naga | White Wind (Control) | Sunken Shrine |
+| Wyvern | Aera | Mirage Tower |
+| Sabertooth | Death Claw | Mirage Tower |
+| Guardian, Soldier | Missile | Mirage Tower, Flying Fortress |
+| Vampire, Vampire Lord | Vampire | Mirage Tower, Flying Fortress |
+| Spirit Naga | Transfusion (Control) | Flying Fortress |
+| Death Knight | Roulette | Flying Fortress, Chaos Shrine (past) |
+| Air Elemental | Aeroga | Flying Fortress, Chaos Shrine (past) |
+| Stone Golem | Mighty Guard (Control) | Flying Fortress, Chaos Shrine (past) |
+| Warmech (Nuke) | Missile | Flying Fortress |
+| Chaos (Cyclone, Tsunami) | Aeroga, Aqua Breath | the last battle (too late to use) |
+
+Tested (2026-12-12, Blue Mage `FIRSTJOB=19`, `JOBLV=4:2,19:3`): Goblins (party 786) cast Goblin Punch (400) at the
+party and the party owns 400 after the battle; a Hellhound's Blaze (copy 3002) teaches Flamethrower (399).
+Not tested in game: Control lists (the battle keys race the ATB), the other teachers (same two paths).
+
 ## Status
 
 Each item below is either a test result or still to do.
@@ -106,7 +169,8 @@ Each item below is either a test result or still to do.
 - Still to do:
   - Spellblade Dark / Hold / Quake (deferred: FFV picks a blade's on-hit status by ability id in its battle code,
     `ClacExecuteFF5.CheckMagicSwordForAddCondition`; new blades need that mapped).
-  - Blue Magic Fear (deferred: the Goblin / Imp AI scripts need to cast it so Blue Mages can learn it).
+  - Blue Magic Fear: dropped (2026-12-12). Fear is sold as a spell (Black 5 above) and FFV has no Blue Fear;
+    Goblins teach Goblin Punch instead (Blue Magic below).
   - The battle list (a plain list, `BattleQuantityAbilityInfomationController.GetAbilityListData`): FfiMagic
     orders it by level, then FFV's order, so new spells sit with their level. Not yet seen on screen: the scripted
     battle keys (`BATTLEKEYS=`) race the ATB, and a job switched by the test helper (`FIRSTJOB=`) shows Guard

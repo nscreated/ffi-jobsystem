@@ -38,6 +38,7 @@ public class FfiMagic : MonoBehaviour
                 postfix: new HarmonyLib.HarmonyMethod(typeof(FfiMagic), nameof(ShowUseListPost)));
             FfiSpellRules.Patch(h);
             FfiFear.Patch(h);
+            FfiBlueMagic.Patch(h);
             h.Patch(HarmonyLib.AccessTools.Method(typeof(Serial.FF5.UI.KeyInput.BattleQuantityAbilityInfomationController),
                     nameof(Serial.FF5.UI.KeyInput.BattleQuantityAbilityInfomationController.GetAbilityListData)),
                 postfix: new HarmonyLib.HarmonyMethod(typeof(FfiMagic), nameof(BattleListPost)));
@@ -59,6 +60,7 @@ public class FfiMagic : MonoBehaviour
         {
             SpellTest.Tick();
             FfiSpellEffects.Ensure();
+            FfiBlueMagic.Sync();
             if (!GameContext.Ffi) return;
             if (!_rows) _rows = Rows();
             if (_rows) FfiBattleEffects.Ensure();

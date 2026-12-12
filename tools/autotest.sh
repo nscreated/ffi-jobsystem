@@ -9,7 +9,7 @@
 # PATH_KEYS=Up:2,Left:0.5  after loading, hold these directions (seconds each), report the map the party ends on.
 # WALK=true  walk the map until a random battle starts, then watch it (test only).
 # MAP=true   open the full-screen world map after loading (result + SHOT there).
-# SKIPAT=<s>  press Skip that many seconds into FFI's opening (default 0: watch it all).
+# SKIPAT=<s>  press Skip that many seconds into FFI's opening (default 0.5: skip it; SKIPAT=0 watches it all, for testing the opening).
 # OPFROM=<n>  jump the opening script to instruction n right after it starts (test the later scenes).
 # MAINMENU=true  open the main menu after loading, log the music, close it (menu music test).
 # MMKEYS=Down,Confirm  with MAINMENU=true: press these keys in the main menu and give the result there (menu open).
@@ -52,7 +52,7 @@ python3 tools/setcfg.py AutoTest Walk "${WALK:-false}" >/dev/null
 python3 tools/setcfg.py AutoTest Path "${PATH_KEYS:-}" >/dev/null
 python3 tools/setcfg.py AutoTest OpenMap "${MAP:-false}" >/dev/null
 python3 tools/setcfg.py AutoTest OpenMenu "${MAINMENU:-false}" >/dev/null
-python3 tools/setcfg.py AutoTest SkipOpeningAt "${SKIPAT:-0}" >/dev/null
+python3 tools/setcfg.py AutoTest SkipOpeningAt "${SKIPAT:-0.5}" >/dev/null
 python3 tools/setcfg.py AutoTest OpeningFrom "${OPFROM:-0}" >/dev/null
 python3 tools/setcfg.py AutoTest MenuShot "${MENU:--1}" >/dev/null
 python3 tools/setcfg.py AutoTest MenuKeys "${MENUKEYS:-}" >/dev/null

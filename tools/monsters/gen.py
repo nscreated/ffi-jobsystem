@@ -44,6 +44,7 @@ IDS = dict(
     attr_group=3001, attr_row=10001,      # group ids / row ids [473 / 470]
     cond_group=3001, cond_row=10001,      #                    [2004 / 2204]
     species_group=101, species_row=1001,  #                    [14 / 23]
+    command=1001, command_group_row=1001, control_group=1001,  # Control lists [252 / 545 / 190]
 )
 
 GAME = os.path.expanduser("~/.steam/root/steamapps/common/FINAL FANTASY V PR")
@@ -82,6 +83,51 @@ ABIL = {
     75: (467, {}), 77: (541, {}), 85: (435, {}), 86: (473, {}), 89: (455, {"attr": 0}),
     91: (548, {"ffi_status": True}), 93: (294, {}), 94: (471, {"attr": 0}),
 }
+# ---- Blue Magic (MASTER-PLAN 4.6, docs/MAGIC.md "Blue Magic") ----
+# FFV's monsters use the Blue spell's own id (ability type 504), and FFV's end-of-battle check teaches what a Blue
+# Mage saw of that type. FFI skills of the same kind teach through a type-504 copy that FFV's link table
+# (BlueMagicData.BlueMagicLearningAbilityIds: Blue spell -> teaching ability ids) maps to the spell; FfiBlueMagic
+# adds those links from blue.tsv, in FFI mode only.
+# FFI skills that teach the Blue spell of their kind: FFI ability id -> FFV Blue spell
+BLUE_FFI = {70: 399, 74: 399, 80: 399, 81: 399, 82: 399,      # Blaze -> Flame Thrower
+            73: 392, 90: 392,                                 # Flash, Ink -> Flash
+            84: 404,                                          # Mind Blast
+            91: 410,                                          # Poison Darts -> 1000 Needles
+            94: 398, 93: 385,                                 # Chaos: Cyclone -> Aeroga, Tsunami -> Aqua Breath
+            89: 412}                                          # Nuke (Warmech) -> Missile
+# the FFV Blue spells FFI has no skill for, given to FFI monsters that suit them, in travel order (the job opens
+# at the Earth Crystal, after Lich): each monster gains the skill as an extra action (BLUE_WEIGHT of its table)
+BLUE_TEACH = {
+    "Goblin": 400, "Goblin Guard": 400,          # Goblin Punch      Chaos Shrine, world (revisit)
+    "Crawler": 390,                              # Pond's Chorus     Marsh Cave
+    "Shadow": 401,                               # Dark Spark        Marsh Cave
+    "Gargoyle": 396,                             # Aero              Marsh Cave, Cavern of Earth
+    "Werewolf": 394,                             # Moon Flute        Marsh Cave, Cavern of Earth
+    "Mummy": 388,                                # Level 2 Old       Cavern of Earth
+    "Piscodemon": 391,                           # Lilliputian Lyric Cavern of Earth
+    "Hill Gigas": 402,                           # Off-Guard         Cavern of Earth, Mount Gulg
+    "Troll": 409,                                # ???               Cavern of Earth
+    "Earth Elemental": 387,                      # Level 4 Graviga   Cavern of Earth (Lich's floor)
+    "Ogre Mage": 406,                            # Magic Hammer      Mount Gulg
+    "Sphinx": 393,                               # Time Slip         Mount Gulg
+    "Fire Elemental": 389,                       # Level 3 Flare     Mount Gulg
+    "Lava Worm": 408,                            # Self-Destruct     Mount Gulg
+    "Specter": 383,                              # Doom              Cavern of Ice
+    "Dark Wizard": 386,                          # Level 5 Death     Cavern of Ice
+    "Sahagin Prince": 385, "Sea Troll": 385,     # Aqua Breath       Sunken Shrine
+    "Water Naga": 411,                           # White Wind        Sunken Shrine (before Kraken)
+    "Wyvern": 397,                               # Aera              Mirage Tower
+    "Sabertooth": 395,                           # Death Claw        Mirage Tower
+    "Guardian": 412, "Soldier": 412,             # Missile           Mirage Tower, Flying Fortress
+    "Vampire": 405, "Vampire Lord": 405,         # Vampire           Mirage Tower, Flying Fortress
+    "Spirit Naga": 403,                          # Transfusion       Flying Fortress
+    "Death Knight": 384,                         # Roulette          Flying Fortress, Chaos Shrine
+    "Air Elemental": 398,                        # Aeroga            Flying Fortress, Chaos Shrine
+    "Stone Golem": 407,                          # Mighty Guard      Flying Fortress, Chaos Shrine (the strongest)
+}
+BLUE_WEIGHT = float(os.environ.get("BLUE_TEST_WEIGHT", "0.2"))   # the env var: tests only
+CONTROL_ATTACK = 91                                            # FFV's Control command "Attack"
+CONTROL_TEMPLATE = 92                                          # FFV's Control command Goblin Punch (its row is copied)
 DROP_ABIL = {10}   # Focus: no FFV counterpart (lowers evasion); its weight goes to the rest
 # strength order for boss phases (higher = stronger), by FFV base id
 TIER = {141: 9, 455: 9, 138: 8, 139: 8, 140: 8, 294: 8, 471: 8, 467: 8, 142: 7, 161: 7, 151: 7,
@@ -127,6 +173,8 @@ class Gen:
         self.messages = {}
         self.next = dict(IDS)
         self.abil_map = {}                           # FFI ability id -> FFV ability id
+        self.blue_links = collections.defaultdict(set)   # Blue spell -> our teaching ability ids (blue.tsv)
+        self.blue_copies, self.control_groups, self.control_cmds = {}, {}, {}
         self.base_of = {}                            # added ability id -> the FFV ability it copies
         self.status_fg = {}                          # FFV condition id -> function_group id
         self.vfg = {int(r["id"]): r for r in table("ffv", "function_group")}
@@ -236,6 +284,46 @@ class Gen:
         self.base_of[nid] = base
         return nid
 
+    def teacher_of(self, ffi_skill):
+        """an FFI skill that teaches a Blue spell: a copy of its monster ability with FFV's Blue Magic type (504,
+        as FFV's own teaching abilities; FFV's end-of-battle check only looks at that type), linked at runtime to
+        the Blue spell (blue.tsv -> FfiBlueMagic). The skill keeps FFI's power."""
+        v = self.ability(ffi_skill)
+        if v is None: return None
+        if v in self.blue_copies: return self.blue_copies[v]
+        src = next(r for r in self.rows["ability"] + table("ffv", "ability") if str(r["id"]) == str(v))
+        new = dict(src); nid = self.take("ability")
+        new.update(id=str(nid), sort_id=str(nid), type_id="504")
+        self.rows["ability"].append(new)
+        con = next((r for r in self.rows["content"] + table("ffv", "content") if str(r["type_id"]) == "4" and str(r["type_value"]) == str(v)), None)
+        if con is not None:
+            c = dict(con); c.update(id=self.take("content"), type_value=nid); self.rows["content"].append(c)
+        nm = self.vnames.get(v) or self.messages.get(f"MSG_FF1_ABL_{v}")
+        if nm: self.vnames[nid] = nm
+        self.blue_copies[v] = nid; self.blue_links[BLUE_FFI[ffi_skill]].add(nid)
+        return nid
+
+    def blue_name_key(self, blue):
+        return next(r["mes_id_name"] for r in table("ffv", "content") if r["type_id"] == "4" and r["type_value"] == str(blue))
+
+    def control_group(self, blues):
+        """Control (Beastmaster): Attack and the Blue spells the monster teaches, as FFV's own groups (a
+        controlled monster's use teaches them, the way FFV teaches Mighty Guard or White Wind)"""
+        key = tuple(sorted(blues))
+        if key in self.control_groups: return self.control_groups[key]
+        gid = self.take("control_group"); self.control_groups[key] = gid
+        tmpl = {r["id"]: r for r in table("ffv", "command")}[str(CONTROL_TEMPLATE)]
+        for cid in [CONTROL_ATTACK] + [self.control_command(b, tmpl) for b in key]:
+            self.rows["command_group"].append(dict(id=self.take("command_group_row"), group_type=gid, command_id=cid))
+        return gid
+
+    def control_command(self, blue, tmpl):
+        if blue in self.control_cmds: return self.control_cmds[blue]
+        cid = self.take("command"); row = dict(tmpl)
+        row.update(id=str(cid), ability_id=str(blue), mes_id_name=self.blue_name_key(blue), mes_id_name2=self.blue_name_key(blue))
+        self.rows["command"].append(row); self.control_cmds[blue] = cid
+        return cid
+
     def _shell(self):
         for i, n in self.vnames.items():
             if n == "Shell" and self.vab.get(i, {}).get("type_id") == "1": return i
@@ -293,7 +381,8 @@ class Gen:
         power = qmap(num(m, "attack") * max(num(m, "attack_count"), 1), fpow, vpow)
         mult = max(1, min(round(power / max(atk, 1)), max(col(vp, "attack_count"))))
         acts_ = self.f_acts(m)
-        caster = any(a not in (1, 95) for a, _ in acts_)
+        name = clean(self.ti.get(m["mes_id_name"], m["mes_id_name"]))
+        caster = any(a not in (1, 95) for a, _ in acts_) or name in BLUE_TEACH
         fcast = [num(r, "intelligence") for r in self.fm if any(a not in (1, 95) for a, _ in self.f_acts(r))]
         magic = qmap(num(m, "intelligence"), fcast, self.vcast) if caster else 0
         if caster: mp = max(mp, 200)
@@ -313,7 +402,6 @@ class Gen:
         for r in table("ffi", "species_group"): fsg[int(r["group_id"])].append(int(r["species_id"]))
         species = [SPECIES[s] for s in fsg.get(num(m, "species"), []) if s in SPECIES]
         initial = 601 if num(m, "initial_condition") == 29 else 0     # FFI regen -> FFV regen group
-        name = clean(self.ti.get(m["mes_id_name"], m["mes_id_name"]))
         key = f"MSG_MON_NAME_FF1_{fid}"
         self.messages[key] = name
         drop, steal = self.drops(m)
@@ -338,7 +426,8 @@ class Gen:
         self.rows["monster"].append(row)
         ai_name = f"sc_ai_ff1_{fid:03d}_{re.sub(r'[^A-Za-z0-9]', '', name)}"
         self.rows["monster_ai_script"].append(dict(id=fid + IDS["ai"], script_name=ai_name))
-        mnem, summary = self.make_ai(m, row, acts_, boss, name)
+        mnem, summary, blues = self.make_ai(m, row, acts_, boss, name)
+        if blues: row["command_group_type"] = self.control_group(blues)
         self.ai[ai_name] = {"Name": f"BattleAI-monster-FF1-{name}", "Title": {"main": f"FF1 {name} (ATB)"},
                             "EntryPoint": 0, "Count": 1, "Mnemonics": mnem}
         self.report.append((fid, name, boss, m, row, summary))
@@ -366,11 +455,16 @@ class Gen:
                  and opens with its strongest ability; Chaos (the last boss) gets a third phase at 25%.
         all    : confused -> attacks an ally (FFV's confused-attack ability), like FFV's own scripts."""
         weights = collections.OrderedDict()
+        blues = set()
         for a, w in acts_:
-            v = self.ability(a)
+            v = self.teacher_of(ffi_skill=a) if a in BLUE_FFI else self.ability(a)
             if v is None: continue
+            if a in BLUE_FFI: blues.add(BLUE_FFI[a])
             weights[v] = weights.get(v, 0) + (w if w > 0 else 1)
         if not weights: weights[ATTACK] = 1
+        if name in BLUE_TEACH:           # the Blue spell this monster teaches, as one more action
+            t = BLUE_TEACH[name]; blues.add(t)   # as FFV's own scripts: the Blue spell's own id
+            weights[t] = weights.get(t, 0) + max(1, round(sum(weights.values()) * BLUE_WEIGHT / (1 - BLUE_WEIGHT)))
         def norm(d):
             tot = sum(d.values()); out = collections.OrderedDict()
             for k, v in d.items():
@@ -428,7 +522,7 @@ class Gen:
         summary = " / ".join(",".join(f"{nm(k)}:{v}" for k, v in t.items()) for t in turns)
         for frac, ts in phases:
             summary += f" || <={int(frac*100)}%: " + " / ".join(",".join(f"{nm(k)}:{v}" for k, v in t.items()) for t in ts)
-        return out, summary
+        return out, summary, blues
 
     def tier(self, k):
         return TIER.get(self.base_of.get(k, k), 4)
@@ -500,6 +594,9 @@ class Gen:
             with open(os.path.join(out, "rows", t + ".csv"), "w", encoding="utf-8", newline="") as f:
                 f.write(",".join(headers[t]) + "\n")
                 for r in rows: f.write(csv_line([r.get(c, 0) for c in headers[t]]) + "\n")
+        with open(os.path.join(out, "blue.tsv"), "w", encoding="utf-8") as f:
+            for b, ids in sorted(self.blue_links.items()):
+                for i in sorted(ids): f.write(f"{b}\t{i}\n")
         with open(os.path.join(out, "messages.tsv"), "w", encoding="utf-8") as f:
             for k, v in self.messages.items(): f.write(f"{k}\t{v}\n")
         for n, d in self.ai.items():

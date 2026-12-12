@@ -123,6 +123,10 @@ Anchor results (report.tsv has them all):
 - **Normal attack:** FFV's monster attack (381). When confused, FFV's confused attack (721). Flee is
   FFV's 415.
 
+Blue Magic (docs/MAGIC.md "Blue Magic"): `BLUE_FFI` (FFI skills that teach: a type-504 copy each, listed in
+`blue.tsv`), `BLUE_TEACH` (monster -> FFV Blue spell, one more action at `BLUE_WEIGHT` 20%, the spell's own id;
+`BLUE_TEST_WEIGHT` overrides it for tests), Control groups (group_type 1001+, command 1001+, command_group 1001+).
+
 ## AI: ATB patterns (new, `make_ai` in gen.py)
 
 FFI has one weighted action table per monster. FFV scripts are rotations, evaluated each time the

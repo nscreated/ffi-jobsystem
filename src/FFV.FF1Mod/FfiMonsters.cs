@@ -28,7 +28,7 @@ internal sealed class FfiMonsters : MonoBehaviour
     internal static bool Ready { get; private set; }
 
     private const string AiRoot = "Assets/GameAssets/Serial/Res/Battle/MonsterAI/";
-    private static string Dir => Path.Combine(CacheSprites.CacheRoot, "monsters");
+    internal static string Dir => Path.Combine(CacheSprites.CacheRoot, "monsters");
 
     private bool _rows, _messages, _assets, _failed;
     private float _next;
@@ -87,6 +87,9 @@ internal sealed class FfiMonsters : MonoBehaviour
         n += Add("condition_group", mm.GetList<ConditionGroup>(), l => new ConditionGroup(l));
         n += Add("species_group", mm.GetList<SpeciesGroup>(), l => new SpeciesGroup(l));
         n += Add("function_group", mm.GetList<FunctionGroup>(), l => new FunctionGroup(l));
+        // Control lists of the monsters that teach Blue Magic (Attack + their Blue spells; FfiBlueMagic)
+        n += Add("command", mm.GetList<Command>(), l => new Command(l));
+        n += Add("command_group", mm.GetList<CommandGroup>(), l => new CommandGroup(l));
         n += Add("monster_set", mm.GetList<MonsterSet>(), l => new MonsterSet(l));
         n += Add("encount_area", mm.GetList<EncountArea>(), l => new EncountArea(l));
         n += Add("encount_area_grid", mm.GetList<EncountAreaGrid>(), l => new EncountAreaGrid(l));

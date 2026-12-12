@@ -226,15 +226,17 @@ coexistence rules in section 2.
 - Spellblade Dark / Hold / Quake: moved to 5.0 (2026-12-11). Route: the
   touch-status hook (`FfiSpellRules.Touch`) keyed on the attacker's active blade, as FFV picks a blade's status by
   ability id in `CheckMagicSwordForAddCondition`.
-- Blue Magic Fear: moved to 4.6. Needs a Blue-learnable Fear and
-  Goblin / Imp AI lines that cast it.
+- Blue Magic Fear: moved to 4.6, then dropped there (Fear is a spell; Goblins teach Goblin Punch).
 - FFI spell effects (GameContext): Fira, Blizzara / ga, Thunder / ara / aga use FFI's ef_ff0 effects. **DONE**.
   FFI's own effects and sounds for the 31 new spells (FfiBattleEffects). **DONE**
 - Spells sold in FFI's shops (5.3). **PLANNED**
 
 **4.6 Blue Magic** (after Phase 5; user decision 2026-12-11)
-- Which FFI monsters teach which Blue spells, Blue Magic Fear from cowardly monsters (Goblins, Imps), the AI lines
-  that cast them. **PLANNED**
+- All 30 of FFV's Blue spells learnable from FFI's monsters in travel order, Mighty Guard (the strongest) from the
+  Stone Golems of the Flying Fortress and the final Chaos Shrine; FFI skills of a Blue spell's kind teach through
+  type-504 copies linked at runtime (`FfiBlueMagic`, FFI mode only); Control lists for every teacher. Table and
+  findings in docs/MAGIC.md "Blue Magic". **DONE** (2026-12-12; tested: Goblin Punch, Blaze -> Flamethrower;
+  Control untested). Blue Magic Fear dropped. Phase 4 is complete.
 
 ### Phase 5 — Places, items and equipment (DONE 2026-12-12; scripted events wait for 6.3)
 
