@@ -164,8 +164,9 @@ How to build and test: docs/DEVELOPMENT.md. History of how each fact was found: 
   with FFI mapobject ids 163–168 (use FFV's 244, then put FFI's sprite on the SpriteRenderer; field position =
   (x − 2048 + w/2, 2048 − y)). Tile-animation areas (object_type 1) must stay. Dropped for now: object types 3
   (entrances) and 11.
-- [C] FFV caches gps row 1 for map 1001; `MapUIManager.CacheGpsData(1001, w, h, 1001)` after loading switches
-  the minimap. FieldResourceLoader keeps far-BG sprites per group.
+- [C] FFV caches gps row 1 for map 1001 (`CacheGpsData(IMapAccessor, MapModel)` during setup) and builds the
+  field minimap from it; re-caching with `CacheGpsData(1001, w, h, 1001)` must happen right after that call (a
+  postfix): re-caching later is timing-dependent and lost the minimap once the start equipment shifted the timing. FieldResourceLoader keeps far-BG sprites per group.
 - [C] "Loaded" needs FieldMap + FieldPlayer, an empty MapLoadProcessor task machine,
   `FieldMapInitCompleteWaitTask()` true and no visible "Now Loading" text.
 

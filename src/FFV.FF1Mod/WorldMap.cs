@@ -133,6 +133,34 @@ internal sealed class WorldMap : MonoBehaviour
                 h.Patch(m, prefix: prefix);
     }
 
+    // FFV caches gps row 1 for map 1001 during map setup (CacheGpsData(IMapAccessor, MapModel); it does not find our
+    // row by map id), and the field minimap is built from whatever is cached then. FixGps re-caches later, which comes
+    // too late whenever setup runs first (timing-dependent: seen with FFI's start equipment). Re-cache with our row
+    // right after FFV's own call, before the minimap is built.
+    internal static void PatchGpsCache()
+    {
+        var h = new HarmonyLib.Harmony("ffv.ff1mod.worldmap.gpscache");
+        foreach (var m in typeof(Last.Map.MapUIManager).GetMethods())
+            if (m.Name == nameof(Last.Map.MapUIManager.CacheGpsData) && m.GetParameters().Length == 2)
+                h.Patch(m, postfix: new HarmonyLib.HarmonyMethod(typeof(WorldMap).GetMethod(nameof(CachePost),
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)));
+    }
+
+    private static void CachePost(Last.Map.MapUIManager __instance)
+    {
+        try
+        {
+            var g = __instance.GetGpsCommonData();
+            if (g == null || g.MapId != MapId || g.GpsId == MapId) return;
+            var gps = Last.Data.Master.MasterManager.Instance?.GetList<Last.Data.Master.Gps>();
+            if (gps == null || !gps.ContainsKey(MapId)) return;
+            int was = g.GpsId;
+            __instance.CacheGpsData(MapId, g.MapSize.Width, g.MapSize.Height, MapId);
+            Plugin.L.LogInfo($"[WORLD] gps cache for map {MapId}: row {was} -> {__instance.GetGpsCommonData()?.GpsId}");
+        }
+        catch (Exception e) { Plugin.L.LogWarning("[WORLD] gps cache: " + e.Message); }
+    }
+
     private static void ShowPrefix(Last.UI.GpsData gpsData)
     {
         var pts = gpsData?.GpsPoints;
@@ -183,7 +211,7 @@ internal sealed class WorldMap : MonoBehaviour
         if (!On) return;
         try { IL2CPPChainloader.AddUnityComponent<WorldMap>(); }
         catch (Exception e) { Plugin.L.LogError("[WORLD] could not start: " + e); }
-        try { PatchMapMenu(); }
+        try { PatchMapMenu(); PatchGpsCache(); }
         catch (Exception e) { Plugin.L.LogError("[WORLD] map menu patch failed: " + e); }
     }
 
