@@ -537,7 +537,10 @@ def items():
         if name in VITEM_BY_NAME and fr["type_id"] == "1":           # FFV has it: FFV's own row and content
             vid = VITEM_BY_NAME[name]
             CONTENT_MAP[int(fc["id"])] = int(VCONT[("1", str(vid))]["id"])
-            REPORT["items"].append((name, "FFV's own row", fr["buy"], VITEM[vid]["buy"]))
+            # FFI mode: the price FFI's economy gives it (FFV's own prices are for FFV's gil: an Ether at 1500 and a
+            # Cottage at 600 would turn FFI's order upside down)
+            if num(fr, "buy") > 2: FFV_PRICE[("1", vid)] = price(num(fr, "buy"))
+            REPORT["items"].append((name, "FFV's own row", fr["buy"], f'{FFV_PRICE.get(("1", vid), VITEM[vid]["buy"])} (FFV: {VITEM[vid]["buy"]})'))
             continue
         tmpl = ITEM_COPY.get(fid, KEY_TEMPLATE if fr["type_id"] == "2" else None)
         if tmpl is None: print(f"  ! no template for item {fid} {name}"); continue
@@ -582,7 +585,9 @@ CACHE_MAPS = os.path.expanduser("~/.steam/root/steamapps/common/FINAL FANTASY V 
 # FFV pieces the jobs FFI cannot equip need: (shops: [(town, [names])], chests: [(tier, name)]). The jobs unlock
 # with the Earth crystal (Geomancer / Dancer: Fire), so the ladders start in Melmond's shops and tier 3 chests.
 LADDERS = {
-    "Dragoon (spears)": ([("Melmond", ["Spear", "Mythril Spear"]), ("Crescent Lake", ["Trident"]), ("Gaia", ["Heavy Lance"])],
+    # a tier ahead of the swords' pace would leave Dragoons a tier behind (decided 2026-12-12): one town earlier
+    "Dragoon (spears)": ([("Elfheim", ["Spear", "Mythril Spear"]), ("Melmond", ["Trident", "Wind Spear"]),
+                          ("Crescent Lake", ["Heavy Lance"]), ("Gaia", ["Twin Lance"])],
                          [(3, "Partisan"), (4, "Holy Lance"), (5, "Dragon Lance")]),
     "Ranger (bows)": ([("Melmond", ["Silver Bow"]), ("Crescent Lake", ["Flame Bow", "Frost Bow", "Thunder Bow"]), ("Gaia", ["Killer Bow"])],
                       [(3, "Elven Bow"), (4, "Yoichi's Bow"), (5, "Artemis's Bow")]),
@@ -605,6 +610,10 @@ LADDERS = {
     "light-armor classes (robes)": ([("Elfheim", ["Cotton Robe"]), ("Melmond", ["Silk Robe"]),
                                      ("Crescent Lake", ["Sage's Surplice"]), ("Gaia", ["Gaia Gear", "Luminous Robe"])], []),
 }
+# FFI's Thief and Black Belt had no body armor past Leather Armor but armlets, which are FFV's accessories now:
+# FFV's light armor fills their body slot, a step behind the heavy armor sold in the same town (2026-12-12)
+LADDERS["light armor"] = ([("Pravoka", ["Copper Cuirass"]), ("Elfheim", ["Kenpo Gi"]), ("Melmond", ["Silver Plate"]),
+                           ("Crescent Lake", ["Ninja Suit", "Power Sash"]), ("Gaia", ["Diamond Plate"])], [])
 ROBES = {"Cotton Robe", "Silk Robe", "Sage's Surplice", "Gaia Gear", "Luminous Robe"}
 
 
@@ -689,10 +698,11 @@ def ffi_prices():
         for fr in ffi_rows:
             name = clean(fname(t, num(fr, "id")))
             if name not in MERGE[t] or num(fr, "buy") <= 2: continue
+            if "Armlet" in name: continue      # FFI's body armlets are FFV's accessories: FFV's accessory prices
             _, vr = vrow(t, MERGE[t][name])
             key = (t, num(vr, "id"))
             FFV_PRICE[key] = min(FFV_PRICE.get(key, 10 ** 9), price(num(fr, "buy")))
-    merged = {k: (vrows[k[0]][k[1]], v) for k, v in FFV_PRICE.items()}
+    merged = {k: (vrows[k[0]][k[1]], v) for k, v in FFV_PRICE.items() if k[0] in vrows}
     for k, (vr, v) in merged.items():
         PRICE_REPORT.append((clean(vname(k[0], k[1])), num(vr, "buy"), v, "FFI's price (merged)"))
     # what FFI's shops sell (our content ids), and in which of our weapon / armor shops
@@ -757,6 +767,9 @@ def ffi_prices():
 
 def ffv_rows():
     for (t, vid) in sorted(set(FFV_PERM) | set(FFV_PRICE)):
+        if t == "1":
+            r = dict(VITEM[vid]); r["buy"] = str(FFV_PRICE[(t, vid)]); r["sell"] = str(FFV_PRICE[(t, vid)] // 2)
+            ROWS["ffv_item"].append(csv_line([r[c] for c in COLS["item"]])); continue
         r = dict(next(x for x in V["weapon" if t == "2" else "armor"] if num(x, "id") == vid))
         if (t, vid) in FFV_PERM: r["equip_job_group_id"] = job_group(FFV_PERM[(t, vid)])
         if (t, vid) in FFV_PRICE: r["buy"] = str(FFV_PRICE[(t, vid)]); r["sell"] = str(FFV_PRICE[(t, vid)] // 2)
@@ -861,6 +874,9 @@ FFV_SPELLS_ADDED = []                      # (town, spell): FFV's White / Black 
 # songs by level (FFV teaches them at pianos): level -> price SPELL_PRICE, first town of that level
 SONGS = [("Sinewy Etude", 1), ("Swift Song", 1), ("Mighty March", 2), ("Mana's Paean", 2), ("Hero's Rime", 3),
          ("Requiem", 4), ("Romeo's Ballad", 5), ("Alluring Air", 6)]
+# spells moved from FFI's shop: Blink is FFV level 4, castable by a level-3-capped job only after Bahamut, so it is
+# sold in the last town before him (2026-12-12)
+MOVE_SPELLS = {"Blink": "Crescent Lake"}
 SUMMON_TOWNS = {1: "Corneria", 2: "Pravoka", 3: "Elfheim"}   # Lv. 4+ (and Bahamut) are story rewards (Phase 6)
 CHURCHES = {"Corneria": 201, "Pravoka": 202, "Elfheim": 203, "Crescent Lake": 204, "Onrac": 205, "Gaia": 206}
 INN_PRICES = []                            # (group, price): inns 1101+, churches 1201+
@@ -901,7 +917,7 @@ def shops():
     def add(g, c):
         if c not in groups.setdefault(g, []): groups[g].append(c)
 
-    sold_time = set()
+    sold_time, sold_armlets = set(), set()
     for i, (town, lv, wg, ag, ig, whites, blacks) in enumerate(TOWNS):
         secret = SECRET_BASE + 1 + i
         for fg in [wg, ag, ig] + whites + blacks:
@@ -918,7 +934,10 @@ def shops():
                 elif sp and fg in whites + blacks and (sp[0] == "W") != (fg in whites):
                     # a spell of the other school (FFI's black Confuse is FFV's white Confuse): that school's shop
                     add(1000 + (whites if sp[0] == "W" else blacks)[0], c)
-                else: add(g, c)
+                elif "Armlet" in name(c) and c in sold_armlets: continue   # FFI's Copper and Silver are one row
+                else:
+                    add(g, c)
+                    if "Armlet" in name(c): sold_armlets.add(c)
         # FFV's Time spells up to the town's level, each in the first town that reaches it
         for cid, row in sorted(vc.items()):
             sp = school(cid)
@@ -950,6 +969,12 @@ def shops():
         if town is None: continue
         add(1000 + (town[5] if sp[0] == "W" else town[6])[0], cid); sold.add(cid)
         FFV_SPELLS_ADDED.append((town[0], name(cid)))
+    for n, town in MOVE_SPELLS.items():
+        c = next(c for g in groups for c in groups[g] if name(c) == n)
+        for g in groups:
+            if c in groups[g]: groups[g].remove(c)
+        t = next(t for t in TOWNS if t[0] == town)
+        add(1000 + (t[5] if school(c)[0] == "W" else t[6])[0], c)
     for g in groups:
         if 1000 < g < 1100: groups[g].sort(key=lambda c: school(c)[1] if school(c) else 0)   # spells by level
     # songs: a bard in the White Magic shop of the first town of their level
@@ -1052,6 +1077,7 @@ def write():
                 "    /// game is FFI and puts FFV's back otherwise).</summary>\n")
         f.write(cs_list("FfvWeapon", ROWS["ffv_weapon"]) + "\n")
         f.write(cs_list("FfvArmor", ROWS["ffv_armor"]) + "\n")
+        f.write(cs_list("FfvItem", ROWS["ffv_item"]) + "\n")
         f.write("    public static readonly (string Key, string Text)[] Messages =\n    {\n")
         for k, v in MESSAGES.items(): f.write(f"        ({cs_str(k)}, {cs_str(v)}),\n")
         f.write("    };\n\n")
@@ -1094,10 +1120,11 @@ def write():
     lines += ["", "### Gil chests that hold an FFV-only piece", "", "| Dungeon | Map | Chest | Was | Now |", "|---|---|---|---|---|"]
     for sub, eid, gil, cid, name, a in sorted(SWAPS, key=lambda x: (x[5], x[0])):
         lines.append(f"| {a} | {sub} | {eid} | {gil} gil | {name} |")
-    lines += ["", "### FFV-only pieces in shops", "", "| For | Elfheim | Melmond | Crescent Lake | Gaia |", "|---|---|---|---|---|"]
+    towns = ["Pravoka", "Elfheim", "Melmond", "Crescent Lake", "Gaia"]
+    lines += ["", "### FFV-only pieces in shops", "", "| For | " + " | ".join(towns) + " |", "|---|" + "---|" * len(towns)]
     for ladder, (shops, _) in LADDERS.items():
         cells = {t: ", ".join(n) for t, n in shops}
-        lines.append(f"| {ladder} | {cells.get('Elfheim', '')} | {cells.get('Melmond', '')} | {cells.get('Crescent Lake', '')} | {cells.get('Gaia', '')} |")
+        lines.append(f"| {ladder} | " + " | ".join(cells.get(t, "") for t in towns) + " |")
     lines += ["", f"Robe classes (FFV's robes besides FFV's own robe wearers): {jobs_text(ROBE_CLASSES)}.", "",
               "### FFV pieces with FFI-mode permissions", "", "| Piece | FFV's jobs | In this mod |", "|---|---|---|"]
     for (t, vid), jobs in sorted(FFV_PERM.items()):
@@ -1137,8 +1164,8 @@ weapons()
 armors()
 ladder_permissions()
 ffi_prices()
-ffv_rows()
 items()
+ffv_rows()                                   # after items(): FFI-mode consumable prices
 item_abilities()
 spells_map()
 chests()

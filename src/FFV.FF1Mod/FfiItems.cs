@@ -13,8 +13,8 @@ namespace FFV.FF1Mod;
 /// tools/items/gen.py), added as soon as FFV's master data exists, plus their names. Pieces FFV also has (same
 /// name, near the same power: Knife, Leather Armor, the armlets...) and consumables FFV also has stay FFV's own rows;
 /// <see cref="Ours"/> maps FFI content ids to ours (chests, shops). FFV's master files are never written; while the
-/// game is FFI, FFV rows whose job permissions differ in this mod (FfiItemRows.FfvWeapon / FfvArmor: the FFI jobs
-/// follow FFI's rules) are swapped in, and FFV's own objects are put back otherwise
+/// game is FFI, FFV rows whose job permissions differ in this mod (FfiItemRows.FfvWeapon / FfvArmor / FfvItem: the FFI jobs
+/// follow FFI's rules, prices FFI's economy gives) are swapped in, and FFV's own objects are put back otherwise
 /// (docs/PLAN-SAME-NAME-EQUIPMENT.md).
 /// </summary>
 public class FfiItems : MonoBehaviour
@@ -111,6 +111,8 @@ public class FfiItems : MonoBehaviour
     // FFV rows with FFI-mode permissions: (FFV's own object, ours), swapped in while the game is FFI
     private static readonly Dictionary<int, (Weapon Ffv, Weapon Ours)> _weapons = new();
     private static readonly Dictionary<int, (Armor Ffv, Armor Ours)> _armor = new();
+    // FFV consumables FFI also sells, at FFI-mode prices (FfiItemRows.FfvItem)
+    private static readonly Dictionary<int, (Item Ffv, Item Ours)> _items = new();
     private static bool _swapped;
 
     private static void Permissions(bool ffi)
@@ -119,7 +121,8 @@ public class FfiItems : MonoBehaviour
         var mm = MasterManager.Instance;
         var weapons = mm?.GetList<Weapon>();
         var armor = mm?.GetList<Armor>();
-        if (weapons == null || armor == null) return;
+        var items = mm?.GetList<Item>();
+        if (weapons == null || armor == null || items == null) return;
         if (_weapons.Count == 0 && _armor.Count == 0)
         {
             foreach (var line in FfiItemRows.FfvWeapon)
@@ -132,11 +135,17 @@ public class FfiItems : MonoBehaviour
                 int id = FirstId(new[] { line });
                 if (armor.ContainsKey(id)) _armor[id] = (armor[id], new Armor(line));
             }
+            foreach (var line in FfiItemRows.FfvItem)
+            {
+                int id = FirstId(new[] { line });
+                if (items.ContainsKey(id)) _items[id] = (items[id], new Item(line));
+            }
         }
         foreach (var kv in _weapons) weapons[kv.Key] = ffi ? kv.Value.Ours : kv.Value.Ffv;
         foreach (var kv in _armor) armor[kv.Key] = ffi ? kv.Value.Ours : kv.Value.Ffv;
+        foreach (var kv in _items) items[kv.Key] = ffi ? kv.Value.Ours : kv.Value.Ffv;
         _swapped = ffi;
-        L($"FFV pieces with {(ffi ? "FFI-mode" : "FFV's own")} permissions: {_weapons.Count} weapons, {_armor.Count} armor");
+        L($"FFV pieces with {(ffi ? "FFI-mode" : "FFV's own")} permissions: {_weapons.Count} weapons, {_armor.Count} armor, {_items.Count} items");
     }
 
     private static int Add<T>(string table, Il2CppSystem.Collections.Generic.Dictionary<int, T> list, string[] rows,

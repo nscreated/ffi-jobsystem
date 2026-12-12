@@ -99,6 +99,18 @@ the shops sell. Status per part: MASTER-PLAN Phase 5. FFI's data: `ff1-cache/dat
 8. **Prices** (decided 2026-12-12): proportionate to where FFI sells things and to the other pieces in the
    same shop; a special piece is never cheaper than a plain one. Rules and the resulting prices: the generated
    table "FFV pieces with FFI-mode prices" (`ffi_prices()` in tools/items/gen.py).
+9. **Balance review** (decided 2026-12-12; all in tools/items/gen.py):
+   - Light armor: FFI's Thief and Black Belt wore armlets on the body, and armlets are FFV's accessories, so
+     they had nothing past Leather Armor. FFV's light armor is sold a step behind the town's heavy armor:
+     Copper Cuirass (Pravoka), Kenpo Gi (Elfheim), Silver Plate (Melmond), Ninja Suit and Power Sash
+     (Crescent Lake), Diamond Plate (Gaia).
+   - Armlets: FFI's Copper and Silver Armlets are one row (FFV's Silver Armlet), so only Elfheim sells it.
+     Armlets keep FFV's accessory prices (Ruby, as FFV's Power Armlet, was 12000 for defense 3).
+   - Spears one town earlier: Spear and Mythril Spear (Elfheim), Trident and Wind Spear (Melmond), Heavy
+     Lance (Crescent Lake), Twin Lance (Gaia).
+   - Consumables FFV also has cost what FFI's economy gives them in FFI mode (the FFV item rows FfiItems swaps
+     in, as for equipment): Ether 400 not 1500, Cottage 3300 not 600.
+   - Blink (FFV level 4) is sold in Crescent Lake, the last town before Bahamut lifts the level-3 cap.
 
 ## 3. Chests: same as FFI, with a fairness fix
 
@@ -252,21 +264,21 @@ item:
 
 | Item | Row | FFI price | Price |
 |---|---|---|---|
-| Potion | FFV's own row | 40 | 40 |
-| Hi-Potion | FFV's own row | 150 | 360 |
+| Potion | FFV's own row | 40 | 70 (FFV: 40) |
+| Hi-Potion | FFV's own row | 150 | 400 (FFV: 360) |
 | X-Potion | new, copy of Hi-Potion | 0 | 0 |
-| Ether | FFV's own row | 150 | 1500 |
+| Ether | FFV's own row | 150 | 400 (FFV: 1500) |
 | Dry Ether | new, copy of Ether | 0 | 0 |
-| Elixir | FFV's own row | 0 | 50000 |
-| Phoenix Down | FFV's own row | 500 | 1000 |
-| Antidote | FFV's own row | 50 | 30 |
-| Eye Drops | FFV's own row | 50 | 20 |
+| Elixir | FFV's own row | 0 | 50000 (FFV: 50000) |
+| Phoenix Down | FFV's own row | 500 | 1500 (FFV: 1000) |
+| Antidote | FFV's own row | 50 | 70 (FFV: 30) |
+| Eye Drops | FFV's own row | 50 | 70 (FFV: 20) |
 | Echo Grass | new, copy of Eye Drops | 50 | 70 |
-| Gold Needle | FFV's own row | 500 | 150 |
+| Gold Needle | FFV's own row | 500 | 1500 (FFV: 150) |
 | Remedy | new, copy of Eye Drops | 1500 | 3200 |
 | Sleeping Bag | new, copy of Tent | 50 | 70 |
-| Tent | FFV's own row | 160 | 250 |
-| Cottage | FFV's own row | 2000 | 600 |
+| Tent | FFV's own row | 160 | 400 (FFV: 250) |
+| Cottage | FFV's own row | 2000 | 3300 (FFV: 600) |
 | Giant's Tonic | new, copy of Goliath Tonic | 1500 | 3200 |
 | Strength Tonic | new, copy of Power Drink | 1000 | 2000 |
 | Protect Drink | new, copy of Iron Draft | 1000 | 2000 |
@@ -346,19 +358,20 @@ Weapons each job can equip among FFI's chest weapons, and with the FFV-only piec
 
 ### FFV-only pieces in shops
 
-| For | Elfheim | Melmond | Crescent Lake | Gaia |
-|---|---|---|---|---|
-| Dragoon (spears) |  | Spear, Mythril Spear | Trident | Heavy Lance |
-| Ranger (bows) |  | Silver Bow | Flame Bow, Frost Bow, Thunder Bow | Killer Bow |
-| Bard (harps) |  | Silver Harp | Dream Harp | Lamia's Harp |
-| Geomancer (bells) |  |  | Diamond Bell | Gaia Bell |
-| Beastmaster (whips) |  | Whip | Blitz Whip | Chain Whip |
-| Samurai (katanas) |  | Ashura | Kotetsu | Osafune |
-| rod casters (rods) |  | Rod | Flame Rod, Frost Rod, Thunder Rod | Poison Rod |
-| Ninja (Throw) |  | Flame Scroll, Water Scroll, Lightning Scroll |  | Shuriken |
-| Chemist (Mix) |  | Maiden's Kiss, Holy Water | Turtle Shell |  |
-| Dancer (dancer gear) |  |  |  |  |
-| light-armor classes (robes) | Cotton Robe | Silk Robe | Sage's Surplice | Gaia Gear, Luminous Robe |
+| For | Pravoka | Elfheim | Melmond | Crescent Lake | Gaia |
+|---|---|---|---|---|---|
+| Dragoon (spears) |  | Spear, Mythril Spear | Trident, Wind Spear | Heavy Lance | Twin Lance |
+| Ranger (bows) |  |  | Silver Bow | Flame Bow, Frost Bow, Thunder Bow | Killer Bow |
+| Bard (harps) |  |  | Silver Harp | Dream Harp | Lamia's Harp |
+| Geomancer (bells) |  |  |  | Diamond Bell | Gaia Bell |
+| Beastmaster (whips) |  |  | Whip | Blitz Whip | Chain Whip |
+| Samurai (katanas) |  |  | Ashura | Kotetsu | Osafune |
+| rod casters (rods) |  |  | Rod | Flame Rod, Frost Rod, Thunder Rod | Poison Rod |
+| Ninja (Throw) |  |  | Flame Scroll, Water Scroll, Lightning Scroll |  | Shuriken |
+| Chemist (Mix) |  |  | Maiden's Kiss, Holy Water | Turtle Shell |  |
+| Dancer (dancer gear) |  |  |  |  |  |
+| light-armor classes (robes) |  | Cotton Robe | Silk Robe | Sage's Surplice | Gaia Gear, Luminous Robe |
+| light armor | Copper Cuirass | Kenpo Gi | Silver Plate | Ninja Suit, Power Sash | Diamond Plate |
 
 Robe classes (FFV's robes besides FFV's own robe wearers): White Mage, Black Mage.
 
@@ -401,20 +414,22 @@ Merged pieces cost FFI's price; FFV-only pieces cost what an FFI piece of their 
 | Ashura | 5800 | 830 | power 42 |
 | Blitz Whip | 2200 | 830 | power 42 |
 | Chain Whip | 3300 | 8000 | power 52, within Gaia's 8000-16000 |
-| Cotton Robe | 300 | 790 | power 2 |
+| Copper Cuirass | 350 | 840 | power 3 |
+| Cotton Robe | 300 | 660 | power 2 |
 | Dagger | 300 | 400 | FFI's price (merged) |
-| Diamond Armlet | 4000 | 20000 | FFI's price (merged) |
 | Diamond Bell | 500 | 800 | power 24, within Crescent Lake's 800-4000 |
+| Diamond Plate | 6000 | 12000 | power 13, within Gaia's 4550-9100, special |
 | Dream Harp | 1600 | 800 | power 25, within Crescent Lake's 800-4000 |
 | Flame Bow | 2500 | 4000 | power 39, within Crescent Lake's 800-4000, special, at least Crescent Lake's middle plain price 4000 |
 | Flame Rod | 750 | 4000 | power 16, within Crescent Lake's 800-4000, special, at least Crescent Lake's middle plain price 4000 |
 | Frost Bow | 2500 | 4000 | power 39, within Crescent Lake's 800-4000, special, at least Crescent Lake's middle plain price 4000 |
 | Frost Rod | 750 | 4000 | power 16, within Crescent Lake's 800-4000, special, at least Crescent Lake's middle plain price 4000 |
 | Gaia Bell | 9000 | 8000 | power 35, within Gaia's 8000-16000 |
-| Gaia Gear | 2000 | 4600 | power 8, within Gaia's 4550-12000 |
-| Heavy Lance | 8100 | 8000 | power 54, within Gaia's 8000-16000 |
+| Gaia Gear | 2000 | 4600 | power 8, within Gaia's 4550-9100 |
+| Heavy Lance | 8100 | 2500 | power 54 |
 | Iron Armor | 500 | 1600 | FFI's price (merged) |
 | Iron Shield | 390 | 380 | FFI's price (merged) |
+| Kenpo Gi | 450 | 1500 | power 5 |
 | Killer Bow | 5000 | 8000 | power 49, within Gaia's 8000-16000 |
 | Knife | 150 | 20 | FFI's price (merged) |
 | Kotetsu | 11800 | 3200 | power 58 |
@@ -427,20 +442,23 @@ Merged pieces cost FFI's price; FFV-only pieces cost what an FFI piece of their 
 | Mythril Knife | 450 | 1600 | FFI's price (merged) |
 | Mythril Shield | 590 | 3300 | FFI's price (merged) |
 | Mythril Spear | 790 | 500 | power 30 |
+| Ninja Suit | 3000 | 4700 | power 9 |
 | Osafune | 8800 | 8000 | power 51, within Gaia's 8000-16000 |
 | Poison Rod | 1500 | 16000 | power 32, within Gaia's 8000-16000, special, at least Gaia's middle plain price 16000 |
-| Power Armlet | 2500 | 12000 | FFI's price (merged) |
+| Power Sash | 4500 | 6200 | power 11, within Crescent Lake's 1650-4800, special |
 | Sage's Surplice | 1000 | 3300 | power 6, within Crescent Lake's 1650-4800, special, at least Crescent Lake's middle plain price 3300 |
 | Silk Robe | 500 | 1100 | power 4 |
-| Silver Armlet | 500 | 1600 | FFI's price (merged) |
 | Silver Bow | 1500 | 640 | power 38 |
 | Silver Harp | 800 | 200 | power 15, within Melmond's 200-2500 |
+| Silver Plate | 600 | 2400 | power 7 |
 | Spear | 100 | 250 | power 25 |
 | Staff | 200 | 20 | FFI's price (merged) |
 | Thunder Bow | 2500 | 4000 | power 39, within Crescent Lake's 800-4000, special, at least Crescent Lake's middle plain price 4000 |
 | Thunder Rod | 750 | 4000 | power 16, within Crescent Lake's 800-4000, special, at least Crescent Lake's middle plain price 4000 |
-| Trident | 2700 | 4000 | power 38, within Crescent Lake's 800-4000, special, at least Crescent Lake's middle plain price 4000 |
+| Trident | 2700 | 960 | power 38, special, at least Melmond's middle plain price 960 |
+| Twin Lance | 10800 | 8000 | power 61, within Gaia's 8000-16000 |
 | Whip | 1100 | 330 | power 26 |
+| Wind Spear | 5400 | 2000 | power 44, special |
 
 ### Shops
 
@@ -454,34 +472,34 @@ never sold are in the town of their level; then the FFV-only ladders.
 | Corneria | Weapons | 1001 | Nunchaku, Knife, Staff, Rapier, Hammer |
 | Corneria | Armor | 1002 | Clothes, Leather Armor, Chain Mail |
 | Corneria | Items | 1003 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage |
-| Corneria | White Magic | 1004 | Cure, Dia, Libra, Protect, Blink |
+| Corneria | White Magic | 1004 | Cure, Dia, Libra, Protect |
 | Corneria | Black Magic | 1005 | Fire, Thunder, Sleep, Focus |
 | Pravoka | Weapons | 1006 | Hammer, Broadsword Ⅰ, Battle Axe Ⅰ, Scimitar |
-| Pravoka | Armor | 1007 | Leather Armor, Chain Mail, Iron Armor, Leather Shield, Leather Gloves |
+| Pravoka | Armor | 1007 | Leather Armor, Chain Mail, Iron Armor, Leather Shield, Leather Gloves, Copper Cuirass |
 | Pravoka | Items | 1008 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage |
 | Pravoka | White Magic | 1009 | Invis, Blindna, Silence, NulShock, Mini |
 | Pravoka | Black Magic | 1010 | Blizzard, Dark, Poison, Toad |
-| Elfheim | Weapons | 1011 | Iron Nunchaku, Dagger, Crosier, Saber |
-| Elfheim | Armor | 1012 | Iron Armor, Silver Armlet, Iron Shield, Leather Cap, Helm, Cotton Robe |
+| Elfheim | Weapons | 1011 | Iron Nunchaku, Dagger, Crosier, Saber, Spear, Mythril Spear |
+| Elfheim | Armor | 1012 | Iron Armor, Silver Armlet, Iron Shield, Leather Cap, Helm, Cotton Robe, Kenpo Gi |
 | Elfheim | Items | 1013 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage |
 | Elfheim | White Magic | 1014 | Cura, Diara, NulBlaze, Heal, Confuse |
 | Elfheim | White Magic | 1015 | Poisona, Vox, NulFrost |
 | Elfheim | Black Magic | 1016 | Fira, Thundara, Focara |
 | Elfheim | Black Magic | 1017 | Sleepra, Blizzara |
-| Melmond | Weapons | 1018 | Crosier, Saber, Longsword Ⅰ, Falchion, Spear, Mythril Spear, Silver Bow, Silver Harp, Whip, Ashura, Rod, Flame Scroll, Water Scroll, Lightning Scroll, Maiden's Kiss, Holy Water |
-| Melmond | Armor | 1019 | Knight's Armor, Silver Armlet, Great Helm, Bronze Gloves, Steel Gloves, Silk Robe |
+| Melmond | Weapons | 1018 | Crosier, Saber, Longsword Ⅰ, Falchion, Trident, Wind Spear, Silver Bow, Silver Harp, Whip, Ashura, Rod, Flame Scroll, Water Scroll, Lightning Scroll, Maiden's Kiss, Holy Water |
+| Melmond | Armor | 1019 | Knight's Armor, Great Helm, Bronze Gloves, Steel Gloves, Silk Robe, Silver Plate |
 | Melmond | White Magic | 1020 | Raise, Shell, Esuna, Curaga, Diaga, Healara |
 | Melmond | Black Magic | 1021 | Drain, Bio, Firaga, Scourge |
-| Crescent Lake | Weapons | 1022 | Mythril Knife, Mythril Sword Ⅰ, Mythril Hammer, Mythril Axe, Trident, Flame Bow, Frost Bow, Thunder Bow, Dream Harp, Diamond Bell, Blitz Whip, Kotetsu, Flame Rod, Frost Rod, Thunder Rod |
-| Crescent Lake | Armor | 1023 | Mythril Mail, Mythril Shield, Buckler, Mythril Helm Ⅰ, Mythril Gloves Ⅰ, Sage's Surplice |
+| Crescent Lake | Weapons | 1022 | Mythril Knife, Mythril Sword Ⅰ, Mythril Hammer, Mythril Axe, Heavy Lance, Flame Bow, Frost Bow, Thunder Bow, Dream Harp, Diamond Bell, Blitz Whip, Kotetsu, Flame Rod, Frost Rod, Thunder Rod |
+| Crescent Lake | Armor | 1023 | Mythril Mail, Mythril Shield, Buckler, Mythril Helm Ⅰ, Mythril Gloves Ⅰ, Sage's Surplice, Ninja Suit, Power Sash |
 | Crescent Lake | Items | 1024 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage, Turtle Shell |
-| Crescent Lake | White Magic | 1025 | Stona, Protera, Invisira, Reflect, Berserk |
+| Crescent Lake | White Magic | 1025 | Stona, Protera, Blink, Invisira, Reflect, Berserk |
 | Crescent Lake | Black Magic | 1026 | Quake, Thundaga, Death |
 | Onrac | Items | 1027 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage |
 | Onrac | White Magic | 1028 | NulDeath, Healaga |
 | Onrac | Black Magic | 1029 | Dark |
-| Gaia | Weapons | 1030 | Cat Claws, Heavy Lance, Killer Bow, Lamia's Harp, Gaia Bell, Chain Whip, Osafune, Poison Rod, Shuriken |
-| Gaia | Armor | 1031 | Power Armlet, Protect Ring Ⅰ, Gaia Gear, Luminous Robe |
+| Gaia | Weapons | 1030 | Cat Claws, Twin Lance, Killer Bow, Lamia's Harp, Gaia Bell, Chain Whip, Osafune, Poison Rod, Shuriken |
+| Gaia | Armor | 1031 | Power Armlet, Protect Ring Ⅰ, Gaia Gear, Luminous Robe, Diamond Plate |
 | Gaia | Items | 1032 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage |
 | Gaia | White Magic | 1033 | Curaga, Diaja |
 | Gaia | Black Magic | 1034 | Break, Blizzaga, Osmose |
