@@ -250,47 +250,46 @@ internal static class FfiMaps
                 }
             }
         }
-        if (root["layers"] is JsonArray top) { Walk(top); SecretShop(top, mapName); }
+        if (root["layers"] is JsonArray top) { Walk(top); Sellers(top, mapName); }
         dropped = gone;
         return root.ToJsonString();
     }
 
-    // the secret Time Magic shop (5.3, docs/ITEMS.md decision 6): in a magic town's Black Magic shop, a copy of
-    // the clerk stands in a back corner as an old man (FFI's sprite 28) and sells our group 1301+
-    // (FfiMapRows.SecretShops, tools/maps/gen.py). New object and entity ids follow the map's highest.
-    private const int SecretSprite = 28;
-    private static void SecretShop(JsonArray layers, string mapName)
+    // the special sellers (5.3, docs/ITEMS.md): a magus (Time Magic) in the Black Magic shop, a dark knight
+    // (Spellblade) in the weapon shop, a bard (songs) in the White Magic shop, a hooded figure (summons) in the
+    // church. tools/maps/gen.py places them and writes each as a shopkeeper object (FfiMapRows.Sellers); here they
+    // get object and entity ids after the map's highest, next to the map's people. Left out when their sprite
+    // did not load.
+    private static void Sellers(JsonArray layers, string mapName)
     {
-        var shop = FfiMapRows.SecretShops.FirstOrDefault(s => s.Map == mapName);
-        if (shop.Map == null || !FfiMapObjects.Has(SecretSprite)) return;
+        var mine = FfiMapRows.Sellers.Where(s => s.Map == mapName).ToList();
+        if (mine.Count == 0) return;
         int maxId = 0, maxEntity = 0;
-        JsonNode clerk = null; JsonArray where = null;
+        JsonArray where = null, first = null;
         void Scan(JsonArray ls)
         {
             foreach (var l in ls)
             {
                 if (l?["layers"] is JsonArray sub) Scan(sub);
                 if (l?["objects"] is not JsonArray objs) continue;
+                first ??= objs;
                 foreach (var o in objs)
                 {
                     maxId = Math.Max(maxId, (int)o!["id"]!);
                     if (Prop(o, "entity_id") is JsonNode e) maxEntity = Math.Max(maxEntity, (int)e["value"]!);
-                    if ((int?)Prop(o, "object_type")?["value"] == Shopkeeper && (int?)Prop(o, "product_group_id")?["value"] == 1000 + shop.Clerk)
-                    { clerk = o; where = objs; }
+                    if ((int?)Prop(o, "object_type")?["value"] is Person or Shopkeeper) where ??= objs;
                 }
             }
         }
         Scan(layers);
-        if (clerk == null) { Plugin.L.LogWarning($"[MAPS] {mapName}: no Black Magic clerk for the secret shop"); return; }
-        var o2 = JsonNode.Parse(clerk.ToJsonString())!;
-        o2["id"] = maxId + 1;
-        o2["name"] = "secret Time Magic shop";
-        o2["x"] = shop.X; o2["y"] = shop.Y;
-        Prop(o2, "entity_id")!["value"] = maxEntity + 1;
-        Prop(o2, "asset_id")!["value"] = 1000 + SecretSprite;
-        Prop(o2, "product_group_id")!["value"] = shop.Group;
-        Prop(o2, "link_object_id")!["value"] = 0;          // the clerk's counter relay stays the clerk's
-        where!.Add(o2);
+        foreach (var s in mine)
+        {
+            var o = JsonNode.Parse(s.Json)!;
+            if (!FfiMapObjects.HasRow((int)Prop(o, "asset_id")!["value"]!)) { Plugin.L.LogWarning($"[MAPS] {mapName}: no sprite for the {s.Kind} seller"); continue; }
+            o["id"] = ++maxId;
+            Prop(o, "entity_id")!["value"] = ++maxEntity;
+            (where ?? first)?.Add(o);
+        }
     }
 
     private static JsonNode Prop(JsonNode obj, string name)

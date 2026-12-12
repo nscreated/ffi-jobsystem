@@ -34,6 +34,8 @@ internal static class FfiMapObjects
 
     // true when FFI's field sprite is usable as mapobject 1000 + FFI id (after Load)
     internal static bool Has(int ffiId) => Ids.Contains(1000 + ffiId);
+    // true when our mapobject row (any id: 1000 + FFI id, or 1900 + FFIII job for the sellers' FFIII sprites) loaded
+    internal static bool HasRow(int row) => Ids.Contains(row);
 
     // opens the bundles and registers the assets (needs the path table)
     internal static void Load(Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Collections.Generic.Dictionary<string, string>> pm)

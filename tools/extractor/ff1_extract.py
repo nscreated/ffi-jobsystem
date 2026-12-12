@@ -463,13 +463,21 @@ def extract_scene_effects(UnityPy, bmap_ffi, out):
     return total
 
 
-def extract_mapobjects(UnityPy, bmap_ffi, out):
+# FFIII job field sprites for the special sellers in FFI's towns (FfiMaps sellers): Magus (Time Magic), Bard
+# (songs), Dark Knight (Spellblade); the mod's mapobject rows 1900 + FFIII job id (tools/maps/gen.py)
+FF3_SELLERS = ["mo_ff3_p012_c00", "mo_ff3_p018_c00", "mo_ff3_p019_c00"]
+
+
+def extract_mapobjects(UnityPy, bmap_ffi, out, bmap_ff3=None):
     """FFI's field sprites (people, objects, event characters, vehicles: every mo_* bundle FFI has) -> mapobject/
     with manifest.tsv; path-table key = the asset's file name (FFV: mo_ff5_n011_c00[Default_00]); the mod loads
-    them as mapobject rows 1000 + FFI id (FfiMapObjects)."""
+    them as mapobject rows 1000 + FFI id (FfiMapObjects). With FFIII's install, also FF3_SELLERS."""
     bases = sorted(b for b in bmap_ffi if re.match(r"^mo_ff\d_[a-z]\d{3}_c\d{2}$", b))
     dest = os.path.join(out, "mapobject")
     n, rows = copy_bundles(UnityPy, bmap_ffi, bases, dest, key=os.path.basename)
+    if bmap_ff3:
+        m, more = copy_bundles(UnityPy, bmap_ff3, FF3_SELLERS, dest, key=os.path.basename)
+        n += m; rows += more
     write_manifest(dest, rows)
     return n
 
@@ -705,7 +713,7 @@ def main():
 
     print("\n- mapobject: ff1 field sprites as bundles (people, objects, event characters, vehicles)")
     try:
-        n = extract_mapobjects(UnityPy, bmaps["ff1"], out)
+        n = extract_mapobjects(UnityPy, bmaps["ff1"], out, bmaps.get("ff3"))
         manifest["mapobject"] = n
         print(f"  OK: {n} bundles" if n else "  FAILED: none found")
         if not n:

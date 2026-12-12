@@ -8,6 +8,7 @@ derives map behaviour from the name). The world map (FFI map 1) is WorldMap's.
 Field sprites: mapobject 1000 + FFI mapobject id (FFI's mo_* bundles, ff1-cache/mapobject).
 Music: 1000 + FFI bgm id (FfiMusic registers FFI's tracks); map titles and area names as MSG_FF1_* keys.
 """
+import collections
 import os
 import sys
 
@@ -71,6 +72,7 @@ for a in table("ffi", "area"):
 # as se_asset 1000 + FFI id (FFV ships the ff1_se group; ff0_* sounds have the same ids in both games); the
 # tracks the scripts play join the map tracks
 script_rows = [f'{1000 + int(r["id"])},{r["script_name"]}' for r in table("ffi", "script")]
+_script_name = {int(r["id"]): r["script_name"] for r in table("ffi", "script")}
 se_rows = [f'{1000 + int(r["id"])},{r["se_name"]},{r["asset_name"]},0' for r in table("ffi", "se_asset") if r["se_name"] == "ff1_se"]
 import glob as _glob, json as _json
 CACHE_MAPS = os.path.expanduser("~/.steam/root/steamapps/common/FINAL FANTASY V PR/BepInEx/ff1-cache/map")
@@ -78,37 +80,85 @@ for _f in _glob.glob(os.path.join(CACHE_MAPS, "Map_*", "*", "sc_*.json")):
     for _m in _json.load(open(_f, encoding="utf-8"))["Mnemonics"]:
         if _m["mnemonic"] == "PlayBGM" and _m["operands"]["iValues"][0] > 0: bgms.add(_m["operands"]["iValues"][0])
 
-# secret Time Magic shops (docs/ITEMS.md decision 6): in each magic town's (first) Black Magic shop, an old man
-# in the back corner sells group 1301 + i (tools/items/gen.py TOWNS order): the walkable tile of the back row
-# farthest from the clerk (collision 0 = walkable; object x, y = tile top-left)
-SECRET_TOWNS = [5, 10, 16, 21, 26, 29, 34]      # FFI's Black Magic group of Corneria .. Gaia
+# special sellers (docs/ITEMS.md decision 6, user design 2026-12-12): a magus sells Time Magic in the Black Magic
+# shop, a dark knight Spellblades in the weapon shop, a bard songs in the White Magic shop, a hooded figure summons
+# in the church (tools/items/sellers.json: kind, where, FFI's group there, our product group). Each stands on the
+# reachable back-row tile farthest from the shop's clerk (or the priest), with a free tile below to talk from
+# (collision 0 = walkable; object x, y = tile top-left). The seller is a copy of a shopkeeper (Corneria's Black
+# Magic clerk) with its sprite, group and position; FfiMaps adds it with new object / entity ids.
+SELLER_SPRITE = {"time": 1913, "blade": 1920, "song": 1919, "summon": 1084}   # FFIII Magus / Dark Knight / Bard (1900 + FFIII job), FFI's hooded figure 84
+SELLER_NAME = {"time": "Time Magic seller", "blade": "Spellblade seller", "song": "song seller", "summon": "summon seller"}
+FF3_SPRITES = [(1913, "mo_ff3_p012_c00"), (1919, "mo_ff3_p018_c00"), (1920, "mo_ff3_p019_c00")]
 def _objects(layers):
     for L in layers:
         yield from _objects(L.get("layers", []))
         yield from L.get("objects", [])
-secrets = []
+def _props(o): return {x["name"]: x["value"] for x in o.get("properties", [])}
+_sellers_in = _json.load(open(os.path.join(HERE, "..", "items", "sellers.json"), encoding="utf-8"))
+_template = None
+_anchors = {}                                    # (where, FFI group) -> (map, map dir, anchor object, objects)
 for _f in sorted(_glob.glob(os.path.join(CACHE_MAPS, "Map_*", "*", "entity_default.json"))):
-    _mapname = os.path.basename(os.path.dirname(_f))
-    for _o in _objects(_json.load(open(_f, encoding="utf-8"))["layers"]):
-        _p = {x["name"]: x["value"] for x in _o.get("properties", [])}
-        if _p.get("object_type") != 17 or _p.get("product_group_id") not in SECRET_TOWNS: continue
-        _col = _json.load(open(os.path.join(os.path.dirname(_f), "collision.json"), encoding="utf-8"))["layers"][0]
-        _w, _d = _col["width"], _col["data"]
-        _cx, _cy = int(_o["x"]) // 16, int(_o["y"]) // 16
-        # tiles reachable from the entrance (flood fill); the clerk's tile and the one below it (to talk from)
-        _entry = next(o for o in _objects(_json.load(open(_f, encoding="utf-8"))["layers"])
-                      if any(q["name"] == "object_type" and q["value"] == 0 for q in o["properties"]))
-        _seen = {(int(_entry["y"]) // 16, int(_entry["x"]) // 16)}; _st = list(_seen)
-        while _st:
-            _a, _b = _st.pop()
-            for _n in ((_a + 1, _b), (_a - 1, _b), (_a, _b + 1), (_a, _b - 1)):
-                if 0 <= _n[0] < len(_d) // _w and 0 <= _n[1] < _w and _d[_n[0] * _w + _n[1]] == 0 and _n not in _seen:
-                    _seen.add(_n); _st.append(_n)
-        _free = [(r, c) for r, c in _seen if (r + 1, c) in _seen and (r, c) != (_cy, _cx) and (r + 1, c) != (_cy + 1, _cx)]
-        _top = min(r for r, c in _free)
-        _r, _c = max(((r, c) for r, c in _free if r == _top), key=lambda t: (abs(t[1] - _cx), -t[1]))
-        secrets.append((_mapname, _p["product_group_id"], _c * 16, _r * 16, 1301 + SECRET_TOWNS.index(_p["product_group_id"])))
-assert len(secrets) == len(SECRET_TOWNS), secrets
+    _dir = os.path.dirname(_f); _mapname = os.path.basename(_dir)
+    _objs = list(_objects(_json.load(open(_f, encoding="utf-8"))["layers"]))
+    for _o in _objs:
+        _p = _props(_o)
+        if _p.get("object_type") == 17:
+            if _p.get("product_group_id") == 5 and _mapname == "Map_20021_6": _template = _o
+            for _w in ("weapon", "black", "white"): _anchors.setdefault((_w, _p["product_group_id"]), (_mapname, _dir, _o, _objs))
+        elif _p.get("object_type") == 6 and _p.get("script_id", 0) > 0:
+            _sc = os.path.join(_dir, f'{_script_name.get(_p["script_id"], "")}.json')
+            if os.path.basename(_sc).startswith("sc_chu_") and os.path.exists(_sc):
+                for _m in _json.load(open(_sc, encoding="utf-8"))["Mnemonics"]:
+                    if _m["mnemonic"] == "SetGilTag": _anchors[("church", _m["operands"]["iValues"][0])] = (_mapname, _dir, _o, _objs)
+sellers = []
+_taken = collections.defaultdict(set)            # map -> tiles given to sellers (and the tiles below them)
+for _s in _sellers_in:
+    _mapname, _dir, _o, _objs = _anchors[(_s["where"], _s["ffi_group"])]
+    _col = _json.load(open(os.path.join(_dir, "collision.json"), encoding="utf-8"))["layers"][0]
+    _w, _d = _col["width"], _col["data"]
+    _cx, _cy = int(_o["x"]) // 16, int(_o["y"]) // 16
+    _tile = lambda o: (int(o["y"]) // 16, int(o["x"]) // 16)
+    _busy = {_tile(o) for o in _objs if _props(o).get("object_type") in (3, 5, 6, 7, 16, 17)}
+    _talk = {(_tile(o)[0] + 1, _tile(o)[1]) for o in _objs if _props(o).get("object_type") in (6, 16, 17)}
+    _exits = {_tile(o) for o in _objs if _props(o).get("object_type") == 3}
+    _busy |= _talk | _taken[_mapname]
+    _entry = _tile(next(o for o in _objs if _props(o).get("object_type") == 0))
+    _H = len(_d) // _w
+    def _reach(blocked):
+        """tiles reachable from the entrance (flood fill) with these tiles blocked"""
+        seen = {_entry}; st = [_entry]
+        while st:
+            a_, b_ = st.pop()
+            for n in ((a_ + 1, b_), (a_ - 1, b_), (a_, b_ + 1), (a_, b_ - 1)):
+                if 0 <= n[0] < _H and 0 <= n[1] < _w and _d[n[0] * _w + n[1]] == 0 and n not in seen and n not in blocked:
+                    seen.add(n); st.append(n)
+        return seen
+    _seen = _reach(set())
+    _needed = (_talk | _exits | {_entry}) & _seen
+    _blocked = _taken[_mapname] - {t for t in _taken[_mapname] if t in _talk}
+    _free = [(r, c) for r, c in _seen if (r + 1, c) in _seen and (r, c) not in _busy and (r + 1, c) not in _busy]
+    # a seller must not cut anyone off: everything needed stays reachable, and its own talk tile too
+    _ok = []
+    for r, c in sorted(_free, key=lambda t: (t[0], -abs(t[1] - _cx), t[1])):
+        reach = _reach(_blocked | {(r, c)})
+        if (_needed - {(r, c)}) <= reach and (r + 1, c) in reach: _ok.append((r, c)); break
+    if _s["where"] == "church":
+        # FFI's churches are one aisle wide: the hooded figure stands beside the aisle (on a pew tile), and the
+        # player talks to them from the aisle, two tiles below the priest's talk tile
+        _ok = [(r, c) for r in range(_cy + 3, _H) for c in (_cx + 1, _cx - 1)
+               if _d[r * _w + c] != 0 and (r, _cx) in _seen and (r, _cx) not in _busy and (r, c) not in _busy][:1]
+    if not _ok: raise SystemExit(f"no place for the {_s['kind']} seller in {_mapname}")
+    _r, _c = _ok[0]
+    _taken[_mapname] |= {(_r, _c), (_r + 1, _c)}
+    _obj = _json.loads(_json.dumps(_template))
+    _obj["name"] = SELLER_NAME[_s["kind"]]; _obj["x"] = _c * 16; _obj["y"] = _r * 16
+    for _q in _obj["properties"]:
+        if _q["name"] == "asset_id": _q["value"] = SELLER_SPRITE[_s["kind"]]
+        elif _q["name"] == "product_group_id": _q["value"] = _s["group"]
+        elif _q["name"] in ("message_key", "close_message_key") and _q["value"]: _q["value"] = "MSG_FF1_" + _q["value"][4:]
+        elif _q["name"] in ("link_object_id", "script_id"): _q["value"] = 0
+    sellers.append((_mapname, _s["kind"], _c * 16, _r * 16, _json.dumps(_obj, ensure_ascii=False, separators=(",", ":"))))
+assert len(sellers) == len(_sellers_in)
 
 # churches (5.3): the priests give up healing and sell counsel instead, one random hint per visit (FfiScripts
 # builds their script; FfiScripts.Hint hands out the next line). Hints say how this game differs from FFI.
@@ -241,6 +291,8 @@ for r in table("ffi", "mapobject"):
     if name.startswith("ef_ff1_m_") and name in _ffv_mo: ffv_mapobjects.append((int(r["id"]), _ffv_mo[name]))
     elif name.startswith("mo_") or name.startswith("ef_ff1_m_"):
         mapobjects.append(f'{1000 + int(r["id"])},{name},{r["shadow_type"]},{r["shadow_name"]}')
+_person = next(r for r in table("ffi", "mapobject") if r["id"] == "28")       # a person's shadow
+for _id, _name in FF3_SPRITES: mapobjects.append(f'{_id},{_name},{_person["shadow_type"]},{_person["shadow_name"]}')
 
 
 def cs_str(s):
@@ -268,9 +320,9 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     f.write("    public static readonly string[] ChurchHints =\n    {\n")
     for h in CHURCH_HINTS: f.write(f"        {cs_str(h)},\n")
     f.write("    };\n\n")
-    f.write("    /// <summary>Secret Time Magic shopkeepers: (map, FFI's Black Magic group there, x, y, our product group).</summary>\n")
-    f.write("    public static readonly (string Map, int Clerk, int X, int Y, int Group)[] SecretShops =\n    {\n")
-    for e in secrets: f.write(f'        ("{e[0]}", {e[1]}, {e[2]}, {e[3]}, {e[4]}),\n')
+    f.write("    /// <summary>Special sellers: (map, kind, x, y, the seller's object as JSON).</summary>\n")
+    f.write("    public static readonly (string Map, string Kind, int X, int Y, string Json)[] Sellers =\n    {\n")
+    for e in sellers: f.write(f'        ("{e[0]}", "{e[1]}", {e[2]}, {e[3]}, {cs_str(e[4])}),\n')
     f.write("    };\n\n")
     f.write(cs_list("Se", se_rows))
     f.write("    /// <summary>FFI's random battles per map: (map, steps min, max, subtract, monster set); with [Monsters] Ffi = On.</summary>\n")

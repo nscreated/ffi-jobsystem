@@ -433,37 +433,39 @@ Merged pieces cost FFI's price; FFV-only pieces cost what an FFI piece of their 
 
 ### Shops
 
-FFI's lists with our rows; Time spells in each town's secret shop (with FFV's Time spells up to the town's
-level, each in the first town); Spellblades in the Black Magic shops by level; the FFV-only ladders.
+FFI's lists with our rows. Time spells (with FFV's Time spells up to the town's level, each in the first
+town) are sold by a magus in the Black Magic shop; Spellblades by a dark knight in the weapon shop; songs by
+a bard in the White Magic shop; summons by a hooded figure in the church. FFV's White / Black spells FFI
+never sold are in the town of their level; then the FFV-only ladders.
 
 | Town | Shop | Group | Sells |
 |---|---|---|---|
 | Corneria | Weapons | 1001 | Nunchaku, Knife, Staff, Rapier, Hammer |
 | Corneria | Armor | 1002 | Clothes, Leather Armor, Chain Mail |
 | Corneria | Items | 1003 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage |
-| Corneria | White Magic | 1004 | Cure, Dia, Protect, Blink |
-| Corneria | Black Magic | 1005 | Fire, Sleep, Focus, Thunder, Fire (blade), Blizzard (blade), Thunder (blade), Dark (blade) |
+| Corneria | White Magic | 1004 | Cure, Dia, Libra, Protect, Blink |
+| Corneria | Black Magic | 1005 | Fire, Thunder, Sleep, Focus |
 | Pravoka | Weapons | 1006 | Hammer, Broadsword Ⅰ, Battle Axe Ⅰ, Scimitar |
 | Pravoka | Armor | 1007 | Leather Armor, Chain Mail, Iron Armor, Leather Shield, Leather Gloves |
 | Pravoka | Items | 1008 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage |
-| Pravoka | White Magic | 1009 | Blindna, Silence, NulShock, Invis |
-| Pravoka | Black Magic | 1010 | Blizzard, Dark, Poison (blade), Silence (blade), Sleep (blade), Hold (blade) |
+| Pravoka | White Magic | 1009 | Invis, Blindna, Silence, NulShock, Mini |
+| Pravoka | Black Magic | 1010 | Blizzard, Dark, Poison, Toad |
 | Elfheim | Weapons | 1011 | Iron Nunchaku, Dagger, Crosier, Saber |
 | Elfheim | Armor | 1012 | Iron Armor, Silver Armlet, Iron Shield, Leather Cap, Helm, Cotton Robe |
 | Elfheim | Items | 1013 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage |
 | Elfheim | White Magic | 1014 | Cura, Diara, NulBlaze, Heal, Confuse |
-| Elfheim | White Magic | 1015 | Poisona, NulFrost, Vox |
-| Elfheim | Black Magic | 1016 | Fira, Thundara, Focara, Fira (blade), Blizzara (blade), Thundara (blade) |
+| Elfheim | White Magic | 1015 | Poisona, Vox, NulFrost |
+| Elfheim | Black Magic | 1016 | Fira, Thundara, Focara |
 | Elfheim | Black Magic | 1017 | Sleepra, Blizzara |
 | Melmond | Weapons | 1018 | Crosier, Saber, Longsword Ⅰ, Falchion, Spear, Mythril Spear, Silver Bow, Silver Harp, Whip, Ashura, Rod, Flame Scroll, Water Scroll, Lightning Scroll, Maiden's Kiss, Holy Water |
 | Melmond | Armor | 1019 | Knight's Armor, Silver Armlet, Great Helm, Bronze Gloves, Steel Gloves, Silk Robe |
-| Melmond | White Magic | 1020 | Curaga, Raise, Diaga, Healara |
-| Melmond | Black Magic | 1021 | Firaga, Scourge, Drain (blade), Break (blade), Bio (blade), Quake (blade) |
+| Melmond | White Magic | 1020 | Raise, Shell, Esuna, Curaga, Diaga, Healara |
+| Melmond | Black Magic | 1021 | Drain, Bio, Firaga, Scourge |
 | Crescent Lake | Weapons | 1022 | Mythril Knife, Mythril Sword Ⅰ, Mythril Hammer, Mythril Axe, Trident, Flame Bow, Frost Bow, Thunder Bow, Dream Harp, Diamond Bell, Blitz Whip, Kotetsu, Flame Rod, Frost Rod, Thunder Rod |
 | Crescent Lake | Armor | 1023 | Mythril Mail, Mythril Shield, Buckler, Mythril Helm Ⅰ, Mythril Gloves Ⅰ, Sage's Surplice |
 | Crescent Lake | Items | 1024 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage, Turtle Shell |
-| Crescent Lake | White Magic | 1025 | Stona, Protera, Invisira |
-| Crescent Lake | Black Magic | 1026 | Thundaga, Death, Quake, Firaga (blade), Blizzaga (blade), Thundaga (blade) |
+| Crescent Lake | White Magic | 1025 | Stona, Protera, Invisira, Reflect, Berserk |
+| Crescent Lake | Black Magic | 1026 | Quake, Thundaga, Death |
 | Onrac | Items | 1027 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage |
 | Onrac | White Magic | 1028 | NulDeath, Healaga |
 | Onrac | Black Magic | 1029 | Dark |
@@ -471,7 +473,7 @@ level, each in the first town); Spellblades in the Black Magic shops by level; t
 | Gaia | Armor | 1031 | Power Armlet, Protect Ring Ⅰ, Gaia Gear, Luminous Robe |
 | Gaia | Items | 1032 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage |
 | Gaia | White Magic | 1033 | Curaga, Diaja |
-| Gaia | Black Magic | 1034 | Blizzaga, Break, Holy (blade), Flare (blade), Osmose (blade) |
+| Gaia | Black Magic | 1034 | Break, Blizzaga, Osmose |
 | Lufenia | White Magic | 1035 | Arise |
 | Lufenia | Black Magic | 1036 | Flare |
 | Gaia | White Magic | 1039 | Holy, NulAll, Dispel |
@@ -489,12 +491,30 @@ level, each in the first town); Spellblades in the Black Magic shops by level; t
 |  | Church | 1204 | 10 gil |
 |  | Church | 1205 | 10 gil |
 |  | Church | 1206 | 10 gil |
-| Corneria | Time Magic (secret) | 1301 | Speed, Slow, Regen |
-| Pravoka | Time Magic (secret) | 1302 | Mute, Haste, Float, Temper |
-| Elfheim | Time Magic (secret) | 1303 | Hold, Gravity, Stop, Teleport, Fear |
-| Melmond | Time Magic (secret) | 1304 | Slowra, Comet, Slowga, Return |
-| Crescent Lake | Time Magic (secret) | 1305 | Stun, Graviga, Hastega, Old |
-| Onrac | Time Magic (secret) | 1306 | Saber |
-| Gaia | Time Magic (secret) | 1307 | Meteor, Quick, Banish |
+| Corneria | Time Magic (Black Magic shop) | 1301 | Speed, Slow, Regen |
+| Pravoka | Time Magic (Black Magic shop) | 1302 | Mute, Haste, Float, Temper |
+| Elfheim | Time Magic (Black Magic shop) | 1303 | Hold, Gravity, Stop, Teleport, Fear |
+| Melmond | Time Magic (Black Magic shop) | 1304 | Slowra, Comet, Slowga, Return |
+| Crescent Lake | Time Magic (Black Magic shop) | 1305 | Stun, Graviga, Hastega, Old |
+| Onrac | Time Magic (Black Magic shop) | 1306 | Saber |
+| Gaia | Time Magic (Black Magic shop) | 1307 | Meteor, Quick, Banish |
+| Corneria | Spellblade (weapon shop) | 1401 | Fire (blade), Blizzard (blade), Thunder (blade), Dark (blade) |
+| Pravoka | Spellblade (weapon shop) | 1402 | Poison (blade), Silence (blade), Sleep (blade), Hold (blade) |
+| Elfheim | Spellblade (weapon shop) | 1403 | Fira (blade), Blizzara (blade), Thundara (blade) |
+| Melmond | Spellblade (weapon shop) | 1404 | Drain (blade), Break (blade), Bio (blade), Quake (blade) |
+| Crescent Lake | Spellblade (weapon shop) | 1405 | Firaga (blade), Blizzaga (blade), Thundaga (blade) |
+| Gaia | Spellblade (weapon shop) | 1407 | Holy (blade), Flare (blade), Osmose (blade) |
+| Corneria | Songs (White Magic shop) | 1501 | Sinewy Etude, Swift Song |
+| Pravoka | Songs (White Magic shop) | 1502 | Mighty March, Mana's Paean |
+| Elfheim | Songs (White Magic shop) | 1503 | Hero's Rime |
+| Melmond | Songs (White Magic shop) | 1504 | Requiem |
+| Crescent Lake | Songs (White Magic shop) | 1505 | Romeo's Ballad |
+| Gaia | Songs (White Magic shop) | 1507 | Alluring Air |
+| Corneria | Summons (church) | 1601 | Chocobo, Sylph, Remora |
+| Pravoka | Summons (church) | 1602 | Shiva, Ramuh, Ifrit |
+| Elfheim | Summons (church) | 1603 | Titan, Golem, Catoblepas |
+| Crescent Lake | Summons (church) | 1605 | Carbuncle, Syldra, Odin |
+| Onrac | Summons (church) | 1606 | Phoenix, Leviathan |
+| Gaia | Summons (church) | 1607 | Bahamut |
 
 <!-- /gen:items -->

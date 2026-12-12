@@ -853,7 +853,16 @@ TOWNS = [  # town, FFV level, weapon, armor, item, [white], [black]
     ("Lufenia", 6, None, None, None, [35], [36]),
 ]
 SPELL_PRICE = [150, 300, 600, 3000, 6000, 10000]   # by FFV level (docs/MAGIC.md)
-SECRET_BASE = 1300                         # secret Time Magic shop of town i: product group 1301 + i
+SECRET_BASE = 1300                         # Time Magic seller of town i: product group 1301 + i
+BLADE_BASE, SONG_BASE, SUMMON_BASE = 1400, 1500, 1600   # Spellblade / song / summon sellers of town i: + 1 + i
+SELLERS = []                               # (kind, where, FFI group there (shop group, church price group), our group)
+SONG_PRICE = {}                            # content -> product coefficient (songs, summons FFV never sells)
+FFV_SPELLS_ADDED = []                      # (town, spell): FFV's White / Black spells FFI never sold
+# songs by level (FFV teaches them at pianos): level -> price SPELL_PRICE, first town of that level
+SONGS = [("Sinewy Etude", 1), ("Swift Song", 1), ("Mighty March", 2), ("Mana's Paean", 2), ("Hero's Rime", 3),
+         ("Requiem", 4), ("Romeo's Ballad", 5), ("Alluring Air", 6)]
+SUMMON_TOWNS = {1: "Corneria", 2: "Pravoka", 3: "Elfheim", 4: "Crescent Lake", 5: "Onrac"}
+CHURCHES = {"Corneria": 201, "Pravoka": 202, "Elfheim": 203, "Crescent Lake": 204, "Onrac": 205, "Gaia": 206}
 INN_PRICES = []                            # (group, price): inns 1101+, churches 1201+
 CHURCH_PRICE = 10                          # a priest's counsel (a hint)
 SHOP_REPORT = []                           # (town, shop, [names])
@@ -918,14 +927,59 @@ def shops():
         if secret in groups:
             groups[secret].sort(key=lambda c: (school(c)[1], c))
             names[secret] = "MSG_FF1_SHOP_TIME"; MESSAGES["MSG_FF1_SHOP_TIME"] = "Time Magic"
-        # Spellblades (FFV's group 4 and ours) up to the town's level: after the town's first black list
-        if blacks:
+        # Spellblades (FFV's group 4 and ours) up to the town's level, each in the first town that reaches it:
+        # sold by a dark knight in the weapon shop (group BLADE_BASE + 1 + i)
+        if wg:
+            blade_group = BLADE_BASE + 1 + i
             for a in sorted(V["ability"], key=lambda a: (int(a["ability_lv"]), int(a["id"]))):
                 if a["ability_group_id"] == "4" and ("4", a["id"]) in VCONT and int(a["ability_lv"]) <= lv:
                     c = int(VCONT[("4", a["id"])]["id"])
-                    if c not in SOLD_BLADES: add(1000 + blacks[0], c); SOLD_BLADES.add(c)
+                    if c not in SOLD_BLADES: add(blade_group, c); SOLD_BLADES.add(c)
             for c, ab, blv, n in MAGIC_BLADES:
-                if blv <= lv and c not in SOLD_BLADES: add(1000 + blacks[0], c); SOLD_BLADES.add(c)
+                if blv <= lv and c not in SOLD_BLADES: add(blade_group, c); SOLD_BLADES.add(c)
+            if blade_group in groups:
+                names[blade_group] = "MSG_FF1_SHOP_BLADE"; MESSAGES["MSG_FF1_SHOP_BLADE"] = "Spellblade"
+                SELLERS.append(("blade", "weapon", wg, blade_group))
+        if secret in groups: SELLERS.append(("time", "black", blacks[0], secret))
+    # FFV's White and Black spells FFI's shops do not sell: the town of their level (its first list of the school)
+    sold = {c for g in groups.values() for c in g}
+    for cid in sorted(vc):
+        sp = school(cid)
+        if not sp or sp[0] not in ("W", "B") or cid >= 6000 or cid in sold or not 1 <= sp[1] <= 6: continue
+        town = next((t for t in TOWNS if t[1] >= sp[1] and (t[5] if sp[0] == "W" else t[6])), None)
+        if town is None: continue
+        add(1000 + (town[5] if sp[0] == "W" else town[6])[0], cid); sold.add(cid)
+        FFV_SPELLS_ADDED.append((town[0], name(cid)))
+    for g in groups:
+        if 1000 < g < 1100: groups[g].sort(key=lambda c: school(c)[1] if school(c) else 0)   # spells by level
+    # songs: a bard in the White Magic shop of the first town of their level
+    by_name = {clean(TV.get(r["mes_id_name"], "")): int(r["id"]) for r in V["content"] if r["type_id"] == "4"}
+    def first_town(level, cond):
+        return next((i for i, t in enumerate(TOWNS) if t[1] >= level and cond(t)), None)
+    for n, lv in SONGS:
+        i = first_town(lv, lambda t: t[5])
+        g = SONG_BASE + 1 + i
+        add(g, by_name[n]); SONG_PRICE[by_name[n]] = SPELL_PRICE[lv - 1]
+        names[g] = "MSG_FF1_SHOP_SONG"; MESSAGES["MSG_FF1_SHOP_SONG"] = "Songs"
+    for i, t in enumerate(TOWNS):
+        if SONG_BASE + 1 + i in groups: SELLERS.append(("song", "white", t[5][0], SONG_BASE + 1 + i))
+    # summons: a hooded figure in the church of the town SUMMON_TOWNS names for their level (Bahamut: Gaia)
+    for a in V["ability"]:
+        if a["ability_group_id"] != "5" or ("4", a["id"]) not in VCONT: continue
+        c = int(VCONT[("4", a["id"])]["id"]); lv = int(a["ability_lv"])
+        n = clean(TV.get(VCONT[("4", a["id"])]["mes_id_name"], ""))
+        town = "Gaia" if n == "Bahamut" else SUMMON_TOWNS[lv]
+        i = next(k for k, t in enumerate(TOWNS) if t[0] == town)
+        g = SUMMON_BASE + 1 + i
+        add(g, c)
+        if num(a, "buy") == 0: SONG_PRICE[c] = SPELL_PRICE[5] if n == "Bahamut" else SPELL_PRICE[lv - 1]
+        names[g] = "MSG_FF1_SHOP_SUMMON"; MESSAGES["MSG_FF1_SHOP_SUMMON"] = "Summons"
+    for i, t in enumerate(TOWNS):
+        if SUMMON_BASE + 1 + i in groups: SELLERS.append(("summon", "church", CHURCHES[t[0]], SUMMON_BASE + 1 + i))
+    # for tools/maps/gen.py, which places the sellers in FFI's maps
+    import json
+    with open(os.path.join(HERE, "sellers.json"), "w", encoding="utf-8") as f:
+        json.dump([{"kind": k, "where": w, "ffi_group": fg, "group": g} for k, w, fg, g in SELLERS], f, indent=1)
     # FFV-only ladders: the town's shop of the piece's kind (items: the item shop, else the weapon shop)
     by_town = {t[0]: t for t in TOWNS}
     for ladder, (shop_list, _) in LADDERS.items():
@@ -960,10 +1014,13 @@ def shops():
             continue
         for c in groups[g]:
             pid += 1
-            coef = SPELL_PRICE[blade_lv[c] - 1] if c in blade_lv else 0
+            coef = SPELL_PRICE[blade_lv[c] - 1] if c in blade_lv else SONG_PRICE.get(c, 0)
             ROWS["product"].append(f"{pid},{c},{g},{coef},0")
-        town = next((t[0] for i, t in enumerate(TOWNS) if g == SECRET_BASE + 1 + i or g - 1000 in [t[2], t[3], t[4]] + t[5] + t[6]), "?")
-        kind = "Time Magic (secret)" if g > SECRET_BASE else clean(TF.get(fgname.get(g - 1000, ""), ""))
+        town = next((t[0] for i, t in enumerate(TOWNS) if g in (SECRET_BASE + 1 + i, BLADE_BASE + 1 + i, SONG_BASE + 1 + i, SUMMON_BASE + 1 + i)
+                     or g - 1000 in [t[2], t[3], t[4]] + t[5] + t[6]), "?")
+        kind = ("Summons (church)" if g > SUMMON_BASE else "Songs (White Magic shop)" if g > SONG_BASE else
+                "Spellblade (weapon shop)" if g > BLADE_BASE else "Time Magic (Black Magic shop)" if g > SECRET_BASE
+                else clean(TF.get(fgname.get(g - 1000, ""), "")))
         SHOP_REPORT.append((town, kind, g, [name(c) for c in groups[g]]))
 
 
@@ -1051,8 +1108,10 @@ def write():
               "| Piece | FFV's price | In this mod | Why |", "|---|---|---|---|"]
     for n, a, b, why in sorted(PRICE_REPORT): lines.append(f"| {n} | {a} | {b} | {why} |")
     lines += ["", "### Shops", "",
-              "FFI's lists with our rows; Time spells in each town's secret shop (with FFV's Time spells up to the town's",
-              "level, each in the first town); Spellblades in the Black Magic shops by level; the FFV-only ladders.", "",
+              "FFI's lists with our rows. Time spells (with FFV's Time spells up to the town's level, each in the first",
+              "town) are sold by a magus in the Black Magic shop; Spellblades by a dark knight in the weapon shop; songs by",
+              "a bard in the White Magic shop; summons by a hooded figure in the church. FFV's White / Black spells FFI",
+              "never sold are in the town of their level; then the FFV-only ladders.", "",
               "| Town | Shop | Group | Sells |", "|---|---|---|---|"]
     for town, kind, g, ns in SHOP_REPORT: lines.append(f"| {town} | {kind} | {g} | {', '.join(ns)} |")
     lines += ["", "<!-- /gen:items -->"]
