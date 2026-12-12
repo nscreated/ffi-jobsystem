@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Reflection;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
@@ -20,8 +18,6 @@ public class Plugin : BasePlugin
     public const string Version = "0.1.0";
 
     internal static ManualLogSource L;
-    internal static ConfigEntry<string> Mode;
-    internal static ConfigEntry<bool> DumpScenes;
     internal static ConfigEntry<string> LogoMode;
     internal static ConfigEntry<string> LogoFast;
     internal static ConfigEntry<string> DumpPartyMode;
@@ -31,7 +27,6 @@ public class Plugin : BasePlugin
     internal static ConfigEntry<string> Ff1GameDir;
     internal static ConfigEntry<string> HoldMode;
     internal static ConfigEntry<string> PartyTestMode;
-    internal static ConfigEntry<string> StartMapTestMode;
     internal static ConfigEntry<string> StartMapMode;
 
     public override void Load()
@@ -39,12 +34,6 @@ public class Plugin : BasePlugin
         L = Log;
         Log.LogInfo($"{Name} {Version} loaded");
 
-        Mode = Config.Bind("Opening", "AdvertisementMode", "Stub",
-            new ConfigDescription(
-                "Off = stock FFV intro. TraceOnly = stock plus logging. Stub = no demo animation (FFI-style).",
-                new AcceptableValueList<string>("Off", "TraceOnly", "Stub")));
-        DumpScenes = Config.Bind("Debug", "DumpScenes", false,
-            "Write scene hierarchy dumps to BepInEx/dumps.");
         LogoMode = Config.Bind("Title", "TitleLogo", "Log",
             new ConfigDescription(
                 "Off = nothing. Log = log the title logo layout only. Swap = use the FFI logo from BepInEx/ff1-cache.",
@@ -85,10 +74,6 @@ public class Plugin : BasePlugin
             new ConfigDescription(
                 "Off = nothing. Try = once, when the stock flow reaches Select, call CreateSpecifyPlayerCharacters(1,2,3,4,5) and log owned counts. Experimental: do not save afterwards.",
                 new AcceptableValueList<string>("Off", "Try")));
-        StartMapTestMode = Config.Bind("NewGame", "StartMapTest", "Off",
-            new ConfigDescription(
-                "Recon, superseded by StartMap. Off = nothing. Log = log the start rows at Select and on every scene load. Try = also write map 1 / point 1000 at TitleScreen load.",
-                new AcceptableValueList<string>("Off", "Log", "Try")));
         StartMapMode = Config.Bind("NewGame", "StartMap", "Off",
             new ConfigDescription(
                 "Off = stock opening. Log = log the player position after the field loads, change nothing. WorldMap = skip the unskippable opening: new games start on the world map (Map_10010), on foot. Do not save while testing.",
@@ -97,9 +82,7 @@ public class Plugin : BasePlugin
         SceneManager.sceneLoaded += (UnityAction<Scene, LoadSceneMode>)OnSceneLoaded;
         SceneManager.sceneUnloaded += (UnityAction<Scene>)OnSceneUnloaded;
 
-        Harmony.CreateAndPatchAll(typeof(Trace), Guid);
-        AdStub.Apply(new Harmony(Guid + ".adstub"));
-        DeepTrace.Apply(new Harmony(Guid + ".deep"), Config);
+        StartModules(Config);
         FfiMusic.PatchVictory(new Harmony(Guid + ".victory"));
 
         TitleLogo.Mode = LogoMode.Value;
@@ -122,13 +105,6 @@ public class Plugin : BasePlugin
         NewGameHold.OnSelectReached = PartyTest.OnSelect;
         NewGameHold.Mode = HoldMode.Value;
 
-        StartMapTest.Mode = StartMapTestMode.Value;
-        if (StartMapTest.Mode != "Off")
-        {
-            NewGameHold.OnSelectReached += StartMapTest.OnSelect;
-            StartMapTest.Init();
-        }
-
         StartMap.Mode = StartMapMode.Value;
         if (StartMap.Mode != "Off")
         {
@@ -136,63 +112,38 @@ public class Plugin : BasePlugin
             AddComponent<StartMapWatch>();
         }
 
-        if ((PartyTest.Mode != "Off" || StartMapTest.Mode != "Off") && NewGameHold.Mode == "Off") NewGameHold.Mode = "Log";
+        if (PartyTest.Mode != "Off" && NewGameHold.Mode == "Off") NewGameHold.Mode = "Log";
         if (NewGameHold.Mode != "Off") AddComponent<NewGameHold>();
+    }
 
-        if (DumpScenes.Value) AddComponent<Runner>();
+    // the feature modules and recon probes, each behind its own config switch
+    private static void StartModules(ConfigFile cfg)
+    {
+        DemoWatch.Start(cfg);
+        TitleFadeWhite.Start(cfg);
+        InputProbe.Start(cfg);
+        NewCharsProbe.Start(cfg);
+        FieldCharsProbe.Start(cfg);
+        WorldMapProbe.Start(cfg);
+        MonsterProbe.Start(cfg);
+        WeaponProbe.Start(cfg);
+        ScriptProbe.Start(cfg);
+        NewCharacters.Bind(cfg);
+        NewGameFlow.Start(cfg);
+        FieldSprites.Start();
+        JobSystem.Bind(cfg);
+        FfiMagic.Bind(cfg);
+        WorldMap.Start(cfg);
+        FfiMonsters.Start(cfg);
+        AutoTest.Start(cfg);
     }
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        L.LogInfo($"[TRACE {Time.realtimeSinceStartup:F2}] sceneLoaded: {scene.name} ({mode})");
+        L.LogInfo($"[SCENE {Time.realtimeSinceStartup:F2}] loaded: {scene.name} ({mode})");
         TitleLogo.OnSceneLoaded(scene.name);
-        if (DumpScenes.Value) Dumper.DumpScene(scene, "load");
     }
 
     private static void OnSceneUnloaded(Scene scene) =>
-        L.LogInfo($"[TRACE {Time.realtimeSinceStartup:F2}] sceneUnloaded: {scene.name}");
-}
-
-[HarmonyPatch]
-internal static class Trace
-{
-    private static MethodBase M(Type t, string name)
-    {
-        try
-        {
-            var m = AccessTools.Method(t, name);
-            if (m == null) Plugin.L.LogWarning($"[TRACE] not found: {t.Name}.{name}");
-            return m;
-        }
-        catch (Exception e)
-        {
-            Plugin.L.LogWarning($"[TRACE] lookup failed: {t.Name}.{name}: {e.Message}");
-            return null;
-        }
-    }
-
-    [HarmonyTargetMethods]
-    private static IEnumerable<MethodBase> Targets()
-    {
-        var list = new List<MethodBase>
-        {
-            M(typeof(SceneBoot), "Start"),
-            M(typeof(SceneBoot), "CreateInstance"),
-            M(typeof(Last.UI.SplashController), "PlaySplash"),
-            M(typeof(Last.FF5.Demo.AdvertisementInitializer), "Initialize"),
-            M(typeof(Last.Management.GameStateUpdater), "SwitchStateAfterAdvertisementTransition"),
-            M(typeof(Last.Scene.SceneTitle), "CreateInstance"),
-            M(typeof(Last.Scene.SceneTitle), "InitCompleted"),
-            M(typeof(Last.Scene.SceneTitleScreen), "CreateInstance"),
-            M(typeof(Last.Scene.SceneTitleScreen), "CreateTitleWindow"),
-        };
-        list.RemoveAll(m => m == null);
-        return list;
-    }
-
-    [HarmonyPrefix]
-    private static void Pre(MethodBase __originalMethod)
-    {
-        Plugin.L.LogInfo($"[TRACE {Time.realtimeSinceStartup:F2}] {__originalMethod.DeclaringType.FullName}.{__originalMethod.Name}");
-    }
+        L.LogInfo($"[SCENE {Time.realtimeSinceStartup:F2}] unloaded: {scene.name}");
 }

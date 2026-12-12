@@ -125,8 +125,10 @@ coexistence rules in section 2.
   (merged and pruned 2026-12-11; the milestone trackers live on as git tags m1-* / m2-*)
 
 **1.5 Code cleanup**
-- Remove the Milestone 1 experiments: `AdStub` / `AdvertisementMode` (Patches.cs), `DeepTrace`, and
-  probes no longer needed (`Recon/StartMapTest`, superseded by StartMap). **PLANNED**
+- Milestone 1 experiments removed: `AdStub` / `AdvertisementMode` (its default `Stub` would have frozen the boot
+  on a fresh config), the startup `Trace` hooks, the scene `Dumper`, `FadeProbe`, `SplashProbe` and
+  `Recon/StartMapTest`; the module start list moved from `DeepTrace` into `Plugin.StartModules`. Boot, title
+  fades, logo and demo skip checked by the self-test. **DONE** (2026-12-11)
 
 ### Phase 2 — New game and party (DONE, small items open)
 
