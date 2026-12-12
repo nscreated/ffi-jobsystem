@@ -11,7 +11,8 @@ namespace FFV.FF1Mod;
 // Starting equipment (switch [NewGame] StartEquipment = FFI | None | FFV, default FFI).
 // FFI (user request 2026-12-10, "give everybody the knife and clothes", FFI PR's start): FFV's equipment is
 // taken off as for None, then (after StartItems has emptied the bag) every owned character gets a Knife and
-// Clothes, equipped: FFI's own Knife and Clothes rows (FfiItems, docs/ITEMS.md; content 6063 / 6134). With
+// Clothes, equipped: FFV's Knife (FFI's Knife merges into it, FfiItems.Ours(63) = content 60) and FFI's Clothes
+// row (FfiItems, docs/ITEMS.md; content 6134). With
 // [Items] Equipment = Off, FFV's Knife (content 60) and a Clothes row of its own (armor 1005, content 6134, every
 // job) instead. FFV's rows are untouched.
 // None: after the party is built (PartyApply), every owned character's equipment is taken off

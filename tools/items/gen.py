@@ -138,6 +138,7 @@ def add_content(fc, type_id, value):
         if fc[k] not in ("None", "") and fc[k] in TF: MESSAGES[row[k]] = TF[fc[k]]
     emit("content", row)
     CONTENT_MAP[int(fc["id"])] = cid
+    CONTENT_ROW[cid] = (str(type_id), int(value))
     return cid
 
 
@@ -325,9 +326,63 @@ for r in V["weapon_group"]: WGROUPS[num(r, "weapon_id")].add(num(r, "group_id"))
 next_wg = [1001]
 
 
+# ---- same-name equipment (docs/PLAN-SAME-NAME-EQUIPMENT.md) ----
+# merged: a common shop piece that differs only a little in power -> FFV's own piece (FFI name -> FFV name); every
+# armlet is FFV's accessory (FFI's body-armor armlets by rank)
+MERGE = {"2": {"Knife": "Knife", "Dagger": "Dagger", "Mythril Knife": "Mythril Knife",
+               "Mythril Hammer": "Mythril Hammer", "Staff": "Staff"},
+         "3": {"Leather Armor": "Leather Armor", "Iron Armor": "Iron Armor", "Leather Shield": "Leather Shield",
+               "Iron Shield": "Iron Shield", "Mythril Shield": "Mythril Shield", "Leather Cap": "Leather Cap",
+               "Copper Armlet": "Silver Armlet", "Silver Armlet": "Silver Armlet", "Ruby Armlet": "Power Armlet",
+               "Diamond Armlet": "Diamond Armlet"}}
+# kept with a numeral (big power gap, other ability, or chest-only): FFI name -> its FFV namesake, which never appears
+# in this mod and allows the same jobs
+ROMAN = {"2": {"Broadsword": "Broadsword", "Longsword": "Long Sword", "Mythril Sword": "Mythril Sword",
+               "Battle Axe": "Battle Axe", "Rune Blade": "Rune Blade", "Coral Sword": "Coral Sword",
+               "Great Sword": "Great Sword", "Defender": "Defender", "Excalibur": "Excalibur", "Masamune": "Masamune",
+               "Thor's Hammer": "Thor's Hammer", "Healing Staff": "Healing Staff", "Power Staff": "Power Staff",
+               "Ice Brand": "Icebrand"},
+         "3": {n: n for n in ("White Robe", "Black Robe", "Diamond Armor", "Mythril Helm", "Diamond Helm", "Ribbon",
+                              "Ice Shield", "Flame Shield", "Diamond Shield", "Aegis Shield", "Mythril Gloves",
+                              "Gauntlets", "Protect Ring")}}
+NUMERAL = " \u2160"                          # "Excalibur Ⅰ" (Roman numeral one, not a capital I)
+# permissions: the FFI jobs (Knight, Thief, Monk, Red / White / Black Mage) follow FFI's rules, also on FFV pieces;
+# Ninja and the other jobs follow FFV's (the FFV namesake's job group, or FFV's rule for the kind)
+FFI6 = frozenset({7, 2, 3, 4, 5, 6})
+FFV_PERM = {}                               # ("2" / "3", FFV id) -> jobs in FFI mode, where they differ from FFV's
+CONTENT_ROW = {}                            # our content id -> (type, value)
+
+
+def vrow(t, name):
+    cid, tt, v = vcontent_by_name(name)
+    if tt != t: raise SystemExit(f"{name}: FFV type {tt}, wanted {t}")
+    return cid, next(r for r in V["weapon" if t == "2" else "armor"] if num(r, "id") == v)
+
+
+def ffi_side(jobs_ffi, group):
+    """the FFI jobs that may equip an FFI piece (FFI's own rule)."""
+    return (FFI6 if jobs_ffi == ALL_FFI else frozenset(ffi_jobs(group))) & FFI6
+
+
+def ffv_jobs(t, vr, jobs):
+    jobs = frozenset(jobs) | {FREELANCER}
+    if jobs != VGROUP[num(vr, "equip_job_group_id")]: FFV_PERM[(t, num(vr, "id"))] = jobs
+    return jobs
+
+
 def weapons():
     for fr in FW:
         fid = num(fr, "id"); cat = fr["category_type"]
+        name = clean(fname("2", fid))
+        group = num(fr, "equip_job_group_id")
+        jobs_ffi = FGROUP.get(group, frozenset())
+        if name in MERGE["2"]:
+            cid, vr = vrow("2", MERGE["2"][name])
+            CONTENT_MAP[int(FCONT[("2", str(fid))]["id"])] = cid
+            jobs = ffv_jobs("2", vr, ffi_side(jobs_ffi, group) | (VGROUP[num(vr, "equip_job_group_id")] - FFI6))
+            REPORT["weapons"].append((name, CAT_WORD[cat], fr["attack"], vr["attack"], f"FFV's {MERGE['2'][name]} (merged)",
+                                      fr["buy"], vr["buy"], jobs, ""))
+            continue
         fam, atk_ladder, look_ladder = W_FAMILY[cat]
         qg = mid_rank(num(fr, "attack"), [num(r, "attack") for r in FW])
         attack = round(at_q(qg, [num(r, "attack") for r in VW]))
@@ -338,10 +393,17 @@ def weapons():
         new = dict(base)
         for k in W_CLEAR: new[k] = 0
         new["process_prog"] = "None"
-        jobs_ffi = FGROUP.get(num(fr, "equip_job_group_id"), frozenset())
         kind = weapon_kind(fr, jobs_ffi)
-        jobs = set(range(1, 23)) if kind == "everyone" else ffi_jobs(num(fr, "equip_job_group_id"))
-        for g in W_RULE.get(kind, ()): jobs |= VGROUP[g]
+        pair = ROMAN["2"].get(name)
+        if pair:
+            _, vr = vrow("2", pair); others = VGROUP[num(vr, "equip_job_group_id")] - FFI6
+        elif kind == "everyone": others = frozenset(range(1, 23)) - FFI6
+        else:
+            others = set()
+            for g in W_RULE.get(kind, ()): others |= VGROUP[g]
+            others = frozenset(others) - FFI6
+        jobs = set(ffi_side(jobs_ffi, group) | others)
+        if pair: ffv_jobs("2", vr, jobs)
         a = ATTR.get(num(fr, "attribute_id"), 0)
         species = [SPECIES[s] for s in FSPEC.get(num(fr, "effective_species"), []) if s in SPECIES]
         trig, trig_name = cast_ability(num(fr, "trigger_ability_id"))
@@ -357,6 +419,7 @@ def weapons():
             ROWS["weapon_group"].append(csv_line([next_wg[0], g, 1000 + fid])); next_wg[0] += 1
         fc = FCONT[("2", str(fid))]
         add_content(fc, 2, 1000 + fid)
+        if pair: MESSAGES[ff1_key(fc["mes_id_name"])] += NUMERAL
         extras = []
         if a: extras.append({1: "fire", 2: "ice"}.get(a, f"element {a}"))
         if species: extras.append("slays " + "/".join({1: "humans and mages", 2: "beasts and sea monsters", 5: "dragons", 6: "undead"}.get(s, str(s)) for s in sorted(set(species))))
@@ -402,7 +465,17 @@ def armor_kind(fr, jobs_ffi):
 def armors():
     for fr in FA:
         fid = num(fr, "id")
-        jobs_ffi = FGROUP.get(num(fr, "equip_job_group_id"), frozenset())
+        name = clean(fname("3", fid))
+        group = num(fr, "equip_job_group_id")
+        jobs_ffi = FGROUP.get(group, frozenset())
+        if name in MERGE["3"]:
+            cid, vr = vrow("3", MERGE["3"][name])
+            CONTENT_MAP[int(FCONT[("3", str(fid))]["id"])] = cid
+            jobs = ffv_jobs("3", vr, ffi_side(jobs_ffi, group) | (VGROUP[num(vr, "equip_job_group_id")] - FFI6))
+            REPORT["armor"].append((name, PART_WORD[fr["parts_group_id"]], fr["defense"],
+                                    f"{vr['defense']} / {vr['ability_defense']} / {vr['evasion_rate']}",
+                                    f"FFV's {MERGE['3'][name]} (merged)", fr["buy"], vr["buy"], jobs, ""))
+            continue
         kind = armor_kind(fr, jobs_ffi)
         fam = RANK_FAMILY.get(kind, kind)
         pool = [r for r in FA if RANK_FAMILY.get(armor_kind(r, FGROUP.get(num(r, "equip_job_group_id"), frozenset())), None)
@@ -414,8 +487,16 @@ def armors():
         new = dict(base)
         for k in A_CLEAR: new[k] = 0
         new["process_prog"] = "None"
-        jobs = set(range(1, 23)) if jobs_ffi == ALL_FFI else ffi_jobs(num(fr, "equip_job_group_id"))
-        for g in A_RULE.get(kind, ()): jobs |= VGROUP[g]
+        pair = ROMAN["3"].get(name)
+        if pair:
+            _, vr = vrow("3", pair); others = VGROUP[num(vr, "equip_job_group_id")] - FFI6
+        elif jobs_ffi == ALL_FFI: others = frozenset(range(1, 23)) - FFI6
+        else:
+            others = set()
+            for g in A_RULE.get(kind, ()): others |= VGROUP[g]
+            others = frozenset(others) - FFI6
+        jobs = set(ffi_side(jobs_ffi, group) | others)
+        if pair: ffv_jobs("3", vr, jobs)
         ag, cg, words = resists(fr)
         trig, trig_name = cast_ability(num(fr, "trigger_ability_id"))
         price_ = price(num(fr, "buy"))
@@ -425,6 +506,7 @@ def armors():
         for k in STATS: new[k] = fr[k]
         emit("armor", new)
         add_content(FCONT[("3", str(fid))], 3, 1000 + fid)
+        if pair: MESSAGES[ff1_key(FCONT[("3", str(fid))]["mes_id_name"])] += NUMERAL
         extras = [w for w in (words, f"casts {trig_name}" if trig else "") if w]
         REPORT["armor"].append((clean(fname("3", fid)), f"{PART_WORD[fr['parts_group_id']]} ({kind})", fr["defense"],
                                 f"{defense} / {base['ability_defense']} / {base['evasion_rate']}",
@@ -517,7 +599,47 @@ LADDERS = {
     "Chemist (Mix)": ([("Melmond", ["Maiden's Kiss", "Holy Water"]), ("Crescent Lake", ["Turtle Shell"])],
                       [(3, "Dragon Fang"), (5, "Dark Matter")]),
     "Dancer (dancer gear)": ([], [(4, "Rainbow Dress"), (4, "Red Slippers")]),
+    # FFI's light-armor classes wore armlets as body armor; armlets are FFV's accessories now, so FFV's robes fill
+    # the body slot where FFI sold armlets
+    "light-armor classes (robes)": ([("Elfheim", ["Cotton Robe"]), ("Melmond", ["Silk Robe"]),
+                                     ("Crescent Lake", ["Sage's Surplice"]), ("Gaia", ["Gaia Gear", "Luminous Robe"])], []),
 }
+ROBES = {"Cotton Robe", "Silk Robe", "Sage's Surplice", "Gaia Gear", "Luminous Robe"}
+
+
+def robe_classes():
+    """FFI jobs with no body armor of their own besides armlets and robes (FFI's everyone-pieces aside)."""
+    body = collections.defaultdict(set)
+    for fr in FA:
+        if fr["parts_group_id"] != "3": continue
+        g = FGROUP.get(num(fr, "equip_job_group_id"), frozenset())
+        n = clean(fname("3", num(fr, "id")))
+        if g == ALL_FFI or "Armlet" in n or "Robe" in n: continue
+        for c in g: body[FFI_JOB[c]].add(n)
+    return frozenset(j for j in FFI6 if not body[j])
+
+
+ROBE_CLASSES = robe_classes()
+
+
+def ladder_permissions():
+    """FFV-only pieces in shops and chests: FFV's rule, except the robes, which the robe classes may wear;
+    and no FFV namesake of a Ⅰ piece may be placed."""
+    namesakes = set(ROMAN["2"].values()) | set(ROMAN["3"].values())
+    for ladder, (shops, cs) in LADDERS.items():
+        for name in [n for _, ns in shops for n in ns] + [n for _, n in cs]:
+            if name in namesakes: raise SystemExit(f"{name} is the FFV namesake of a Ⅰ piece: not in this mod")
+            if name in ROBES:
+                _, vr = vrow("3", name); own = VGROUP[num(vr, "equip_job_group_id")]
+                ffv_jobs("3", vr, (own - FFI6) | ROBE_CLASSES)
+
+
+def ffv_rows():
+    for (t, vid), jobs in sorted(FFV_PERM.items()):
+        r = dict(next(x for x in V["weapon" if t == "2" else "armor"] if num(x, "id") == vid))
+        r["equip_job_group_id"] = job_group(jobs)
+        ROWS["ffv_weapon" if t == "2" else "ffv_armor"].append(csv_line([r[c] for c in COLS["weapon" if t == "2" else "armor"]]))
+
 TIERS = {2: ["Cavern of Earth", "Mount Duergar", "Elven Castle", "Giant's Cave", "Marsh Cave", "Western Keep"],
          3: ["Mount Gulg", "Cavern of Ice", "Citadel of Trials", "Dragon Caves"],
          4: ["Sunken Shrine", "Waterfall Cavern", "Mirage Tower"],
@@ -560,19 +682,22 @@ def chests():
                     c = pools[a].pop(0); cid, _, _ = vcontent_by_name(name)
                     SWAPS.append((c[1], c[2], c[4], cid, name, a)); break
     # what each job can equip from chests, before and after
-    our_jobs = {}                            # (type, our weapon id) -> FFV jobs
+    our_w = {}                               # our weapon id -> FFV jobs
     for line in ROWS["weapon"]:
-        v = line.split(","); our_jobs[("2", int(v[0]))] = VGROUP.get(int(v[6])) or _jg_rev.get(int(v[6]))
+        v = line.split(","); our_w[int(v[0])] = VGROUP.get(int(v[6])) or _jg_rev.get(int(v[6]))
     def jobs_for(content):
+        """jobs that may equip a weapon content (ours or FFV's, with FFI-mode permissions); None if not a weapon."""
+        if content in CONTENT_ROW:
+            t, v = CONTENT_ROW[content]
+            return our_w.get(v) if t == "2" else None
         c = next((x for x in V["content"] if x["id"] == str(content)), None)
         if c and c["type_id"] == "2":
-            w = next(x for x in V["weapon"] if x["id"] == c["type_value"]); return VGROUP[int(w["equip_job_group_id"])]
+            w = next(x for x in V["weapon"] if x["id"] == c["type_value"])
+            return FFV_PERM.get(("2", num(w, "id"))) or VGROUP[int(w["equip_job_group_id"])]
         return None
     before = collections.Counter(); after = collections.Counter()
     for a, sub, eid, fcid, n in found:
-        fc = next((x for x in F["content"] if x["id"] == str(fcid)), None)
-        if fc is None or fc["type_id"] != "2": continue
-        jobs = our_jobs.get(("2", 1000 + int(fc["type_value"])), set())
+        jobs = jobs_for(CONTENT_MAP.get(int(fcid))) or ()
         for j in jobs: before[j] += 1; after[j] += 1
     for sub, eid, gil, cid, name, a in SWAPS:
         for j in (jobs_for(cid) or ()): after[j] += 1
@@ -605,6 +730,10 @@ def write():
         for t in ("weapon", "armor", "item", "content", "job_group", "ability", "function_group", "attribute_group",
                   "condition_group", "species_group", "weapon_group"):
             f.write(cs_list("".join(p.title() for p in t.split("_")), ROWS[t]) + "\n")
+        f.write("    /// <summary>FFV's own weapon / armor rows with FFI-mode job permissions (FfiItems swaps them in while the\n"
+                "    /// game is FFI and puts FFV's back otherwise).</summary>\n")
+        f.write(cs_list("FfvWeapon", ROWS["ffv_weapon"]) + "\n")
+        f.write(cs_list("FfvArmor", ROWS["ffv_armor"]) + "\n")
         f.write("    public static readonly (string Key, string Text)[] Messages =\n    {\n")
         for k, v in MESSAGES.items(): f.write(f"        ({cs_str(k)}, {cs_str(v)}),\n")
         f.write("    };\n\n")
@@ -643,10 +772,15 @@ def write():
     lines += ["", "### Gil chests that hold an FFV-only piece", "", "| Dungeon | Map | Chest | Was | Now |", "|---|---|---|---|---|"]
     for sub, eid, gil, cid, name, a in sorted(SWAPS, key=lambda x: (x[5], x[0])):
         lines.append(f"| {a} | {sub} | {eid} | {gil} gil | {name} |")
-    lines += ["", "### FFV-only pieces in shops", "", "| For | Melmond | Crescent Lake | Gaia |", "|---|---|---|---|"]
+    lines += ["", "### FFV-only pieces in shops", "", "| For | Elfheim | Melmond | Crescent Lake | Gaia |", "|---|---|---|---|---|"]
     for ladder, (shops, _) in LADDERS.items():
         cells = {t: ", ".join(n) for t, n in shops}
-        lines.append(f"| {ladder} | {cells.get('Melmond', '')} | {cells.get('Crescent Lake', '')} | {cells.get('Gaia', '')} |")
+        lines.append(f"| {ladder} | {cells.get('Elfheim', '')} | {cells.get('Melmond', '')} | {cells.get('Crescent Lake', '')} | {cells.get('Gaia', '')} |")
+    lines += ["", f"Robe classes (FFV's robes besides FFV's own robe wearers): {jobs_text(ROBE_CLASSES)}.", "",
+              "### FFV pieces with FFI-mode permissions", "", "| Piece | FFV's jobs | In this mod |", "|---|---|---|"]
+    for (t, vid), jobs in sorted(FFV_PERM.items()):
+        vr = next(x for x in V["weapon" if t == "2" else "armor"] if num(x, "id") == vid)
+        lines.append(f"| {clean(vname(t, vid))} | {jobs_text(VGROUP[num(vr, 'equip_job_group_id')])} | {jobs_text(jobs)} |")
     lines += ["", "<!-- /gen:items -->"]
     doc = open(DOC, encoding="utf-8").read()
     block = "\n".join(lines)
@@ -659,6 +793,8 @@ def write():
 
 weapons()
 armors()
+ladder_permissions()
+ffv_rows()
 items()
 item_abilities()
 spells_map()
