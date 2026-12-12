@@ -732,7 +732,8 @@ TOWNS = [  # town, FFV level, weapon, armor, item, [white], [black]
     ("Lufenia", 6, None, None, None, [35], [36]),
 ]
 SPELL_PRICE = [150, 300, 600, 3000, 6000, 10000]   # by FFV level (docs/MAGIC.md)
-SECRET_BASE = 1300                         # secret Time Magic shop of town i: product group 1301 + i
+SECRET_BASE = 1300
+INN_PRICES = []                            # (group, price): inns 1101+, churches 1201+                         # secret Time Magic shop of town i: product group 1301 + i
 SHOP_REPORT = []                           # (town, shop, [names])
 
 
@@ -817,9 +818,23 @@ def shops():
     blade_lv = {int(VCONT[("4", a["id"])]["id"]): int(a["ability_lv"]) for a in V["ability"]
                 if a["ability_group_id"] == "4" and ("4", a["id"]) in VCONT}
     blade_lv.update({c: lv for c, _, lv, _ in MAGIC_BLADES})
+    # inns and churches: FFI's price groups 101-107 / 201-206 (the price is the coefficient; FFI's scripts name
+    # the group: SetGilTag / RemoveGil) -> 1101+ / 1201+, prices through the shop curve (FFV's inns: 101+)
+    for r in F["product"]:
+        if int(r["group_id"]) >= 101:
+            g = 1000 + int(r["group_id"])
+            groups[g] = []
+            names[g] = "None"
+            INN_PRICES.append((g, price(int(r["coefficient"]))))
     pid = 1000
     for g in sorted(groups):
         ROWS["product_group"].append(f"{g},{names[g]}")
+        inn = next((p for gg, p in INN_PRICES if gg == g), None)
+        if inn is not None:
+            pid += 1
+            ROWS["product"].append(f"{pid},0,{g},{inn},0")
+            SHOP_REPORT.append(("", "Inn" if g < 1200 else "Church", g, [f"{inn} gil"]))
+            continue
         for c in groups[g]:
             pid += 1
             coef = SPELL_PRICE[blade_lv[c] - 1] if c in blade_lv else 0

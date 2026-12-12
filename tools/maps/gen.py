@@ -67,6 +67,17 @@ for a in table("ffi", "area"):
         areas.append(f'{1000 + int(a["id"])},{a["map_type"]},{k}')
 
 
+# event scripts (FfiScripts runs the safe ones): script 1000 + FFI id -> FFI's name; FFI's own sounds (ff1_se)
+# as se_asset 1000 + FFI id (FFV ships the ff1_se group; ff0_* sounds have the same ids in both games); the
+# tracks the scripts play join the map tracks
+script_rows = [f'{1000 + int(r["id"])},{r["script_name"]}' for r in table("ffi", "script")]
+se_rows = [f'{1000 + int(r["id"])},{r["se_name"]},{r["asset_name"]},0' for r in table("ffi", "se_asset") if r["se_name"] == "ff1_se"]
+import glob as _glob, json as _json
+CACHE_MAPS = os.path.expanduser("~/.steam/root/steamapps/common/FINAL FANTASY V PR/BepInEx/ff1-cache/map")
+for _f in _glob.glob(os.path.join(CACHE_MAPS, "Map_*", "*", "sc_*.json")):
+    for _m in _json.load(open(_f, encoding="utf-8"))["Mnemonics"]:
+        if _m["mnemonic"] == "PlayBGM" and _m["operands"]["iValues"][0] > 0: bgms.add(_m["operands"]["iValues"][0])
+
 # field sprites (people, objects, vehicles): mapobject 1000 + FFI id, FFI's bundle (FfiMapObjects); effects
 # (ef_*) are not bundled yet
 mapobjects = [f'{1000 + int(r["id"])},{r["asset_name"]},{r["shadow_type"]},{r["shadow_name"]}'
@@ -89,6 +100,8 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     f.write(cs_list("MapScript", scripts))
     f.write(cs_list("Area", areas))
     f.write(cs_list("MapObject", mapobjects))
+    f.write(cs_list("Script", script_rows))
+    f.write(cs_list("Se", se_rows))
     f.write("    /// <summary>FFI's random battles per map: (map, steps min, max, subtract, monster set); with [Monsters] Ffi = On.</summary>\n")
     f.write("    public static readonly (int Map, int Min, int Max, int Subtract, int Set)[] Encounters =\n    {\n")
     for e in encounters: f.write(f"        ({e[0]}, {e[1]}, {e[2]}, {e[3]}, {e[4]}),\n")

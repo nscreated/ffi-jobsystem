@@ -138,7 +138,16 @@ internal static class FfiMaps
             {
                 var map = m!.AsObject();
                 map["entity"] = new JsonArray();
-                map["script"] = new JsonArray();
+                // scripts: only those FfiScripts runs (inns), with our ids
+                var scripts = new JsonArray();
+                foreach (var sc in map["script"]!.AsArray())
+                {
+                    string name = (string)sc!["name"]!, asset = (string)sc["asset"]!;
+                    if (!FfiScripts.Allowed(name)) continue;
+                    Put(asset, Text(asset, FfiScripts.Remap(File.ReadAllText(Path.Combine(dir, asset + ".json")))));
+                    scripts.Add(new JsonObject { ["name"] = name, ["asset"] = asset });
+                }
+                map["script"] = scripts;
                 foreach (var (k, v) in map.ToList())
                 {
                     if (k == "name" || v is not JsonValue jv || !jv.TryGetValue<string>(out var asset)) continue;
@@ -190,6 +199,7 @@ internal static class FfiMaps
             int id = int.Parse(line.Substring(0, line.IndexOf(',')));
             if (!areas.ContainsKey(id)) areas[id] = new Area(line);
         }
+        FfiScripts.AddRows();
         var dict = MessageManager.Instance?.GetMessageDictionary();
         if (dict != null) foreach (var (k, v) in FfiMapRows.Messages) if (!dict.ContainsKey(k)) dict[k] = v;
         var c = maps[1002];
@@ -249,7 +259,7 @@ internal static class FfiMaps
         var group = Prop(obj, "product_group_id");
         if (group != null && (int)group["value"]! > 0) group["value"] = 1000 + (int)group["value"]!;
         var script = Prop(obj, "script_id");
-        if (script != null) script["value"] = 0;
+        if (script != null) script["value"] = FfiScripts.Row((int)script["value"]!);
         return true;
     }
 

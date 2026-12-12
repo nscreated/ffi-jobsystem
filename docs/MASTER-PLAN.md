@@ -282,7 +282,10 @@ coexistence rules in section 2.
   priced through the product coefficient (FFV's blade rows have no price; the coefficient adds to it).
 - A secret Time Magic shop in each magic town: the lists are generated (groups 1301–1307: each town's Time
   spells plus FFV's Time spells up to the town's level). **PARTIAL**: the hidden shopkeepers are not placed yet.
-- Inns. **PLANNED**
+- Inns: FFI's inn scripts (sc_sty_*) run with our ids (`FfiScripts`: price group 1000 + FFI's, maps, tracks,
+  sounds as se_asset 1000 + FFI's, text `MSG_FF1_*`); prices through the shop curve (inns 1101–1107 70–1500 gil,
+  churches' groups 1201–1206 ready). **DONE** (2026-12-12; tested: Corneria's inn charges 70 gil, the party
+  sleeps and walks out to Corneria). Churches (revive) call FFI-only system calls: **PLANNED** (6.3).
 - Tent and Cottage behaviour. **PLANNED**
 
 **5.4 Treasure**
@@ -352,9 +355,10 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | area | 1001+ (1000 + FFI area id) | names `MSG_FF1_AREA_NN` |
 | map (towns, dungeons) | 1002–1130 (1000 + FFI map id) | asset groups `<FFI group>_ff1`; map_script 1000 + FFI id |
 | mapobject (field sprites) | 1000 + FFI id | FFI's mo_* bundles, path groups of their own names |
-| product group / product | 1001–1040 (1000 + FFI group), 1301–1307 secret Time Magic; products 1001+ | |
+| product group / product | 1001–1040 (1000 + FFI group), inns 1101–1107, churches 1201–1206, 1301–1307 secret Time Magic; products 1001+ | |
 | treasure flag (kTreasureFlag1) | 300–812 (300 + FFI flag) | FFV's chests use 0–260; the category holds 1024 |
 | text | `MSG_FF1_` + FFI key without `MSG_` | FFI's story and system text (FfiMaps), names (FfiItems) |
+| script / se_asset | 1000 + FFI id | FFI script names (FfiScripts runs inns); FFI's own sounds (ff1_se) |
 | character_status | 7–11 | 7–10 FFI party members 1–4, 11 the hidden 5th; 12 free. Future characters, one row each (rule 7), go in a new roomy block |
 | field_character_asset | 1000 + status | |
 | character_asset, intermediate_growth_curve | 133+ | |

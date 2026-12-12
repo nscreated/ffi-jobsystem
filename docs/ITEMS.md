@@ -419,6 +419,19 @@ level, each in the first town); Spellblades in the Black Magic shops by level; t
 | Lufenia | Black Magic | 1036 | Flare |
 | Gaia | White Magic | 1039 | Holy, NulAll, Dispel |
 | Gaia | Black Magic | 1040 | Kill |
+|  | Inn | 1101 | 70 gil |
+|  | Inn | 1102 | 70 gil |
+|  | Inn | 1103 | 380 gil |
+|  | Inn | 1104 | 380 gil |
+|  | Inn | 1105 | 400 gil |
+|  | Inn | 1106 | 640 gil |
+|  | Inn | 1107 | 1500 gil |
+|  | Church | 1201 | 70 gil |
+|  | Church | 1202 | 380 gil |
+|  | Church | 1203 | 400 gil |
+|  | Church | 1204 | 1300 gil |
+|  | Church | 1205 | 1600 gil |
+|  | Church | 1206 | 1600 gil |
 | Corneria | Time Magic (secret) | 1301 | Speed, Slow, Regen |
 | Pravoka | Time Magic (secret) | 1302 | Mute, Haste, Float, Temper |
 | Elfheim | Time Magic (secret) | 1303 | Hold, Gravity, Stop, Teleport, Fear |
