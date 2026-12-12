@@ -772,7 +772,7 @@ internal static class FfiMapRows
         "3000,sc_b_0044",
     };
 
-    /// <summary>A priest's counsel, one per visit in turn (FfiScripts.Hint).</summary>
+    /// <summary>A priest's counsel, a random one per visit (FfiScripts.Hint).</summary>
     public static readonly string[] ChurchHints =
     {
         "A warrior need not stay a warrior forever. Who says a thief cannot learn to heal?",

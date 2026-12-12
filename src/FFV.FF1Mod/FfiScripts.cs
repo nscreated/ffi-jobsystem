@@ -18,7 +18,7 @@ namespace FFV.FF1Mod;
 //   PlaySE / SyncSE n         FFI's own sounds (ff1_se) -> 1000 + n (FfiMapRows.Se); ff0_* sounds share ids
 // Allowed: inns (sc_sty_*) and churches (sc_chu_*). Churches no longer revive (FFI's revive runs on FFI-only
 // system calls): the priest sells counsel instead (Church): pay the church's price (10 gil, FfiItemRows) and
-// hear a hint, the next of FfiMapRows.ChurchHints each time (Hint: MessageManager.GetMessage answers
+// hear a random hint of FfiMapRows.ChurchHints (Hint: MessageManager.GetMessage answers
 // MSG_FF1_CHURCH_HINT with it).
 internal static class FfiScripts
 {
@@ -112,9 +112,10 @@ internal static class FfiScripts
         return js.ToJsonString();
     }
 
-    // the hint shown now: each new showing (more than 3 s after the last ask) moves on to the next line,
-    // starting anywhere
+    // the hint shown now: each new showing (more than 3 s after the last ask) picks a random hint, never the
+    // one just given
     private static int _hint = -1;
+    private static readonly Random _rng = new();
     private static float _lastAsk = -10f;
     internal static void Patch()
     {
@@ -132,8 +133,9 @@ internal static class FfiScripts
         if (key != HintKey || FfiMapRows.ChurchHints.Length == 0) return;
         float now = UnityEngine.Time.unscaledTime;
         bool next = _hint < 0 || now - _lastAsk > 3f;      // the game asks for a script's text several times
-        if (_hint < 0) _hint = new Random().Next(FfiMapRows.ChurchHints.Length);
-        else if (next) _hint = (_hint + 1) % FfiMapRows.ChurchHints.Length;
+        int n = FfiMapRows.ChurchHints.Length;
+        if (_hint < 0) _hint = _rng.Next(n);
+        else if (next && n > 1) _hint = (_hint + 1 + _rng.Next(n - 1)) % n;   // any other hint
         _lastAsk = now;
         __result = FfiMapRows.ChurchHints[_hint];
         if (next) Plugin.L.LogInfo($"[MAPS] church hint {_hint + 1}/{FfiMapRows.ChurchHints.Length}");

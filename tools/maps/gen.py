@@ -110,7 +110,7 @@ for _f in sorted(_glob.glob(os.path.join(CACHE_MAPS, "Map_*", "*", "entity_defau
         secrets.append((_mapname, _p["product_group_id"], _c * 16, _r * 16, 1301 + SECRET_TOWNS.index(_p["product_group_id"])))
 assert len(secrets) == len(SECRET_TOWNS), secrets
 
-# churches (5.3): the priests give up healing and sell counsel instead, one hint per visit, in turn (FfiScripts
+# churches (5.3): the priests give up healing and sell counsel instead, one random hint per visit (FfiScripts
 # builds their script; FfiScripts.Hint hands out the next line). Hints say how this game differs from FFI.
 MESSAGES["MSG_FF1_CHURCH_01"] = ("We got out of the hospital business—can't compete with the Inns! "
                                  "But I can dispense spiritual counsel.<P>"
@@ -264,7 +264,7 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     for e in ffv_mapobjects: f.write(f"        ({e[0]}, {e[1]}),\n")
     f.write("    };\n\n")
     f.write(cs_list("Script", script_rows))
-    f.write("    /// <summary>A priest's counsel, one per visit in turn (FfiScripts.Hint).</summary>\n")
+    f.write("    /// <summary>A priest's counsel, a random one per visit (FfiScripts.Hint).</summary>\n")
     f.write("    public static readonly string[] ChurchHints =\n    {\n")
     for h in CHURCH_HINTS: f.write(f"        {cs_str(h)},\n")
     f.write("    };\n\n")
