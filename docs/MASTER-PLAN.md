@@ -202,7 +202,7 @@ coexistence rules in section 2.
 - The magic plan's 31 new White / Black / Time spells as new rows on FFV's six levels (docs/MAGIC.md). **DONE**
 - Magic list: 4-7 spells a level, padded rows, labels and scrolling follow. **DONE**
 - Each spell's effect checked in battle (test harness `CAST=`); Dia undead-only, Kill / Stun / Temper / Diaja rules
-  (FfiSpellRules). **DONE** (Diaja through Shell untested; Fear's flee DONE, FfiFear)
+  (FfiSpellRules). **DONE** (Diaja through Shell and the cures tested; Fear's flee DONE, FfiFear)
 - Spellblade Dark / Hold / Quake; Blue Magic Fear. **DEFERRED**: Spellblade's on-hit status is chosen by ability
   id inside FFV's battle code (`CheckMagicSwordForAddCondition`); Blue Fear needs the Goblin / Imp AI to cast it.
 - FFI spell effects (GameContext): Fira, Blizzara / ga, Thunder / ara / aga use FFI's ef_ff0 effects. **DONE**.

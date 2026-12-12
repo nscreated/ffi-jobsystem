@@ -78,7 +78,7 @@ and before it applies them (`SerialBattleUtility.GetSerialCalcResultDic`). Only 
 | Kill: below 25% HP, ignores Death immunity | Result becomes a hit and the target goes to 0 HP; FFV's end-of-act check makes it KO. (Adding KO to the result is dropped by FFV's later immunity check; hiding KO in `ConfirmedResistanceCondtionList` is not consulted.) |
 | Stun: only below the caster's level | Result on a target of equal or higher level becomes a miss. |
 | Temper: up to +60% | FFV already stacks the condition (overlapped_type 1) without a limit; a 5th cast misses. |
-| Diaja: pierces Shell | The target's Shell (condition 24) is set aside while FFV computes Diaja (`ClacExecuteFF5.MainExecution` prefix / postfix). Not tested in battle. |
+| Diaja: pierces Shell | The target's Shell (condition 24) is set aside while FFV computes Diaja (`ClacExecuteFF5.MainExecution` prefix / postfix). Tested: on a 7000-HP undead (party 1197) with Shell, Diaja 1408 / 1512 against 1456 / 1416 without; Diaga, the control, 456 against 896. |
 | Fear: frightened enemies flee, bosses never | `FfiFear`, a prefix on `BattleStatusControlInfo.ActDecision`: a non-boss FFI monster with fear decides an act; it may run instead (its act becomes Flee, 415, the FFI monsters' own). Chance per act: half its fear (one cast 20%, two 40%), +20 if its level is below the party's highest, at most 80%. FFV has no Fear spell; FFI's chance is in its engine and not in its data, so this formula is ours. |
 
 ## Status
@@ -97,7 +97,10 @@ Each item below is either a test result or still to do.
     holds).
   - Status hits are level-based (FFV): Slowra / Stun / Kill miss high-level targets for a level-1 party.
   - Heal / Healara / Healaga bring the whole party from 1 HP back up (`HURT` token).
-- Not yet tested in battle: cures (Blindna, Vox, Stona), Diaja through Shell.
+- Cures. **Tested:** Blindna clears Blind and Vox clears Silence (harness `ST9/1,ST6/1`); Stona clears a
+  Cockatrice's real Petrify (party 1069). A Petrify put on by the harness (`ST11`) is cured by neither Stona nor
+  FFV's own Esuna: FFV keeps petrification somewhere besides the condition list, so stone tests need a real one.
+  Petrify erases Blind, Silence and Protect (FFV's erase group), as in FFV.
 - Still to do:
   - Spellblade Dark / Hold / Quake (deferred: FFV picks a blade's on-hit status by ability id in its battle code,
     `ClacExecuteFF5.CheckMagicSwordForAddCondition`; new blades need that mapped).

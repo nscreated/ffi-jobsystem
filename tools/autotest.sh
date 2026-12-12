@@ -17,7 +17,8 @@
 # MAGIC=all|new  give the party every spell (FFV and the new FFI ones) or only the new ones after loading.
 # FIRSTJOB=5  switch the first party member to that job after loading (menus open on the first member).
 # STRONG=1  with BATTLE: the party is level 50, 9999 HP, high defense for the battle (adds STRONG to CAST).
-#   CAST tokens: STRONG, ST<n> (allies start with condition n, e.g. ST9,ST6 = blind, mute), L<n>, HURT.
+#   CAST tokens: STRONG, ST<n> (allies start with condition n, e.g. ST9,ST6 = blind, mute; ST11/1 = only the
+#   first ally; an injected Petrify cannot be cured, use a Cockatrice), EST<n> (enemies start with condition n, e.g. EST24 = Shell), L<n>, HURT.
 # CAST=7101,7108  with BATTLE: the party casts these ability ids instead of Fight, one per act; [CAST] state lines show the effects.
 #                 L40 in the list sets the casters' level for that battle (status spells hit by level).
 #                 HURT in the list: ally targets drop to 1 HP before each ally-targeted cast (heal tests).

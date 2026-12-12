@@ -22,7 +22,8 @@ internal static class SpellTest
     private static bool _hurt;
     private static int _next;
     private static bool _strong, _active;
-    private static readonly List<int> _status = new();
+    private static readonly List<(int id, int count)> _status = new();   // (condition, first n allies; 0 = all)
+    private static readonly List<int> _enemyStatus = new();
     private static IntPtr _boosted;
 
     internal static void Patch(string list)
@@ -32,10 +33,15 @@ internal static class SpellTest
             else if (s.StartsWith("L") && int.TryParse(s.Substring(1), out int lv)) _level = lv;   // L<n>: casters' level
             else if (s == "HURT") _hurt = true;   // ally targets go to 1 HP before an ally-targeted cast (heal tests)
             else if (s == "STRONG") _strong = true;   // every ally level 50, 9999 HP, high defense, this battle
-            else if (s.StartsWith("ST") && int.TryParse(s.Substring(2), out int st)) _status.Add(st);   // ST<n>: allies start with condition n
-        _active = _queue.Count > 0 || _strong || _status.Count > 0;
+            else if (s.StartsWith("EST") && int.TryParse(s.Substring(3), out int est)) _enemyStatus.Add(est);   // EST<n>: enemies start with condition n
+            else if (s.StartsWith("ST"))   // ST<n>: allies start with condition n; ST<n>/<k>: only the first k allies
+            {
+                var parts = s.Substring(2).Split('/');
+                if (int.TryParse(parts[0], out int st)) _status.Add((st, parts.Length > 1 && int.TryParse(parts[1], out int k) ? k : 0));
+            }
+        _active = _queue.Count > 0 || _strong || _status.Count > 0 || _enemyStatus.Count > 0;
         if (!_active) return;
-        L($"on: strong {_strong}, start conditions [{string.Join(",", _status)}]");
+        L($"on: strong {_strong}, ally conditions [{string.Join(",", _status)}], enemy conditions [{string.Join(",", _enemyStatus)}]");
         if (_queue.Count == 0) return;
         try
         {
@@ -68,6 +74,10 @@ internal static class SpellTest
             {
                 foreach (var p in __instance.BattlePlayerDatasList)
                     if (p != null && p.BattleUnitDataInfo.Parameter.CurrentHP > 0) { targets.Add(p); if (!all) break; }
+                // one ally: the first with an ailment, if any (cure tests)
+                if (!all)
+                    foreach (var p in __instance.BattlePlayerDatasList)
+                        if (p != null && p.BattleUnitDataInfo.Parameter.CurrentHP > 0 && Ailing(p)) { targets.Clear(); targets.Add(p); break; }
             }
             else
                 foreach (var e in __instance.BattleEnemyDatasList)
@@ -128,27 +138,44 @@ internal static class SpellTest
     // test only, this battle's parameters (never saved; tests never save)
     private static void Boost(BattleStatusControlInfo info)
     {
-        if (!_strong && _status.Count == 0) return;
+        if (!_strong && _status.Count == 0 && _enemyStatus.Count == 0) return;
+        int n = 0;
         foreach (var p in info.BattlePlayerDatasList)
         {
             var q = p?.BattleUnitDataInfo?.Parameter;
             if (q == null) continue;
+            n++;
             if (_strong)
             {
                 q.BaseLevel = 50; q.BaseMaxHp = 9999; q.CurrentHP = 9999;
                 q.BaseMaxMp = 999; q.CurrentMP = 999;
                 q.BaseDefense = 200; q.BaseAbilityDefense = 200; q.BaseVitality = 99;
             }
-            foreach (int id in _status)
-            {
-                var c = MasterManager.Instance.GetData<Condition>(id);
-                if (c == null) { L($"condition {id} missing"); continue; }
-                bool has = false;
-                foreach (var x in q.CurrentConditionList) if (x != null && x.Id == id) has = true;
-                if (!has) q.CurrentConditionList.Add(c);
-            }
+            foreach (var (id, count) in _status) if (count == 0 || n <= count) AddCondition(q, id);
         }
-        L($"boost: strong {_strong}, conditions [{string.Join(",", _status)}] on {info.BattlePlayerDatasList.Count} allies");
+        foreach (var e in info.BattleEnemyDatasList)
+        {
+            var q = e?.BattleUnitDataInfo?.Parameter;
+            if (q != null) foreach (int id in _enemyStatus) AddCondition(q, id);
+        }
+        L($"boost: strong {_strong}, ally conditions [{string.Join(",", _status)}], enemy conditions [{string.Join(",", _enemyStatus)}]");
+    }
+
+    // silence, sleep, paralysis, blind, poison, petrify, confusion, toad (402), mini (401), old (37)
+    private static readonly HashSet<int> Ailments = new() { 6, 7, 8, 9, 10, 11, 12, 13, 14, 37 };
+    private static bool Ailing(BattleUnitData u)
+    {
+        var l = u.BattleUnitDataInfo.Parameter.CurrentConditionList;
+        if (l != null) foreach (var c in l) if (c != null && Ailments.Contains(c.Id)) return true;
+        return false;
+    }
+
+    private static void AddCondition(Last.Data.CharacterParameterBase q, int id)
+    {
+        var c = MasterManager.Instance.GetData<Condition>(id);
+        if (c == null) { L($"condition {id} missing"); return; }
+        foreach (var x in q.CurrentConditionList) if (x != null && x.Id == id) return;
+        q.CurrentConditionList.Add(c);
     }
 
     private static string Unit(string side, BattleUnitData u)
