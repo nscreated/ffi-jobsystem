@@ -142,7 +142,8 @@ monster's ATB fills.
 - Touch attacks (Ghoul paralysis, Cobra poison, Cockatrice stone…: FFI `attack_plus`, 38 monsters): the generator
   writes FFV's condition id into FFV's `attack_plus` column, which FFV's engine does not read (a Green Slime's hits
   added nothing). `FfiSpellRules.Touch` adds it to the result when an FFI monster's attack (381) does damage, at
-  50% (tunable, `TouchChance`); the target's immunities are FFV's. Tested: Green Slime poisons. Runs with
+  50% (tunable, `TouchChance`); the target's immunities are FFV's. Tested: Green Slime poisons; Ghoul paralyzes
+  (condition 8, with the `STRONG=1` test party). Runs with
   `[Magic] Spells = FFI` (the hook is patched there).
 - **Not yet built:** counters (FFV's "when hit by magic, counter with X"). FFI's monsters have none in their data
   (FFI has no counters); left out.

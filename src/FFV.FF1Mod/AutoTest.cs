@@ -69,7 +69,7 @@ internal sealed class AutoTest : MonoBehaviour
         MainMenuKeys = cfg.Bind("AutoTest", "MainMenuKeys", "", "Test only: with OpenMenu, comma-separated keys (Up/Down/Left/Right/Confirm/Cancel) pressed in the main menu; the result is given there, menu open.");
         Milestones = cfg.Bind("AutoTest", "Milestones", "", "Test only: FFI progression milestones set after the map loads (Earth,Bahamut,Fire,Water,Wind; JobSystem). Never saved by tests.");
         BattleKeys = cfg.Bind("AutoTest", "BattleKeys", "", "Test only: with Battle, comma-separated keys (Confirm/Cancel/Up/Down/Left/Right/Wait) pressed in the battle, 0.7 s apart, instead of Confirm now and then; afterwards nothing is pressed (for a screenshot of the screen they lead to).");
-        Cast = cfg.Bind("AutoTest", "Cast", "", "Test only: with Battle, comma-separated ability ids the party casts instead of Fight, one per act (SpellTest).");
+        Cast = cfg.Bind("AutoTest", "Cast", "", "Test only: with Battle, comma-separated ability ids the party casts instead of Fight, one per act (SpellTest). Tokens: L<n> casters' level, HURT, STRONG (allies level 50, 9999 HP), ST<n> (allies start with condition n).");
         FirstJob = cfg.Bind("AutoTest", "FirstJob", 0, "Test only: after the map loads, switch the first party member to this job id (0 = leave; JobSystem).");
         Magic = cfg.Bind("AutoTest", "Magic", "", "Test only: after the map loads, give the party spells: all = every FFV spell and the new FFI ones, new = only the new ones (FfiMagic).");
         JobLevels = cfg.Bind("AutoTest", "JobLevels", "", "Test only: job:abilities pairs (e.g. 7:3,6:2) given to every FFI character after the map loads (JobSystem).");

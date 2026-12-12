@@ -21,6 +21,9 @@ internal static class SpellTest
     private static int _level;
     private static bool _hurt;
     private static int _next;
+    private static bool _strong, _active;
+    private static readonly List<int> _status = new();
+    private static IntPtr _boosted;
 
     internal static void Patch(string list)
     {
@@ -28,6 +31,11 @@ internal static class SpellTest
             if (int.TryParse(s, out int id)) _queue.Add(id);
             else if (s.StartsWith("L") && int.TryParse(s.Substring(1), out int lv)) _level = lv;   // L<n>: casters' level
             else if (s == "HURT") _hurt = true;   // ally targets go to 1 HP before an ally-targeted cast (heal tests)
+            else if (s == "STRONG") _strong = true;   // every ally level 50, 9999 HP, high defense, this battle
+            else if (s.StartsWith("ST") && int.TryParse(s.Substring(2), out int st)) _status.Add(st);   // ST<n>: allies start with condition n
+        _active = _queue.Count > 0 || _strong || _status.Count > 0;
+        if (!_active) return;
+        L($"on: strong {_strong}, start conditions [{string.Join(",", _status)}]");
         if (_queue.Count == 0) return;
         try
         {
@@ -97,11 +105,16 @@ internal static class SpellTest
     // polled (FfiMagic.Update, 4 Hz): the battle's state whenever it changes
     internal static void Tick()
     {
-        if (_queue.Count == 0) return;
+        if (!_active) return;
         try
         {
             var info = BattlePlugManager.instance?.BattleStatusControl?.BattleStatusControlInfo;
             if (info == null) return;
+            if (info.Pointer != _boosted && info.BattlePlayerDatasList != null && info.BattlePlayerDatasList.Count > 0)
+            {
+                _boosted = info.Pointer;
+                Boost(info);
+            }
             var parts = new List<string>();
             foreach (var p in info.BattlePlayerDatasList) if (p != null) parts.Add(Unit("P", p));
             foreach (var e in info.BattleEnemyDatasList) if (e != null) parts.Add(Unit("E", e));
@@ -109,6 +122,32 @@ internal static class SpellTest
             if (st != _lastState) { _lastState = st; L("state " + st); }
         }
         catch (Exception e) { Plugin.L.LogWarning("[CAST] state: " + e.Message); }
+    }
+
+    // test only, this battle's parameters (never saved; tests never save)
+    private static void Boost(BattleStatusControlInfo info)
+    {
+        if (!_strong && _status.Count == 0) return;
+        foreach (var p in info.BattlePlayerDatasList)
+        {
+            var q = p?.BattleUnitDataInfo?.Parameter;
+            if (q == null) continue;
+            if (_strong)
+            {
+                q.BaseLevel = 50; q.BaseMaxHp = 9999; q.CurrentHP = 9999;
+                q.BaseMaxMp = 999; q.CurrentMP = 999;
+                q.BaseDefense = 200; q.BaseAbilityDefense = 200; q.BaseVitality = 99;
+            }
+            foreach (int id in _status)
+            {
+                var c = MasterManager.Instance.GetData<Condition>(id);
+                if (c == null) { L($"condition {id} missing"); continue; }
+                bool has = false;
+                foreach (var x in q.CurrentConditionList) if (x != null && x.Id == id) has = true;
+                if (!has) q.CurrentConditionList.Add(c);
+            }
+        }
+        L($"boost: strong {_strong}, conditions [{string.Join(",", _status)}] on {info.BattlePlayerDatasList.Count} allies");
     }
 
     private static string Unit(string side, BattleUnitData u)
