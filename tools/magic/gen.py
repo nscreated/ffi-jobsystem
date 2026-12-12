@@ -226,6 +226,40 @@ spell("T", 5, "Fear", "Frightens enemies into fleeing.", SLEEP_SP, 18, hit=100, 
       fg=fgroup((27, 40)))
 
 
+# ---- Spellblade (Mystic Knight): FFI's blades FFV lacks ----
+# copies of FFV blades (type 502, group 4, function group 386 = the blade's glow condition); FFV adds a blade's status
+# by FFV ability id in its own code, so FfiSpellRules adds Dark's / Hold's on hit, keyed on the active blade; Quake's
+# element is the row's attribute, which FFV's blade code reads
+BLADES = []   # (content id, ability id, level, name)
+
+
+def blade(lv, name, desc, template, mp, attr=0, effect=None):
+    sab = TABLES["ability"][str(template)]
+    tcon = next(c for c in TABLES["content"].values() if c["type_id"] == "4" and c["type_value"] == str(template))
+    row = dict(sab)
+    aid = take("ability")
+    row.update({"id": aid, "sort_id": aid, "ability_lv": lv, "use_value": mp, "attribute_id": attr,
+                "attribute_group_id": attr})
+    if effect is not None: row["battle_effect_asset_id"] = effect
+    emit("ability", row)
+    cid = take("content")
+    n = cid - 7100
+    con = dict(tcon)
+    con.update({"id": cid, "mes_id_name": f"MSG_FF1_MGC_NAME_{n:02}", "mes_id_description": f"MSG_FF1_MGC_INF_{n:02}",
+                "type_value": aid})
+    emit("content", con)
+    MESSAGES.append((f"MSG_FF1_MGC_NAME_{n:02}", "<IC_SRD>" + name))
+    MESSAGES.append((f"MSG_FF1_MGC_INF_{n:02}", desc))
+    BLADES.append((cid, aid, lv, name))
+
+
+# all three copy Break's row (MAGIC_SWORD1, no element): a copy of a status blade (Silence, Sleep) turns every hit
+# into a miss, FFV finding no status for the new id; Dark and Hold keep the look of Silence / Sleep
+blade(1, "Dark", "Weapon blinds the enemy it hits.", 100, 2, effect=TABLES["ability"]["94"]["battle_effect_asset_id"])
+blade(2, "Hold", "Weapon may paralyze the enemy it hits.", 100, 2, effect=TABLES["ability"]["95"]["battle_effect_asset_id"])
+blade(4, "Quake", "Adds earth to the weapon.", 100, 6, attr=EARTH)
+
+
 # ---- blank cells for the magic list (FfiMagic pads each spell level to whole rows of 3) ----
 # never owned and in no ability group, so FFV lists them nowhere by itself; each its own id (FFV keys the list's
 # usable-ability table by ability id)
@@ -269,6 +303,11 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write(f"        ({cid}, {aid}, '{s}', {lv}, {cs_str(n)}),\n")
     f.write("    };\n\n")
     f.write(f"    public const int TemperCondition = {temper};\n\n")
+    f.write("    /// <summary>(content id, ability id, level, name) of the new Spellblade blades.</summary>\n")
+    f.write("    public static readonly (int Content, int Ability, int Level, string Name)[] Blades =\n    {\n")
+    for cid, aid, lv, n in BLADES:
+        f.write(f"        ({cid}, {aid}, {lv}, {cs_str(n)}),\n")
+    f.write("    };\n\n")
     f.write("    /// <summary>(content id, ability id) of the blank cells that pad the magic list.</summary>\n")
     f.write("    public static readonly (int Content, int Ability)[] Blanks =\n    {\n")
     for cid, aid in BLANKS:

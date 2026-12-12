@@ -73,6 +73,7 @@ internal static class FfiSpellRules
             if (battleActData?.abilityList == null || battleActData.abilityList.Count == 0 || ICalcResultDic == null) return;
             var ability = battleActData.abilityList[0];
             Touch(battleActData, ability, ICalcResultDic);
+            Blade(battleActData, ability, ICalcResultDic);
             if (!Ours(ability)) return;
             L($"results for {ability.Id}: {ICalcResultDic.Count} target(s)");
             var user = battleActData.AttackUnitData?.BattleUnitDataInfo?.Parameter;
@@ -133,6 +134,46 @@ internal static class FfiSpellRules
             if (r.resultConditions == null) r.resultConditions = new Il2CppSystem.Collections.Generic.List<Condition>();
             if (!Has(r.resultConditions, c.Id)) r.resultConditions.Add(c);
             L($"touch: monster {m.Id} adds condition {c.Id}");
+        }
+    }
+
+    // Spellblade Dark / Hold (FfiMagicRows.Blades): a physical hit (type 4, system 3: Fight and the like) by a unit
+    // whose active blade (MagicSwordConditionFunction.MsAbility) is one of ours adds blind (always) / paralysis
+    // (HoldChance percent); FFV adds a blade's status in its own code by FFV ability id, so ours get nothing there
+    private const int BlindCondition = 9, ParalyzeCondition = 8, HoldChance = 35;
+    internal static int ActiveBlade(BattleUnitData unit)
+    {
+        var list = unit?.BattleUnitDataInfo?.BattleConditionFunction;
+        if (list == null) return 0;
+        for (int i = 0; i < list.Count; i++)
+        {
+            var ms = list[i]?.TryCast<MagicSwordConditionFunction>();
+            if (ms?.MsAbility != null) return ms.MsAbility.Id;
+        }
+        return 0;
+    }
+
+    private static void Blade(BattleActData act, Ability ability,
+        Il2CppSystem.Collections.Generic.Dictionary<BattleUnitData, ICalcResult> results)
+    {
+        if (ability.TypeId != 4 || ability.SystemId != 3 || act.AttackUnitData?.TryCast<BattlePlayerData>() == null) return;
+        int blade = ActiveBlade(act.AttackUnitData);
+        if (blade == 0 || blade < FfiMagicRows.Blades[0].Ability || blade > FfiMagicRows.Blades[^1].Ability) return;
+        string name = "";
+        foreach (var b in FfiMagicRows.Blades) if (b.Ability == blade) name = b.Name;
+        int cond = name == "Dark" ? BlindCondition : name == "Hold" ? ParalyzeCondition : 0;
+        if (cond == 0) return;
+        var c = Cond(cond);
+        if (c == null) return;
+        foreach (var kv in results)
+        {
+            var r = kv.Value?.TryCast<CalcResult>();
+            var target = kv.Key?.BattleUnitDataInfo?.Parameter;
+            if (r == null || target == null || r.value <= 0 || (r.hitType != HitType.Hit && r.hitType != HitType.Critical)) continue;
+            if (Has(target.CurrentConditionList, cond) || (cond == ParalyzeCondition && _rng.Next(100) >= HoldChance)) continue;
+            if (r.resultConditions == null) r.resultConditions = new Il2CppSystem.Collections.Generic.List<Condition>();
+            if (!Has(r.resultConditions, cond)) r.resultConditions.Add(c);
+            L($"blade {name}: adds condition {cond}");
         }
     }
 

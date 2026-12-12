@@ -38,6 +38,15 @@ How to build and test: docs/DEVELOPMENT.md. History of how each fact was found: 
 - [C] FFI's materials as loaded draw nothing; a copy (`new Material(m)`) draws (cause unknown).
 - [C] Addressables root: `FINAL FANTASY V_Data/StreamingAssets/aa/StandaloneWindows64/` (`<base>_assets_all_<hash>.bundle`).
 - [C] Text: `message` bundle, `system_en` etc. (key TAB value). Master: `master` bundle, CSV with header.
+- [C] Data keyed by id outside the master rows, so a copied row with a new id lacks it:
+  - weapons: battle formula `BattleExtraDesc.weapon_prog_list` (via `CalcMaster.GetWeaponProg`; none = every swing
+    misses; `FfiWeaponData`); `weapon_group` master table (1 = can hold a Spellblade, 2 = Two-Handed);
+  - consumables: function 23 "Unique" is per-item code keyed by FFV's item; a copy's act is dropped
+    (`FfiItemEffects`); FFV never runs Recovery (function 1) for items;
+  - Spellblade: the active blade is `MagicSwordConditionFunction.MsAbility` in the unit's
+    `BattleUnitDataInfo.BattleConditionFunction`; its status is added by FFV ability id
+    (`ClacExecuteFF5.CheckMagicSwordForAddCondition`); a copy of a status blade misses every hit, a copy of Break
+    (no element) hits normally.
 
 ## 3. Startup, splash and title
 

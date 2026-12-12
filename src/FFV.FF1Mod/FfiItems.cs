@@ -29,7 +29,9 @@ public class FfiItems : MonoBehaviour
         try
         {
             IL2CPPChainloader.AddUnityComponent<FfiItems>();
-            FfiItemEffects.Patch(new HarmonyLib.Harmony(Plugin.Guid + ".items"));
+            var h = new HarmonyLib.Harmony(Plugin.Guid + ".items");
+            FfiItemEffects.Patch(h);
+            FfiWeaponData.Patch(h);
         }
         catch (Exception e) { Plugin.L.LogError("[ITEMS] could not start: " + e); }
     }
@@ -90,6 +92,7 @@ public class FfiItems : MonoBehaviour
         n += Add("attribute_group", mm.GetList<AttributeGroup>(), FfiItemRows.AttributeGroup, l => new AttributeGroup(l));
         n += Add("condition_group", mm.GetList<ConditionGroup>(), FfiItemRows.ConditionGroup, l => new ConditionGroup(l));
         n += Add("species_group", mm.GetList<SpeciesGroup>(), FfiItemRows.SpeciesGroup, l => new SpeciesGroup(l));
+        n += Add("weapon_group", mm.GetList<WeaponGroup>(), FfiItemRows.WeaponGroup, l => new WeaponGroup(l));
         var w = mm.GetData<Weapon>(1002);
         L($"{n} rows added; check weapon 1002 = " + (w == null ? "MISSING" : $"attack {w.Attack} jobs group {w.EquipJobGroupId} buy {w.Buy}"));
         return true;

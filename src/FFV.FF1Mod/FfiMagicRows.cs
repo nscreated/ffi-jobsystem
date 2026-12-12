@@ -36,6 +36,9 @@ internal static class FfiMagicRows
         "7129,7129,4,3,501,0,0,5,14,0,0,0,0,0,100,0,1,1,7,7,7,0,0,1,0,23,0,0,0,7117,3000,0,0,0,SET_STATUS_B,100,0,0",
         "7130,7130,5,3,501,0,0,2,20,0,0,0,0,0,128,0,1,1,5,5,5,0,0,0,0,25,0,0,0,7118,6000,0,0,0,HASTE_SLOW,128,0,0",
         "7131,7131,5,3,501,0,0,5,18,0,0,0,0,0,100,0,1,1,4,4,4,0,0,0,0,23,0,0,0,7119,6000,0,0,0,SET_STATUS_B,100,0,0",
+        "7132,7132,1,4,502,0,0,2,2,0,0,0,0,0,100,0,1,1,5,5,5,0,1,0,0,248,0,0,0,386,0,0,0,0,MAGIC_SWORD1,0,0,0",
+        "7133,7133,2,4,502,0,0,2,2,0,0,0,0,0,100,0,1,1,5,5,5,0,1,0,0,257,0,0,0,386,0,0,0,0,MAGIC_SWORD1,0,0,0",
+        "7134,7134,4,4,502,4,4,2,6,0,0,0,0,0,100,0,1,1,5,5,5,0,1,0,0,249,0,0,0,386,0,0,0,0,MAGIC_SWORD1,0,0,0",
         "7181,7181,0,0,1,0,0,1,0,15,0,0,0,0,128,0,1,1,6,6,6,0,0,0,0,0,0,0,24,24,0,0,0,0,HEAL,0,15,0",
         "7182,7182,0,0,1,0,0,1,0,15,0,0,0,0,128,0,1,1,6,6,6,0,0,0,0,0,0,0,24,24,0,0,0,0,HEAL,0,15,0",
         "7183,7183,0,0,1,0,0,1,0,15,0,0,0,0,128,0,1,1,6,6,6,0,0,0,0,0,0,0,24,24,0,0,0,0,HEAL,0,15,0",
@@ -91,6 +94,9 @@ internal static class FfiMagicRows
         "7129,MSG_FF1_MGC_NAME_29,None,MSG_FF1_MGC_INF_29,0,4,7129",
         "7130,MSG_FF1_MGC_NAME_30,None,MSG_FF1_MGC_INF_30,0,4,7130",
         "7131,MSG_FF1_MGC_NAME_31,None,MSG_FF1_MGC_INF_31,0,4,7131",
+        "7132,MSG_FF1_MGC_NAME_32,None,MSG_FF1_MGC_INF_32,0,4,7132",
+        "7133,MSG_FF1_MGC_NAME_33,None,MSG_FF1_MGC_INF_33,0,4,7133",
+        "7134,MSG_FF1_MGC_NAME_34,None,MSG_FF1_MGC_INF_34,0,4,7134",
         "7181,MSG_FF1_MGC_BLANK,None,MSG_FF1_MGC_BLANK,0,4,7181",
         "7182,MSG_FF1_MGC_BLANK,None,MSG_FF1_MGC_BLANK,0,4,7182",
         "7183,MSG_FF1_MGC_BLANK,None,MSG_FF1_MGC_BLANK,0,4,7183",
@@ -255,6 +261,12 @@ internal static class FfiMagicRows
         ("MSG_FF1_MGC_INF_30", "Greatly raises the caster's attack and accuracy."),
         ("MSG_FF1_MGC_NAME_31", "<IC_TMGC>Fear"),
         ("MSG_FF1_MGC_INF_31", "Frightens enemies into fleeing."),
+        ("MSG_FF1_MGC_NAME_32", "<IC_SRD>Dark"),
+        ("MSG_FF1_MGC_INF_32", "Weapon blinds the enemy it hits."),
+        ("MSG_FF1_MGC_NAME_33", "<IC_SRD>Hold"),
+        ("MSG_FF1_MGC_INF_33", "Weapon may paralyze the enemy it hits."),
+        ("MSG_FF1_MGC_NAME_34", "<IC_SRD>Quake"),
+        ("MSG_FF1_MGC_INF_34", "Adds earth to the weapon."),
         ("MSG_FF1_MGC_BLANK", ""),
     };
 
@@ -295,6 +307,14 @@ internal static class FfiMagicRows
     };
 
     public const int TemperCondition = 7108;
+
+    /// <summary>(content id, ability id, level, name) of the new Spellblade blades.</summary>
+    public static readonly (int Content, int Ability, int Level, string Name)[] Blades =
+    {
+        (7132, 7132, 1, "Dark"),
+        (7133, 7133, 2, "Hold"),
+        (7134, 7134, 4, "Quake"),
+    };
 
     /// <summary>(content id, ability id) of the blank cells that pad the magic list.</summary>
     public static readonly (int Content, int Ability)[] Blanks =

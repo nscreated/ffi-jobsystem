@@ -246,7 +246,10 @@ coexistence rules in section 2.
   weapon list checked (nunchaku, staves, Masamune). **DONE**
 - FFV items only where a job needs them (spears, bows, harps, bells, whips, rods, Throw, Mix, dancer gear).
   **PLANNED**
-- Spellblade: FFV's blades in the Black Magic shops; Dark / Hold / Quake blades (moved from 4.5). **PLANNED**
+- Spellblade: Dark / Hold / Quake blades (ability 7132–7134, `tools/magic/gen.py`; on-hit blind / 35% paralysis
+  in `FfiSpellRules.Blade`, keyed on the active blade). **DONE** (tested: Dark blinds, Hold paralyzes; Quake's earth
+  element is the row's attribute, untested against an earth-weak enemy). FFI weapons join FFV's weapon groups, so
+  FFI knives and swords take blades. Open: FFV's blades and ours in the Black Magic shop lists (with shops, 5.3).
 - Chest fairness: analysis of what each job finds; FFV-only ladders (plus a Samurai katana ladder) in Melmond /
   Crescent Lake / Gaia shops and in 22 of FFI's 106 gil chests (generated tables in docs/ITEMS.md,
   `FfiItemRows.ChestSwaps`). **DONE** as data; applied with the dungeons (5.3).
