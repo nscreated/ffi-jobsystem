@@ -286,7 +286,10 @@ coexistence rules in section 2.
 - Tent and Cottage behaviour. **PLANNED**
 
 **5.4 Treasure**
-- FFI chest contents mapped to items, with new treasure flags. **PLANNED**
+- FFI chest contents mapped to items, with new treasure flags. **DONE** (2026-12-12): every chest's contents from
+  `FfiItemRows.Chests` (our rows; gil through the shop-price curve; the FFV-only pieces in 22 gil chests),
+  treasure flag 300 + FFI's (300–812). Tested: a chest gives "The chest contained Clothes!". FFI's 47 scripted
+  chests (guarded or event chests) open without their event until 6.3.
 
 **5.5 Dungeon encounters**
 - Each dungeon's encounter grid → FFI monster sets. The monster generator already writes the tables.
@@ -346,6 +349,11 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | gps / gps point group | 1001 | |
 | gps point | 1001–1033 | |
 | area | 1001+ (1000 + FFI area id) | names `MSG_FF1_AREA_NN` |
+| map (towns, dungeons) | 1002–1130 (1000 + FFI map id) | asset groups `<FFI group>_ff1`; map_script 1000 + FFI id |
+| mapobject (field sprites) | 1000 + FFI id | FFI's mo_* bundles, path groups of their own names |
+| product group / product | 1001–1040 (1000 + FFI group), 1301–1307 secret Time Magic; products 1001+ | |
+| treasure flag (kTreasureFlag1) | 300–812 (300 + FFI flag) | FFV's chests use 0–260; the category holds 1024 |
+| text | `MSG_FF1_` + FFI key without `MSG_` | FFI's story and system text (FfiMaps), names (FfiItems) |
 | character_status | 7–11 | 7–10 FFI party members 1–4, 11 the hidden 5th; 12 free. Future characters, one row each (rule 7), go in a new roomy block |
 | field_character_asset | 1000 + status | |
 | character_asset, intermediate_growth_curve | 133+ | |

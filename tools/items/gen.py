@@ -703,9 +703,19 @@ def chests():
     for sub, eid, gil, cid, name, a in SWAPS:
         for j in (jobs_for(cid) or ()): after[j] += 1
     REPORT["chest_jobs"] = [(VJOBS[j - 1], before[j], after[j]) for j in range(2, 23)]
+    # every chest's final contents (FfiMaps applies them): our content; gil through the shop-price curve, so a
+    # chest buys as much as in FFI; the swapped gil chests hold their FFV-only piece
+    swapped = {(sub, eid): cid for sub, eid, gil, cid, name, a in SWAPS}
+    for a, sub, eid, fcid, n in found:
+        if (sub, eid) in swapped: CHESTS.append((sub, eid, swapped[(sub, eid)], 1, False)); continue
+        if fcid == 1: CHESTS.append((sub, eid, 1, price(n), True)); continue
+        c = CONTENT_MAP.get(int(fcid))
+        if c is None: print(f"  ! chest {sub} #{eid}: FFI content {fcid} has no row"); continue
+        CHESTS.append((sub, eid, c, n, False))
 
 
 _jg_rev = {}
+CHESTS = []                                # (map, entity id, our content, count, gil)
 
 
 # ---- shops (docs/ITEMS.md, section 4) ----
@@ -849,16 +859,20 @@ def write():
         f.write("    public static readonly (string Key, string Text)[] Messages =\n    {\n")
         for k, v in MESSAGES.items(): f.write(f"        ({cs_str(k)}, {cs_str(v)}),\n")
         f.write("    };\n\n")
-        f.write("    /// <summary>FFI content id -> our content id (items, weapons, armor, spells): for chests and shops.</summary>\n")
         f.write("    /// <summary>FFI gil chests that hold an FFV-only piece instead (map, chest entity id, our content id).</summary>\n")
         f.write("    public static readonly (string Map, int Entity, int Content)[] ChestSwaps =\n    {\n")
         for sub, eid, gil, cid, name, a in SWAPS: f.write(f"        ({cs_str(sub)}, {eid}, {cid}),   // {name}, was {gil} gil ({a})\n")
+        f.write("    };\n\n")
+        f.write("    /// <summary>Every FFI chest: (map, entity id, our content, count, gil); FfiMaps puts them in the chests.</summary>\n")
+        f.write("    public static readonly (string Map, int Entity, int Content, int Count, bool Gil)[] Chests =\n    {\n")
+        for sub, eid, cid, n, g in CHESTS: f.write(f"        ({cs_str(sub)}, {eid}, {cid}, {n}, {'true' if g else 'false'}),\n")
         f.write("    };\n\n")
         f.write("    /// <summary>(our weapon id, the plain FFV weapon of its category whose battle formula it takes).</summary>\n")
         f.write("    public static readonly (int Ours, int Ffv)[] WeaponLook =\n    {\n")
         for o, b in WEAPON_LOOK: f.write(f"        ({o}, {b}),\n")
         f.write("    };\n\n")
         f.write(f"    public const int XPotionAbility = {XPOTION_ABILITY}, DryEtherAbility = {DRY_ETHER['ability']};\n\n")
+        f.write("    /// <summary>FFI content id -> our content id (items, weapons, armor, spells): for chests and shops.</summary>\n")
         f.write("    public static readonly (int Ffi, int Ours)[] ContentMap =\n    {\n")
         for k in sorted(CONTENT_MAP): f.write(f"        ({k}, {CONTENT_MAP[k]}),\n")
         f.write("    };\n}\n")

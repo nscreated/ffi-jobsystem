@@ -31,13 +31,19 @@ internal static class FfiMaps
     internal const int Person = 6;
     // 17 shopkeepers: as people, with their product group (1000 + FFI's, FfiItemRows.Product) and FFI's greeting
     internal const int Shopkeeper = 17;
+    // 7 chests: contents from FfiItemRows.Chests (our rows, gil on FFV's scale, the FFV-only pieces in their gil
+    // chests); FFI's treasure flag n -> TreasureFlagBase + n (FFV's chests use flags 0..260 of kTreasureFlag1,
+    // which holds 1024 (index 1024 throws, and the map load hangs); FFI's use 0..243 and 501..512 -> 300..812).
+    // Their scripts (47 chests, FFI events) wait for 6.3.
+    internal const int Chest = 7, TreasureFlagBase = 300;
+    private static Dictionary<(string, int), (int Content, int Count, bool Gil)> _chests;
     // default-entity object types kept for now: 0 entry points, 1 tile-animation areas, 3 map changes (target
     // moved to our map id, Retarget), 19 collisions, 20 teleport points. Dropped until their sprites / ids are
-    // mapped (5.2): 2 forced battles, 5 objects, 7 chests, 10 / 11 effects.
+    // mapped (5.2): 2 forced battles, 5 objects, 10 / 11 effects.
     // 4 layer changes (stairs, bridges), 8 door triggers (open the linked tile animation; FFI's door sound 9 is
     // FFV's se 9 too), 13 NPC move areas, 16 talk-over-counter relays, 18 minimap icons, 22 route ignores: none
     // carries a script or an FFI-only id.
-    private static readonly HashSet<int> Kept = new() { 0, 1, 3, 4, 6, 8, 13, 16, 17, 18, 19, 20, 22 };
+    private static readonly HashSet<int> Kept = new() { 0, 1, 3, 4, 6, 7, 8, 13, 16, 17, 18, 19, 20, 22 };
     internal const int MapChange = 3;
 
     // a map change (object type 3): FFI's map id -> ours (1000 + id; FFI's world map 1 -> WorldMap's 1001). All
@@ -70,6 +76,43 @@ internal static class FfiMaps
         if (!_rows) _rows = AddRows();
         FfiMapObjects.Tick();
         if (_rows) Messages();
+        if (AutoTest.On) TestChests();
+    }
+
+    // test only: once per map, the chests FFV built (content, count, flag as FFV read them from the entity)
+    private static int _chestMap = -1;
+    private static float _chestNext;
+    private static void TestChests()
+    {
+        if (Time.unscaledTime < _chestNext) return;
+        _chestNext = Time.unscaledTime + 2f;
+        int map;
+        try { map = UserDataManager.Instance().CurrentMapId; } catch { return; }
+        if (map == _chestMap || map < 1002) return;
+        var boxes = UnityEngine.Object.FindObjectsOfType<Last.Entity.Field.FieldTresureBox>();
+        if (boxes == null || boxes.Length == 0) return;
+        _chestMap = map;
+        var sb = new System.Text.StringBuilder($"test chests on map {map}:");
+        foreach (var b in boxes)
+        {
+            sb.Append($" [{b.transform.position.x:F0},{b.transform.position.y:F0}");
+            foreach (var pi in b.GetType().GetProperties())
+            {
+                if (!pi.PropertyType.Name.Contains("Property")) continue;
+                object prop = null;
+                try { prop = pi.GetValue(b); } catch { }
+                if (prop == null) continue;
+                foreach (var q in prop.GetType().GetProperties())
+                {
+                    string n = q.Name.ToLowerInvariant();
+                    if (q.Name.StartsWith("_")) continue;
+                    if (!(n.Contains("content") || n.Contains("flag") || n.Contains("message"))) continue;
+                    try { sb.Append($" {q.Name}={q.GetValue(prop)}"); } catch { }
+                }
+            }
+            sb.Append(']');
+        }
+        Plugin.L.LogInfo("[MAPS] " + sb);
     }
 
     private static void Build(Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Collections.Generic.Dictionary<string, string>> pm,
@@ -100,7 +143,7 @@ internal static class FfiMaps
                 {
                     if (k == "name" || v is not JsonValue jv || !jv.TryGetValue<string>(out var asset)) continue;
                     string text = File.ReadAllText(Path.Combine(dir, asset + ".json"));
-                    if (k == "entity_default") text = TrimEntities(text, out _);
+                    if (k == "entity_default") text = TrimEntities(text, (string)map["name"]!, out _);
                     Put(asset, Text(asset, text));
                 }
             }
@@ -142,7 +185,7 @@ internal static class FfiMaps
         return true;
     }
 
-    private static string TrimEntities(string json, out int dropped)
+    private static string TrimEntities(string json, string mapName, out int dropped)
     {
         var root = JsonNode.Parse(json)!;
         int gone = 0;
@@ -161,6 +204,7 @@ internal static class FfiMaps
                     if (!Kept.Contains(type)) { objs.RemoveAt(i); gone++; }
                     else if (type == MapChange) Retarget(objs[i]!);
                     else if ((type == Person || type == Shopkeeper) && !PersonEntity(objs[i]!)) { objs.RemoveAt(i); gone++; }
+                    else if (type == Chest && !ChestEntity(objs[i]!, mapName)) { objs.RemoveAt(i); gone++; }
                 }
             }
         }
@@ -194,6 +238,35 @@ internal static class FfiMaps
         var script = Prop(obj, "script_id");
         if (script != null) script["value"] = 0;
         return true;
+    }
+
+    // a chest: our contents and flag; false = leave it out (no row for its contents)
+    private static bool ChestEntity(JsonNode obj, string mapName)
+    {
+        if (_chests == null)
+        {
+            _chests = new();
+            foreach (var c in FfiItemRows.Chests) _chests[(c.Map, c.Entity)] = (c.Content, c.Count, c.Gil);
+        }
+        var eid = Prop(obj, "entity_id");
+        if (eid == null || !_chests.TryGetValue((mapName, (int)eid["value"]!), out var c2)) return false;
+        Set(obj, "content_id", c2.Content);
+        Set(obj, "content_num", c2.Count);
+        var flag = Prop(obj, "flag_id");
+        if (flag != null) flag["value"] = TreasureFlagBase + (int)flag["value"]!;
+        var msg = Prop(obj, "message_key");
+        string k = (string?)msg?["value"] ?? "";
+        // FFI's two chest lines ("The chest contained (ITEM_N)!" / "(NUM) gil!"), by what the chest holds now
+        if (k == "MSG_OTHER_11" || k == "MSG_OTHER_12" || k == "") k = c2.Gil ? "MSG_OTHER_12" : "MSG_OTHER_11";
+        if (msg != null) msg["value"] = TextKey(k);
+        Set(obj, "script_id", 0);
+        return true;
+    }
+
+    private static void Set(JsonNode obj, string name, int value)
+    {
+        var p = Prop(obj, name);
+        if (p != null) p["value"] = value;
     }
 
     // FFI's story text key -> ours: MSG_KON_CTY_30 -> MSG_FF1_KON_CTY_30
