@@ -758,6 +758,18 @@ internal static class FfiMapRows
         "3000,sc_b_0044",
     };
 
+    /// <summary>Secret Time Magic shopkeepers: (map, FFI's Black Magic group there, x, y, our product group).</summary>
+    public static readonly (string Map, int Clerk, int X, int Y, int Group)[] SecretShops =
+    {
+        ("Map_20021_6", 5, 144, 96, 1301),
+        ("Map_20041_4", 10, 144, 96, 1302),
+        ("Map_20061_6", 16, 144, 96, 1303),
+        ("Map_20091_5", 21, 144, 96, 1304),
+        ("Map_20111_7", 26, 144, 96, 1305),
+        ("Map_20131_5", 29, 128, 96, 1306),
+        ("Map_20151_4", 34, 176, 96, 1307),
+    };
+
     public static readonly string[] Se =
     {
         "1101,ff1_se,SWAV_ff1_se001_crystal_white_out.sab,0",

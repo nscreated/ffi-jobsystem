@@ -231,9 +231,47 @@ internal static class FfiMaps
                 }
             }
         }
-        if (root["layers"] is JsonArray top) Walk(top);
+        if (root["layers"] is JsonArray top) { Walk(top); SecretShop(top, mapName); }
         dropped = gone;
         return root.ToJsonString();
+    }
+
+    // the secret Time Magic shop (5.3, docs/ITEMS.md decision 6): in a magic town's Black Magic shop, a copy of
+    // the clerk stands in a back corner as an old man (FFI's sprite 28) and sells our group 1301+
+    // (FfiMapRows.SecretShops, tools/maps/gen.py). New object and entity ids follow the map's highest.
+    private const int SecretSprite = 28;
+    private static void SecretShop(JsonArray layers, string mapName)
+    {
+        var shop = FfiMapRows.SecretShops.FirstOrDefault(s => s.Map == mapName);
+        if (shop.Map == null || !FfiMapObjects.Has(SecretSprite)) return;
+        int maxId = 0, maxEntity = 0;
+        JsonNode clerk = null; JsonArray where = null;
+        void Scan(JsonArray ls)
+        {
+            foreach (var l in ls)
+            {
+                if (l?["layers"] is JsonArray sub) Scan(sub);
+                if (l?["objects"] is not JsonArray objs) continue;
+                foreach (var o in objs)
+                {
+                    maxId = Math.Max(maxId, (int)o!["id"]!);
+                    if (Prop(o, "entity_id") is JsonNode e) maxEntity = Math.Max(maxEntity, (int)e["value"]!);
+                    if ((int?)Prop(o, "object_type")?["value"] == Shopkeeper && (int?)Prop(o, "product_group_id")?["value"] == 1000 + shop.Clerk)
+                    { clerk = o; where = objs; }
+                }
+            }
+        }
+        Scan(layers);
+        if (clerk == null) { Plugin.L.LogWarning($"[MAPS] {mapName}: no Black Magic clerk for the secret shop"); return; }
+        var o2 = JsonNode.Parse(clerk.ToJsonString())!;
+        o2["id"] = maxId + 1;
+        o2["name"] = "secret Time Magic shop";
+        o2["x"] = shop.X; o2["y"] = shop.Y;
+        Prop(o2, "entity_id")!["value"] = maxEntity + 1;
+        Prop(o2, "asset_id")!["value"] = 1000 + SecretSprite;
+        Prop(o2, "product_group_id")!["value"] = shop.Group;
+        Prop(o2, "link_object_id")!["value"] = 0;          // the clerk's counter relay stays the clerk's
+        where!.Add(o2);
     }
 
     private static JsonNode Prop(JsonNode obj, string name)

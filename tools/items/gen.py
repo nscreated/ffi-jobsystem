@@ -732,8 +732,8 @@ TOWNS = [  # town, FFV level, weapon, armor, item, [white], [black]
     ("Lufenia", 6, None, None, None, [35], [36]),
 ]
 SPELL_PRICE = [150, 300, 600, 3000, 6000, 10000]   # by FFV level (docs/MAGIC.md)
-SECRET_BASE = 1300
-INN_PRICES = []                            # (group, price): inns 1101+, churches 1201+                         # secret Time Magic shop of town i: product group 1301 + i
+SECRET_BASE = 1300                         # secret Time Magic shop of town i: product group 1301 + i
+INN_PRICES = []                            # (group, price): inns 1101+, churches 1201+
 SHOP_REPORT = []                           # (town, shop, [names])
 
 

@@ -78,6 +78,9 @@ the shops sell. Status per part: MASTER-PLAN Phase 5. FFI's data: `ff1-cache/dat
    Black lists and, with FFV's Time spells of the same level, go to a hidden shop in the same town: a seller
    off the beaten path (behind a counter, in a back room, a hidden corridor), different in each town and
    unmarked on the map. Each town's secret shop sells the Time spells of that town's spell level.
+   Placed (2026-12-12): an old man in a back corner of each magic town's Black Magic shop (the walkable
+   back-row tile farthest from the clerk, beside the shelves; tools/maps/gen.py). Lufenia has no secret shop.
+   Varying the hiding place per town (back rooms, corridors) is left for later.
 7. **Summons and songs** (no FFI source): Summon Lv. 1–3 sold in the Black Magic shops of the later towns
    (Elfheim on), Lv. 4–5 as story rewards (Phase 6). Bard songs taught for gil by a bard NPC in a few towns
    (FFV learns them from pianos).

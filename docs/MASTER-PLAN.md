@@ -281,7 +281,9 @@ coexistence rules in section 2.
   open them (FfiMaps). **DONE** (2026-12-12; tested Corneria's weapon and Black Magic shops). Spellblades are
   priced through the product coefficient (FFV's blade rows have no price; the coefficient adds to it).
 - A secret Time Magic shop in each magic town: the lists are generated (groups 1301–1307: each town's Time
-  spells plus FFV's Time spells up to the town's level). **PARTIAL**: the hidden shopkeepers are not placed yet.
+  spells plus FFV's Time spells up to the town's level). **DONE** (2026-12-12): an old man in a back corner of
+  each Black Magic shop (FfiMaps.SecretShop, placement from collision in tools/maps/gen.py). Tested: Corneria's
+  sells Speed, Slow, Regen.
 - Inns: FFI's inn scripts (sc_sty_*) run with our ids (`FfiScripts`: price group 1000 + FFI's, maps, tracks,
   sounds as se_asset 1000 + FFI's, text `MSG_FF1_*`); prices through the shop curve (inns 1101–1107 70–1500 gil,
   churches' groups 1201–1206 ready). **DONE** (2026-12-12; tested: Corneria's inn charges 70 gil, the party

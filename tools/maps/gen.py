@@ -78,6 +78,38 @@ for _f in _glob.glob(os.path.join(CACHE_MAPS, "Map_*", "*", "sc_*.json")):
     for _m in _json.load(open(_f, encoding="utf-8"))["Mnemonics"]:
         if _m["mnemonic"] == "PlayBGM" and _m["operands"]["iValues"][0] > 0: bgms.add(_m["operands"]["iValues"][0])
 
+# secret Time Magic shops (docs/ITEMS.md decision 6): in each magic town's (first) Black Magic shop, an old man
+# in the back corner sells group 1301 + i (tools/items/gen.py TOWNS order): the walkable tile of the back row
+# farthest from the clerk (collision 0 = walkable; object x, y = tile top-left)
+SECRET_TOWNS = [5, 10, 16, 21, 26, 29, 34]      # FFI's Black Magic group of Corneria .. Gaia
+def _objects(layers):
+    for L in layers:
+        yield from _objects(L.get("layers", []))
+        yield from L.get("objects", [])
+secrets = []
+for _f in sorted(_glob.glob(os.path.join(CACHE_MAPS, "Map_*", "*", "entity_default.json"))):
+    _mapname = os.path.basename(os.path.dirname(_f))
+    for _o in _objects(_json.load(open(_f, encoding="utf-8"))["layers"]):
+        _p = {x["name"]: x["value"] for x in _o.get("properties", [])}
+        if _p.get("object_type") != 17 or _p.get("product_group_id") not in SECRET_TOWNS: continue
+        _col = _json.load(open(os.path.join(os.path.dirname(_f), "collision.json"), encoding="utf-8"))["layers"][0]
+        _w, _d = _col["width"], _col["data"]
+        _cx, _cy = int(_o["x"]) // 16, int(_o["y"]) // 16
+        # tiles reachable from the entrance (flood fill); the clerk's tile and the one below it (to talk from)
+        _entry = next(o for o in _objects(_json.load(open(_f, encoding="utf-8"))["layers"])
+                      if any(q["name"] == "object_type" and q["value"] == 0 for q in o["properties"]))
+        _seen = {(int(_entry["y"]) // 16, int(_entry["x"]) // 16)}; _st = list(_seen)
+        while _st:
+            _a, _b = _st.pop()
+            for _n in ((_a + 1, _b), (_a - 1, _b), (_a, _b + 1), (_a, _b - 1)):
+                if 0 <= _n[0] < len(_d) // _w and 0 <= _n[1] < _w and _d[_n[0] * _w + _n[1]] == 0 and _n not in _seen:
+                    _seen.add(_n); _st.append(_n)
+        _free = [(r, c) for r, c in _seen if (r + 1, c) in _seen and (r, c) != (_cy, _cx) and (r + 1, c) != (_cy + 1, _cx)]
+        _top = min(r for r, c in _free)
+        _r, _c = max(((r, c) for r, c in _free if r == _top), key=lambda t: (abs(t[1] - _cx), -t[1]))
+        secrets.append((_mapname, _p["product_group_id"], _c * 16, _r * 16, 1301 + SECRET_TOWNS.index(_p["product_group_id"])))
+assert len(secrets) == len(SECRET_TOWNS), secrets
+
 # field sprites (people, objects, vehicles): mapobject 1000 + FFI id, FFI's bundle (FfiMapObjects); effects
 # (ef_*) are not bundled yet
 mapobjects = [f'{1000 + int(r["id"])},{r["asset_name"]},{r["shadow_type"]},{r["shadow_name"]}'
@@ -101,6 +133,10 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     f.write(cs_list("Area", areas))
     f.write(cs_list("MapObject", mapobjects))
     f.write(cs_list("Script", script_rows))
+    f.write("    /// <summary>Secret Time Magic shopkeepers: (map, FFI's Black Magic group there, x, y, our product group).</summary>\n")
+    f.write("    public static readonly (string Map, int Clerk, int X, int Y, int Group)[] SecretShops =\n    {\n")
+    for e in secrets: f.write(f'        ("{e[0]}", {e[1]}, {e[2]}, {e[3]}, {e[4]}),\n')
+    f.write("    };\n\n")
     f.write(cs_list("Se", se_rows))
     f.write("    /// <summary>FFI's random battles per map: (map, steps min, max, subtract, monster set); with [Monsters] Ffi = On.</summary>\n")
     f.write("    public static readonly (int Map, int Min, int Max, int Subtract, int Set)[] Encounters =\n    {\n")
