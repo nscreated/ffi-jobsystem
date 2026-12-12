@@ -203,8 +203,11 @@ coexistence rules in section 2.
 - Magic list: 4-7 spells a level, padded rows, labels and scrolling follow. **DONE**
 - Each spell's effect checked in battle (test harness `CAST=`); Dia undead-only, Kill / Stun / Temper / Diaja rules
   (FfiSpellRules). **DONE** (Diaja through Shell and the cures tested; Fear's flee DONE, FfiFear)
-- Spellblade Dark / Hold / Quake; Blue Magic Fear. **DEFERRED**: Spellblade's on-hit status is chosen by ability
-  id inside FFV's battle code (`CheckMagicSwordForAddCondition`); Blue Fear needs the Goblin / Imp AI to cast it.
+- Spellblade Dark / Hold / Quake: **DEFERRED** to the items / weapons / armor deliverables (2026-12-11). Route: the
+  touch-status hook (`FfiSpellRules.Touch`) keyed on the attacker's active blade, as FFV picks a blade's status by
+  ability id in `CheckMagicSwordForAddCondition`.
+- Blue Magic Fear: **DEFERRED** to a further discussion of magic (2026-12-11). Needs a Blue-learnable Fear and
+  Goblin / Imp AI lines that cast it.
 - FFI spell effects (GameContext): Fira, Blizzara / ga, Thunder / ara / aga use FFI's ef_ff0 effects. **DONE**.
   FFI's own effects and sounds for the 31 new spells (FfiBattleEffects). **DONE**
 - Spells sold in FFI's shops (5.3). **PLANNED**
