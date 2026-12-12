@@ -295,8 +295,8 @@ coexistence rules in section 2.
   1301–1307), a dark knight Spellblades in the weapon shop (1401+), a bard songs in the White Magic shop
   (1501+), a hooded figure summons in the church (1601+); FFV's White / Black spells FFI never sold join the
   town of their level. **DONE** (2026-12-12): tools/items/gen.py writes the lists and sellers.json,
-  tools/maps/gen.py places each seller (FfiMapRows.Sellers), FfiMaps.Sellers adds them. Tested in Corneria and
-  Pravoka: each opens its list (Time Magic, Spellblade, Songs, Summons).
+  tools/maps/gen.py places each seller (FfiMapRows.Sellers), FfiMaps.Sellers adds them. Tested in Corneria:
+  each of the four opens its list (Time Magic, Spellblade, Songs, Summons).
 - Inns: FFI's inn scripts (sc_sty_*) run with our ids (`FfiScripts`: price group 1000 + FFI's, maps, tracks,
   sounds as se_asset 1000 + FFI's, text `MSG_FF1_*`); prices through the shop curve (inns 1101–1107 70–1500 gil,
   **DONE** (2026-12-12; tested: Corneria's inn charges 70 gil, the party sleeps and walks out to Corneria).
