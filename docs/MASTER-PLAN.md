@@ -252,7 +252,12 @@ coexistence rules in section 2.
   FFV's accessory, the other same-name FFI pieces named with "Ⅰ"; FFI jobs on FFI's permissions (FFV pieces too),
   Ninja and the other jobs on FFV's; FFV's robe ladder for White / Black Mage. **DONE** (2026-12-12; tested:
   permissions through FFV's equip check, start Knife = FFV's Knife, "Ⅰ" drawn in the equip list). Exception to
-  coexistence rule 1, FFI mode only: FFV rows with other permissions are swapped in memory (files untouched).
+  coexistence rule 1, FFI mode only: FFV rows with other permissions or prices are swapped in memory (files
+  untouched).
+- Prices (user decision 2026-12-12): proportionate to FFI's shops. Merged FFV pieces cost the FFI piece's
+  price; FFV-only pieces in shops cost what an FFI piece of their power costs, inside the shop's FFI price
+  range, and a special piece (element, status, ability, stat +3) at least the shop's middle plain price.
+  Throwing weapons and chest-only pieces keep FFV's. **DONE** (tested: Melmond's weapon shop).
 - Spellblade: Dark / Hold / Quake blades (ability 7132–7134, `tools/magic/gen.py`; on-hit blind / 35% paralysis
   in `FfiSpellRules.Blade`, keyed on the active blade). **DONE** (tested: Dark blinds, Hold paralyzes; Quake's earth
   element is the row's attribute, untested against an earth-weak enemy). FFI weapons join FFV's weapon groups, so

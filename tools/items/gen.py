@@ -635,10 +635,131 @@ def ladder_permissions():
                 ffv_jobs("3", vr, (own - FFI6) | ROBE_CLASSES)
 
 
+# ---- FFI-mode prices of FFV pieces (user decision 2026-12-12) ----
+# Prices follow FFI's shops: a piece costs what its place in FFI's shops says, and a special piece is never
+# cheaper than a plain one of the same power.
+# - A merged FFV piece (MERGE) costs the FFI piece's price through the shop curve (price(); the cheapest when two
+#   FFI pieces merge into one).
+# - An FFV-only piece (LADDERS) costs what an FFI piece of its power costs: our FFI rows (and the merged pieces)
+#   give a power -> price curve per kind (weapons: attack; armor: defense per slot), made non-decreasing and
+#   read on a log scale; a piece with an element, status, stat bonus or ability costs SPECIAL more.
+# Applied in FFI mode only, through the FFV-row copies FfiItems swaps in (FfiItemRows.FfvWeapon / FfvArmor).
+FFV_PRICE = {}                              # ("2" / "3", FFV id) -> buy in FFI mode, where it differs from FFV's
+PRICE_REPORT = []                           # (name, FFV's price, ours, why)
+SPECIAL = 1.3
+W_SPECIAL = ["attribute_id", "attribute_group_id", "trigger_ability_id", "wear_function_group_id",
+             "wear_condition_group_id", "effective_species", "additional_condition_group_id", "strength", "vitality",
+             "agility", "intelligence", "spirit", "magic", "max_hp_up", "max_mp_up"]
+A_SPECIAL = ["trigger_ability_id", "wear_function_group_id", "wear_condition_group_id", "resistance_attribute",
+             "resistance_condition", "resistance_species", "strength", "vitality", "agility", "intelligence",
+             "spirit", "magic", "max_hp_up", "max_mp_up"]
+
+
+STATS = {"strength", "vitality", "agility", "intelligence", "spirit", "magic"}
+
+
+def special(t, r):
+    """an element, status, ability or species effect, or a stat bonus of 3 or more (+1 / +2 is ordinary)"""
+    return any(num(r, c) >= (3 if c in STATS else 1) for c in (W_SPECIAL if t == "2" else A_SPECIAL))
+
+
+def curve_price(points, power):
+    """price for this power on a monotone fit of (power, price) points (pool-adjacent-violators on log price),
+    log-linear in between, proportional beyond the ends"""
+    import math
+    blocks = []                                    # [power sum, log sum, n]
+    for pw, pr in sorted(points):
+        blocks.append([pw, math.log(pr), 1])
+        while len(blocks) > 1 and blocks[-2][1] / blocks[-2][2] > blocks[-1][1] / blocks[-1][2]:
+            x = blocks.pop(); blocks[-1] = [blocks[-1][0] + x[0], blocks[-1][1] + x[1], blocks[-1][2] + x[2]]
+    pts = [(b[0] / b[2], b[1] / b[2]) for b in blocks]
+    if not pts: return None
+    if power <= pts[0][0]: return max(10, math.exp(pts[0][1]) * power / max(pts[0][0], 1))
+    if power >= pts[-1][0]: return math.exp(pts[-1][1]) * power / pts[-1][0]
+    for (a, la), (b, lb) in zip(pts, pts[1:]):
+        if a <= power <= b:
+            return math.exp(la + (power - a) / (b - a) * (lb - la)) if b > a else math.exp(lb)
+
+
+def ffi_prices():
+    rows = {t: [dict(zip(COLS[t], l.split(","))) for l in ROWS[t]] for t in ("weapon", "armor")}
+    vrows = {"2": {num(r, "id"): r for r in V["weapon"]}, "3": {num(r, "id"): r for r in V["armor"]}}
+    # merged pieces: the FFI piece's price
+    for t, ffi_rows in (("2", FW), ("3", FA)):
+        for fr in ffi_rows:
+            name = clean(fname(t, num(fr, "id")))
+            if name not in MERGE[t] or num(fr, "buy") <= 2: continue
+            _, vr = vrow(t, MERGE[t][name])
+            key = (t, num(vr, "id"))
+            FFV_PRICE[key] = min(FFV_PRICE.get(key, 10 ** 9), price(num(fr, "buy")))
+    merged = {k: (vrows[k[0]][k[1]], v) for k, v in FFV_PRICE.items()}
+    for k, (vr, v) in merged.items():
+        PRICE_REPORT.append((clean(vname(k[0], k[1])), num(vr, "buy"), v, "FFI's price (merged)"))
+    # what FFI's shops sell (our content ids), and in which of our weapon / armor shops
+    sold_in = collections.defaultdict(set)         # our content id -> our groups
+    for r in F["product"]:
+        c = CONTENT_MAP.get(int(r["content_id"]))
+        if c is not None and int(r["group_id"]) < 100: sold_in[c].add(1000 + int(r["group_id"]))
+    content_of = {}                                 # ("2"/"3", row id) -> our content id
+    for c, (t, v) in CONTENT_ROW.items(): content_of[(t, v)] = c
+    for (t, v), c in VCONT.items():
+        if t in ("2", "3"): content_of.setdefault((t, int(v)), int(c["id"]))
+    def piece(t, r): return content_of.get((t, num(r, "id")))
+    # the curve: plain FFI pieces FFI sells (weapons by attack; armor by defense per slot), merged ones included
+    sold = [("2", r) for r in rows["weapon"]] + [("3", r) for r in rows["armor"]] + \
+           [(t, vr) for (t, _), (vr, _) in merged.items()]
+    def price_of(t, r): return FFV_PRICE.get((t, num(r, "id")), num(r, "buy")) if (t, num(r, "id")) in merged else num(r, "buy")
+    def points(t, kind):
+        pw = "attack" if t == "2" else "defense"
+        return [(num(r, pw), price_of(t, r)) for tt, r in sold
+                if tt == t and piece(t, r) in sold_in and not special(t, r) and price_of(t, r) > 2
+                and (t == "2" or r["type_id"] == kind)]
+    # each shop's range of FFI prices, weapons and armor apart
+    shop_range = collections.defaultdict(list)
+    for tt, r in sold:
+        for g in sold_in.get(piece(tt, r), ()): shop_range[(g, tt)].append(price_of(tt, r))
+    town_groups = {t[0]: t for t in TOWNS}
+    # FFV-only pieces in shops: by power, inside the range of the shop that sells them; a special one costs
+    # SPECIAL more and at least the middle of the shop's plain FFI prices. Throwing weapons (used up) and the
+    # chest-only pieces (only ever sold back) keep FFV's price.
+    plain_mid = {}
+    for tt, r in sold:
+        if special(tt, r) or price_of(tt, r) <= 2: continue
+        for g in sold_in.get(piece(tt, r), ()): plain_mid.setdefault((g, tt), []).append(price_of(tt, r))
+    plain_mid = {k: sorted(v)[len(v) // 2] for k, v in plain_mid.items()}
+    for ladder, (shops, cs) in LADDERS.items():
+        if ladder.startswith("Ninja"): continue
+        for town, n in [(town, x) for town, ns in shops for x in ns]:
+            cid, t, v = vcontent_by_name(n)
+            if t not in ("2", "3"): continue
+            vr = vrows[t][v]
+            power = num(vr, "attack" if t == "2" else "defense")
+            p = curve_price(points(t, vr["type_id"]), power)
+            if p is None: continue
+            why = f"power {power}"
+            g = 1000 + (town_groups[town][2] if t == "2" else town_groups[town][3])
+            rng = shop_range.get((g, t))
+            if rng:
+                lo, hi = min(rng) / 2, max(rng)
+                if p < lo or p > hi: why += f", within {town}'s {lo:g}-{hi:g}"
+                p = min(max(p, lo), hi)
+            sp = special(t, vr)
+            if sp:
+                p *= SPECIAL; why += ", special"
+                mid = plain_mid.get((g, t), 0)
+                if p < mid: p = mid; why += f", at least {town}'s middle plain price {mid}"
+            p = nice_price(p)
+            if (t, v) in FFV_PRICE: continue
+            if p != num(vr, "buy"):
+                FFV_PRICE[(t, v)] = p
+                PRICE_REPORT.append((n, num(vr, "buy"), p, why))
+
+
 def ffv_rows():
-    for (t, vid), jobs in sorted(FFV_PERM.items()):
+    for (t, vid) in sorted(set(FFV_PERM) | set(FFV_PRICE)):
         r = dict(next(x for x in V["weapon" if t == "2" else "armor"] if num(x, "id") == vid))
-        r["equip_job_group_id"] = job_group(jobs)
+        if (t, vid) in FFV_PERM: r["equip_job_group_id"] = job_group(FFV_PERM[(t, vid)])
+        if (t, vid) in FFV_PRICE: r["buy"] = str(FFV_PRICE[(t, vid)]); r["sell"] = str(FFV_PRICE[(t, vid)] // 2)
         ROWS["ffv_weapon" if t == "2" else "ffv_armor"].append(csv_line([r[c] for c in COLS["weapon" if t == "2" else "armor"]]))
 
 TIERS = {2: ["Cavern of Earth", "Mount Duergar", "Elven Castle", "Giant's Cave", "Marsh Cave", "Western Keep"],
@@ -924,6 +1045,11 @@ def write():
     for (t, vid), jobs in sorted(FFV_PERM.items()):
         vr = next(x for x in V["weapon" if t == "2" else "armor"] if num(x, "id") == vid)
         lines.append(f"| {clean(vname(t, vid))} | {jobs_text(VGROUP[num(vr, 'equip_job_group_id')])} | {jobs_text(jobs)} |")
+    lines += ["", "### FFV pieces with FFI-mode prices", "",
+              "Merged pieces cost FFI's price; FFV-only pieces cost what an FFI piece of their power costs, "
+              f"x{SPECIAL} when special (element, status, stats, ability).", "",
+              "| Piece | FFV's price | In this mod | Why |", "|---|---|---|---|"]
+    for n, a, b, why in sorted(PRICE_REPORT): lines.append(f"| {n} | {a} | {b} | {why} |")
     lines += ["", "### Shops", "",
               "FFI's lists with our rows; Time spells in each town's secret shop (with FFV's Time spells up to the town's",
               "level, each in the first town); Spellblades in the Black Magic shops by level; the FFV-only ladders.", "",
@@ -950,6 +1076,7 @@ ROWS_CONTENT = []
 weapons()
 armors()
 ladder_permissions()
+ffi_prices()
 ffv_rows()
 items()
 item_abilities()

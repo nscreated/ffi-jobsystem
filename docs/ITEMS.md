@@ -85,6 +85,10 @@ the shops sell. Status per part: MASTER-PLAN Phase 5. FFI's data: `ff1-cache/dat
    (Elfheim on), Lv. 4–5 as story rewards (Phase 6). Bard songs taught for gil by a bard NPC in a few towns
    (FFV learns them from pianos).
 
+8. **Prices** (decided 2026-12-12): proportionate to where FFI sells things and to the other pieces in the
+   same shop; a special piece is never cheaper than a plain one. Rules and the resulting prices: the generated
+   table "FFV pieces with FFI-mode prices" (`ffi_prices()` in tools/items/gen.py).
+
 ## 3. Chests: same as FFI, with a fairness fix
 
 Chests keep FFI's contents. FFI's 32 chest weapons are swords, knives, katanas, axes, hammers and staves, so a
@@ -376,6 +380,56 @@ Robe classes (FFV's robes besides FFV's own robe wearers): White Mage, Black Mag
 | Silver Armlet | Thief, Monk, Red Mage, White Mage, Black Mage, Ninja, Ranger, Geomancer, Bard, Summoner, Time Mage, Chemist, Dancer, Blue Mage, Beastmaster, Mime | Thief, Monk, Red Mage, White Mage, Black Mage, Knight, Ninja, Ranger, Geomancer, Bard, Summoner, Time Mage, Chemist, Dancer, Blue Mage, Beastmaster, Mime |
 | Power Armlet | Thief, Monk, Red Mage, White Mage, Black Mage, Ninja, Ranger, Geomancer, Bard, Summoner, Time Mage, Chemist, Dancer, Blue Mage, Beastmaster, Mime | Thief, Monk, Red Mage, White Mage, Black Mage, Knight, Ninja, Ranger, Geomancer, Bard, Summoner, Time Mage, Chemist, Dancer, Blue Mage, Beastmaster, Mime |
 | Diamond Armlet | Thief, Monk, Red Mage, White Mage, Black Mage, Ninja, Ranger, Geomancer, Bard, Summoner, Time Mage, Chemist, Dancer, Blue Mage, Beastmaster, Mime | Thief, Monk, Red Mage, White Mage, Black Mage, Knight, Ninja, Ranger, Geomancer, Bard, Summoner, Time Mage, Chemist, Dancer, Blue Mage, Beastmaster, Mime |
+
+### FFV pieces with FFI-mode prices
+
+Merged pieces cost FFI's price; FFV-only pieces cost what an FFI piece of their power costs, x1.3 when special (element, status, stats, ability).
+
+| Piece | FFV's price | In this mod | Why |
+|---|---|---|---|
+| Ashura | 5800 | 830 | power 42 |
+| Blitz Whip | 2200 | 830 | power 42 |
+| Chain Whip | 3300 | 8000 | power 52, within Gaia's 8000-16000 |
+| Cotton Robe | 300 | 790 | power 2 |
+| Dagger | 300 | 400 | FFI's price (merged) |
+| Diamond Armlet | 4000 | 20000 | FFI's price (merged) |
+| Diamond Bell | 500 | 800 | power 24, within Crescent Lake's 800-4000 |
+| Dream Harp | 1600 | 800 | power 25, within Crescent Lake's 800-4000 |
+| Flame Bow | 2500 | 4000 | power 39, within Crescent Lake's 800-4000, special, at least Crescent Lake's middle plain price 4000 |
+| Flame Rod | 750 | 4000 | power 16, within Crescent Lake's 800-4000, special, at least Crescent Lake's middle plain price 4000 |
+| Frost Bow | 2500 | 4000 | power 39, within Crescent Lake's 800-4000, special, at least Crescent Lake's middle plain price 4000 |
+| Frost Rod | 750 | 4000 | power 16, within Crescent Lake's 800-4000, special, at least Crescent Lake's middle plain price 4000 |
+| Gaia Bell | 9000 | 8000 | power 35, within Gaia's 8000-16000 |
+| Gaia Gear | 2000 | 4600 | power 8, within Gaia's 4550-12000 |
+| Heavy Lance | 8100 | 8000 | power 54, within Gaia's 8000-16000 |
+| Iron Armor | 500 | 1600 | FFI's price (merged) |
+| Iron Shield | 390 | 380 | FFI's price (merged) |
+| Killer Bow | 5000 | 8000 | power 49, within Gaia's 8000-16000 |
+| Knife | 150 | 20 | FFI's price (merged) |
+| Kotetsu | 11800 | 3200 | power 58 |
+| Lamia's Harp | 3200 | 8000 | power 35, within Gaia's 8000-16000 |
+| Leather Armor | 80 | 70 | FFI's price (merged) |
+| Leather Cap | 50 | 380 | FFI's price (merged) |
+| Leather Shield | 90 | 20 | FFI's price (merged) |
+| Luminous Robe | 4000 | 7500 | power 11 |
+| Mythril Hammer | 1050 | 3300 | FFI's price (merged) |
+| Mythril Knife | 450 | 1600 | FFI's price (merged) |
+| Mythril Shield | 590 | 3300 | FFI's price (merged) |
+| Mythril Spear | 790 | 500 | power 30 |
+| Osafune | 8800 | 8000 | power 51, within Gaia's 8000-16000 |
+| Poison Rod | 1500 | 16000 | power 32, within Gaia's 8000-16000, special, at least Gaia's middle plain price 16000 |
+| Power Armlet | 2500 | 12000 | FFI's price (merged) |
+| Sage's Surplice | 1000 | 3300 | power 6, within Crescent Lake's 1650-4800, special, at least Crescent Lake's middle plain price 3300 |
+| Silk Robe | 500 | 1100 | power 4 |
+| Silver Armlet | 500 | 1600 | FFI's price (merged) |
+| Silver Bow | 1500 | 640 | power 38 |
+| Silver Harp | 800 | 200 | power 15, within Melmond's 200-2500 |
+| Spear | 100 | 250 | power 25 |
+| Staff | 200 | 20 | FFI's price (merged) |
+| Thunder Bow | 2500 | 4000 | power 39, within Crescent Lake's 800-4000, special, at least Crescent Lake's middle plain price 4000 |
+| Thunder Rod | 750 | 4000 | power 16, within Crescent Lake's 800-4000, special, at least Crescent Lake's middle plain price 4000 |
+| Trident | 2700 | 4000 | power 38, within Crescent Lake's 800-4000, special, at least Crescent Lake's middle plain price 4000 |
+| Whip | 1100 | 330 | power 26 |
 
 ### Shops
 
