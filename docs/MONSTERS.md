@@ -190,8 +190,10 @@ Verified:
 - World encounters: all 128 FFI encounter areas (4096 terrain cells), their monster sets and set rates match FFI's
   own tables under the id offsets, with no set or party missing (a script over ff1-cache/monsters/rows against
   FFI's master data).
-- Drops: **open**. Battle results now log the spoils (`[JOBS] spoils: gil … exp … items […]`). Gil and exp
-  arrive; no item dropped in 7 kills of FFI monsters with a Potion drop (Goblin Guard ×1, Sahagin ×6; rows in
-  FFV's own format, drop_rate 100, value 1). FFV's drop roll is inside its engine; a vanilla comparison (party
-  595) was inconclusive (the party lost). Steals not checked.
+- Drops: **work**. Battle results log the spoils (`[JOBS] spoils: … items […]; bag before the spoils …`). With the
+  `STRONG=1` party, six Sahagins (Potion drop) dropped a Potion in 2 of 2 fights (FFV gives at most one item a
+  battle). The earlier empty results (7 kills) were FFV's random roll; a vanilla party of six Potion droppers (595)
+  dropped nothing in 2 fights.
+- Steals: **work**. Eight Steals (FFV ability 11) on Sahagins took one Potion (in the bag before the spoils).
+  FFI has no Steal, so every FFI monster has Potion plus its matched drop to steal (gen.py `drops`).
 

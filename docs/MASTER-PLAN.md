@@ -176,7 +176,7 @@ coexistence rules in section 2.
 **4.2 Monster gaps**
 - Touch-status attacks (FFI on-hit status, 38 monsters). **DONE**. Counters: FFI has none. **N/A**
 - In-game checks: element weak / half **DONE**; status hits are level-based (docs/MAGIC.md); drops and steals
-  **PLANNED**.
+  **DONE** (docs/MONSTERS.md).
 - Balance pass, done during playthroughs. **PLANNED**
 
 **4.3 Battle presentation**

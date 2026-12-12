@@ -114,6 +114,7 @@ internal static class SpellTest
             {
                 _boosted = info.Pointer;
                 Boost(info);
+                L("battle start, " + StartItems.Summary());
             }
             var parts = new List<string>();
             foreach (var p in info.BattlePlayerDatasList) if (p != null) parts.Add(Unit("P", p));

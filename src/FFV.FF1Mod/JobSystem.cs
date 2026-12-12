@@ -381,7 +381,7 @@ internal sealed class JobSystem : MonoBehaviour
             {
                 var items = new List<string>();
                 if (__result.ItemList != null) foreach (var d in __result.ItemList) if (d != null) items.Add($"{d.ContentId}x{d.DropValue}");
-                L($"spoils: gil {__result.GetGil} exp {__result.GetExp} abp {__result.GetAbp} items [{string.Join(",", items)}]");
+                L($"spoils: gil {__result.GetGil} exp {__result.GetExp} abp {__result.GetAbp} items [{string.Join(",", items)}]; bag before the spoils: {StartItems.Summary()}");
             }
             if (!Active || __result?.CharacterList == null) return;
             foreach (var cd in __result.CharacterList)
