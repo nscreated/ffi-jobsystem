@@ -29,13 +29,15 @@ internal static class FfiMaps
     // 6 people: FFI's sprite (mapobject 1000 + FFI id, FfiMapObjects) and plain message (MSG_FF1_*, FFI's story
     // text); their scripts (talk events) wait for 6.3, so people who talk through a script are silent for now.
     internal const int Person = 6;
+    // 17 shopkeepers: as people, with their product group (1000 + FFI's, FfiItemRows.Product) and FFI's greeting
+    internal const int Shopkeeper = 17;
     // default-entity object types kept for now: 0 entry points, 1 tile-animation areas, 3 map changes (target
     // moved to our map id, Retarget), 19 collisions, 20 teleport points. Dropped until their sprites / ids are
-    // mapped (5.2): 2 forced battles, 5 objects, 7 chests, 10 / 11 effects, 17 shopkeepers.
+    // mapped (5.2): 2 forced battles, 5 objects, 7 chests, 10 / 11 effects.
     // 4 layer changes (stairs, bridges), 8 door triggers (open the linked tile animation; FFI's door sound 9 is
     // FFV's se 9 too), 13 NPC move areas, 16 talk-over-counter relays, 18 minimap icons, 22 route ignores: none
     // carries a script or an FFI-only id.
-    private static readonly HashSet<int> Kept = new() { 0, 1, 3, 4, 6, 8, 13, 16, 18, 19, 20, 22 };
+    private static readonly HashSet<int> Kept = new() { 0, 1, 3, 4, 6, 8, 13, 16, 17, 18, 19, 20, 22 };
     internal const int MapChange = 3;
 
     // a map change (object type 3): FFI's map id -> ours (1000 + id; FFI's world map 1 -> WorldMap's 1001). All
@@ -158,7 +160,7 @@ internal static class FfiMaps
                             if ((string?)p?["name"] == "object_type") type = (int)p!["value"]!;
                     if (!Kept.Contains(type)) { objs.RemoveAt(i); gone++; }
                     else if (type == MapChange) Retarget(objs[i]!);
-                    else if (type == Person && !PersonEntity(objs[i]!)) { objs.RemoveAt(i); gone++; }
+                    else if ((type == Person || type == Shopkeeper) && !PersonEntity(objs[i]!)) { objs.RemoveAt(i); gone++; }
                 }
             }
         }
@@ -182,8 +184,13 @@ internal static class FfiMaps
         var asset = Prop(obj, "asset_id");
         if (asset == null || !FfiMapObjects.Has((int)asset["value"]!)) return false;
         asset["value"] = 1000 + (int)asset["value"]!;
-        var msg = Prop(obj, "message_key");
-        if (msg != null && (string?)msg["value"] is { Length: > 0 } k) msg["value"] = TextKey(k);
+        foreach (var key in new[] { "message_key", "close_message_key" })
+        {
+            var msg = Prop(obj, key);
+            if (msg != null && (string?)msg["value"] is { Length: > 0 } k && k != "None") msg["value"] = TextKey(k);
+        }
+        var group = Prop(obj, "product_group_id");
+        if (group != null && (int)group["value"]! > 0) group["value"] = 1000 + (int)group["value"]!;
         var script = Prop(obj, "script_id");
         if (script != null) script["value"] = 0;
         return true;
@@ -192,7 +199,8 @@ internal static class FfiMaps
     // FFI's story text key -> ours: MSG_KON_CTY_30 -> MSG_FF1_KON_CTY_30
     internal static string TextKey(string ffi) => "MSG_FF1_" + (ffi.StartsWith("MSG_") ? ffi.Substring(4) : ffi);
 
-    // FFI's story text (ff1-cache/data/Message/story_mes_en.txt, English as the rest of the mod) under our keys;
+    // FFI's story and system text (ff1-cache/data/Message/story_mes_en.txt, system_en.txt; English as the rest of
+    // the mod) under our keys (keys already there, e.g. FfiItems' names, are left alone);
     // put back whenever FFV rebuilds its message dictionary (language change)
     private static List<(string, string)> _story;
     private static int _msgCount = -1;
@@ -203,14 +211,17 @@ internal static class FfiMaps
         if (_story == null)
         {
             _story = new();
-            string file = Path.Combine(CacheSprites.CacheRoot, "data", "Message", "story_mes_en.txt");
-            if (File.Exists(file))
-                foreach (var line in File.ReadAllLines(file))
-                {
-                    int tab = line.IndexOf('\t');
-                    if (tab > 0) _story.Add((TextKey(line.Substring(0, tab)), line.Substring(tab + 1).Replace("\\n", "\n")));
-                }
-            else Plugin.L.LogWarning($"[MAPS] missing {file} (run the extractor): people say nothing");
+            foreach (var name in new[] { "story_mes_en.txt", "system_en.txt" })
+            {
+                string file = Path.Combine(CacheSprites.CacheRoot, "data", "Message", name);
+                if (File.Exists(file))
+                    foreach (var line in File.ReadAllLines(file))
+                    {
+                        int tab = line.IndexOf('\t');
+                        if (tab > 0) _story.Add((TextKey(line.Substring(0, tab)), line.Substring(tab + 1).Replace("\\n", "\n")));
+                    }
+                else Plugin.L.LogWarning($"[MAPS] missing {file} (run the extractor): people say nothing");
+            }
         }
         if (dict.Count == _msgCount || _story.Count == 0) return;
         int added = 0;

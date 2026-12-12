@@ -277,7 +277,11 @@ coexistence rules in section 2.
 
 **5.3 Services**
 - Shops (lists and prices): FFI's lists with our item and spell ids; FFV-only ladders, Spellblade and Mix
-  ingredients added; a secret Time Magic shop in each magic town (docs/ITEMS.md). **PLANNED**
+  ingredients added (`tools/items/gen.py` shops(), product groups 1001+; table in docs/ITEMS.md); shopkeepers
+  open them (FfiMaps). **DONE** (2026-12-12; tested Corneria's weapon and Black Magic shops). Spellblades are
+  priced through the product coefficient (FFV's blade rows have no price; the coefficient adds to it).
+- A secret Time Magic shop in each magic town: the lists are generated (groups 1301–1307: each town's Time
+  spells plus FFV's Time spells up to the town's level). **PARTIAL**: the hidden shopkeepers are not placed yet.
 - Inns. **PLANNED**
 - Tent and Cottage behaviour. **PLANNED**
 

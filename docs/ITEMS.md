@@ -121,13 +121,19 @@ item:
 
 - FFI's lists, with FFI's items replaced by their new rows and FFI's spells by our spell ids (FFV's spell where
   FFV has the same one, the new 7101+ rows otherwise). FFI's prices.
-- Added: the FFV-only ladders (weapon shops), Spellblade (black magic shops), Mix ingredients (item shops of the
-  later towns), the secret Time Magic shops.
+- Added: the FFV-only ladders (the town's shop of the piece's kind; Melmond has no item shop, so its scrolls
+  and Mix ingredients are in the weapon shop), Spellblade (Black Magic shops), the secret Time Magic shops.
+- Town spell levels on FFV's scale, in travel order: Corneria 1, Pravoka 2, Elfheim 3, Melmond 4, Crescent Lake
+  and Onrac 5, Gaia and Lufenia 6. FFV's Time spells and the Spellblades of a level are sold in the first town
+  of that level; a Time spell in two FFI lists (Exit / Teleport, Warp / Banish) is sold once.
+- A spell of the other school (FFI's black Confuse is FFV's white Confuse) moves to that town's shop of its
+  school.
+- Merged pieces keep FFV's price (Knife 150, Staff 200 next to FFI's 20-gil pieces).
 
 ## Open questions (decided as above unless the user says otherwise)
 
-- Ribbon: FFI lets every job wear it; FFV only the Dancer ("Equip Ribbons"). Kept FFI's (everyone), which makes
-  the Dancer's Equip Ribbons useless; alternative: FFV's rule.
+- Ribbon: decided 2026-12-12 with the same-name rules: Ribbon Ⅰ allows the six FFI jobs plus FFV's Ribbon
+  jobs (Dancer).
 - FFI's Caravan (Bottled Faerie, tonics) stays as in FFI.
 
 ## Generated tables
@@ -367,5 +373,58 @@ Robe classes (FFV's robes besides FFV's own robe wearers): White Mage, Black Mag
 | Silver Armlet | Thief, Monk, Red Mage, White Mage, Black Mage, Ninja, Ranger, Geomancer, Bard, Summoner, Time Mage, Chemist, Dancer, Blue Mage, Beastmaster, Mime | Thief, Monk, Red Mage, White Mage, Black Mage, Knight, Ninja, Ranger, Geomancer, Bard, Summoner, Time Mage, Chemist, Dancer, Blue Mage, Beastmaster, Mime |
 | Power Armlet | Thief, Monk, Red Mage, White Mage, Black Mage, Ninja, Ranger, Geomancer, Bard, Summoner, Time Mage, Chemist, Dancer, Blue Mage, Beastmaster, Mime | Thief, Monk, Red Mage, White Mage, Black Mage, Knight, Ninja, Ranger, Geomancer, Bard, Summoner, Time Mage, Chemist, Dancer, Blue Mage, Beastmaster, Mime |
 | Diamond Armlet | Thief, Monk, Red Mage, White Mage, Black Mage, Ninja, Ranger, Geomancer, Bard, Summoner, Time Mage, Chemist, Dancer, Blue Mage, Beastmaster, Mime | Thief, Monk, Red Mage, White Mage, Black Mage, Knight, Ninja, Ranger, Geomancer, Bard, Summoner, Time Mage, Chemist, Dancer, Blue Mage, Beastmaster, Mime |
+
+### Shops
+
+FFI's lists with our rows; Time spells in each town's secret shop (with FFV's Time spells up to the town's
+level, each in the first town); Spellblades in the Black Magic shops by level; the FFV-only ladders.
+
+| Town | Shop | Group | Sells |
+|---|---|---|---|
+| Corneria | Weapons | 1001 | Nunchaku, Knife, Staff, Rapier, Hammer |
+| Corneria | Armor | 1002 | Clothes, Leather Armor, Chain Mail |
+| Corneria | Items | 1003 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage |
+| Corneria | White Magic | 1004 | Cure, Dia, Protect, Blink |
+| Corneria | Black Magic | 1005 | Fire, Sleep, Focus, Thunder, Fire (blade), Blizzard (blade), Thunder (blade), Dark (blade) |
+| Pravoka | Weapons | 1006 | Hammer, Broadsword Ⅰ, Battle Axe Ⅰ, Scimitar |
+| Pravoka | Armor | 1007 | Leather Armor, Chain Mail, Iron Armor, Leather Shield, Leather Gloves |
+| Pravoka | Items | 1008 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage |
+| Pravoka | White Magic | 1009 | Blindna, Silence, NulShock, Invis |
+| Pravoka | Black Magic | 1010 | Blizzard, Dark, Poison (blade), Silence (blade), Sleep (blade), Hold (blade) |
+| Elfheim | Weapons | 1011 | Iron Nunchaku, Dagger, Crosier, Saber |
+| Elfheim | Armor | 1012 | Iron Armor, Silver Armlet, Iron Shield, Leather Cap, Helm, Cotton Robe |
+| Elfheim | Items | 1013 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage |
+| Elfheim | White Magic | 1014 | Cura, Diara, NulBlaze, Heal, Confuse |
+| Elfheim | White Magic | 1015 | Poisona, NulFrost, Vox |
+| Elfheim | Black Magic | 1016 | Fira, Thundara, Focara, Fira (blade), Blizzara (blade), Thundara (blade) |
+| Elfheim | Black Magic | 1017 | Sleepra, Blizzara |
+| Melmond | Weapons | 1018 | Crosier, Saber, Longsword Ⅰ, Falchion, Spear, Mythril Spear, Silver Bow, Silver Harp, Whip, Ashura, Rod, Flame Scroll, Water Scroll, Lightning Scroll, Maiden's Kiss, Holy Water |
+| Melmond | Armor | 1019 | Knight's Armor, Silver Armlet, Great Helm, Bronze Gloves, Steel Gloves, Silk Robe |
+| Melmond | White Magic | 1020 | Curaga, Raise, Diaga, Healara |
+| Melmond | Black Magic | 1021 | Firaga, Scourge, Drain (blade), Break (blade), Bio (blade), Quake (blade) |
+| Crescent Lake | Weapons | 1022 | Mythril Knife, Mythril Sword Ⅰ, Mythril Hammer, Mythril Axe, Trident, Flame Bow, Frost Bow, Thunder Bow, Dream Harp, Diamond Bell, Blitz Whip, Kotetsu, Flame Rod, Frost Rod, Thunder Rod |
+| Crescent Lake | Armor | 1023 | Mythril Mail, Mythril Shield, Buckler, Mythril Helm Ⅰ, Mythril Gloves Ⅰ, Sage's Surplice |
+| Crescent Lake | Items | 1024 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage, Turtle Shell |
+| Crescent Lake | White Magic | 1025 | Stona, Protera, Invisira |
+| Crescent Lake | Black Magic | 1026 | Thundaga, Death, Quake, Firaga (blade), Blizzaga (blade), Thundaga (blade) |
+| Onrac | Items | 1027 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage |
+| Onrac | White Magic | 1028 | NulDeath, Healaga |
+| Onrac | Black Magic | 1029 | Dark |
+| Gaia | Weapons | 1030 | Cat Claws, Heavy Lance, Killer Bow, Lamia's Harp, Gaia Bell, Chain Whip, Osafune, Poison Rod, Shuriken |
+| Gaia | Armor | 1031 | Power Armlet, Protect Ring Ⅰ, Gaia Gear, Luminous Robe |
+| Gaia | Items | 1032 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage |
+| Gaia | White Magic | 1033 | Curaga, Diaja |
+| Gaia | Black Magic | 1034 | Blizzaga, Break, Holy (blade), Flare (blade), Osmose (blade) |
+| Lufenia | White Magic | 1035 | Arise |
+| Lufenia | Black Magic | 1036 | Flare |
+| Gaia | White Magic | 1039 | Holy, NulAll, Dispel |
+| Gaia | Black Magic | 1040 | Kill |
+| Corneria | Time Magic (secret) | 1301 | Speed, Slow, Regen |
+| Pravoka | Time Magic (secret) | 1302 | Mute, Haste, Float, Temper |
+| Elfheim | Time Magic (secret) | 1303 | Hold, Gravity, Stop, Teleport, Fear |
+| Melmond | Time Magic (secret) | 1304 | Slowra, Comet, Slowga, Return |
+| Crescent Lake | Time Magic (secret) | 1305 | Stun, Graviga, Hastega, Old |
+| Onrac | Time Magic (secret) | 1306 | Saber |
+| Gaia | Time Magic (secret) | 1307 | Meteor, Quick, Banish |
 
 <!-- /gen:items -->

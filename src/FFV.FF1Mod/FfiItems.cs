@@ -98,6 +98,9 @@ public class FfiItems : MonoBehaviour
         n += Add("condition_group", mm.GetList<ConditionGroup>(), FfiItemRows.ConditionGroup, l => new ConditionGroup(l));
         n += Add("species_group", mm.GetList<SpeciesGroup>(), FfiItemRows.SpeciesGroup, l => new SpeciesGroup(l));
         n += Add("weapon_group", mm.GetList<WeaponGroup>(), FfiItemRows.WeaponGroup, l => new WeaponGroup(l));
+        // shops: FFI's lists, the secret Time Magic shops, Spellblades, the FFV-only ladders (groups 1001+, 1301+)
+        n += Add("product_group", mm.GetList<ProductGroup>(), FfiItemRows.ProductGroup, l => new ProductGroup(l));
+        n += Add("product", mm.GetList<Product>(), FfiItemRows.Product, l => new Product(l));
         var w = mm.GetData<Weapon>(first);
         L($"{n} rows added; check weapon {first} = " + (w == null ? "MISSING" : $"attack {w.Attack} jobs group {w.EquipJobGroupId} buy {w.Buy}"));
         return true;

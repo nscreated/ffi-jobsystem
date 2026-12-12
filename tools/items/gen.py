@@ -99,9 +99,10 @@ def csv_line(values):
 
 # ---- data ----
 F = {t: table("ffi", t) for t in ("weapon", "armor", "item", "content", "job_group", "ability", "attribute_group",
-                                   "condition_group", "species_group")}
+                                   "condition_group", "species_group", "product", "product_group")}
 V = {t: table("ffv", t) for t in ("weapon", "armor", "item", "content", "job_group", "ability", "species_group",
-                                   "attribute_group", "condition_group", "function_group", "weapon_group")}
+                                   "attribute_group", "condition_group", "function_group", "weapon_group", "product",
+                                   "product_group")}
 COLS = {t: list(V[t][0].keys()) for t in V}
 TF, TV = text("ffi"), text("ffv")
 FCONT = {(r["type_id"], r["type_value"]): r for r in F["content"]}
@@ -707,6 +708,117 @@ def chests():
 _jg_rev = {}
 
 
+# ---- shops (docs/ITEMS.md, section 4) ----
+# FFI's shop groups per town, in travel order (from the shopkeepers in FFI's maps); the town's spell level on
+# FFV's scale (FFV's six levels; FFI's eight spread over the towns) places FFV's Time spells and Spellblades
+TOWNS = [  # town, FFV level, weapon, armor, item, [white], [black]
+    ("Corneria", 1, 1, 2, 3, [4], [5]),
+    ("Pravoka", 2, 6, 7, 8, [9], [10]),
+    ("Elfheim", 3, 11, 12, 13, [14, 15], [16, 17]),
+    ("Melmond", 4, 18, 19, None, [20], [21]),
+    ("Crescent Lake", 5, 22, 23, 24, [25], [26]),
+    ("Onrac", 5, None, None, 27, [28], [29]),
+    ("Gaia", 6, 30, 31, 32, [33, 39], [34, 40]),
+    ("Lufenia", 6, None, None, None, [35], [36]),
+]
+SPELL_PRICE = [150, 300, 600, 3000, 6000, 10000]   # by FFV level (docs/MAGIC.md)
+SECRET_BASE = 1300                         # secret Time Magic shop of town i: product group 1301 + i
+SHOP_REPORT = []                           # (town, shop, [names])
+
+
+def shops():
+    fprod = collections.defaultdict(list)
+    for r in sorted(F["product"], key=lambda r: int(r["id"])): fprod[int(r["group_id"])].append(int(r["content_id"]))
+    groups = {}                            # our group id -> [our content ids]
+    names = {}                             # our group id -> name key
+    fgname = {int(r["id"]): r["mes_id_name"] for r in F["product_group"]}
+    vc = {int(r["id"]): r for r in V["content"]}
+    vab = {r["id"]: r for r in V["ability"]}
+
+    def name(c):
+        for cid, _, _, _, n in MAGIC_SPELLS:
+            if cid == c: return n
+        for cid, _, _, n in MAGIC_BLADES:
+            if cid == c: return n + " (blade)"
+        if c in vc and vc[c]["type_id"] == "4" and vab.get(vc[c]["type_value"], {}).get("ability_group_id") == "4":
+            return clean(TV.get(vc[c]["mes_id_name"], "?")) + " (blade)"
+        r = next((x for x in ROWS_CONTENT if x[0] == c), None)
+        if r: return clean(MESSAGES.get(r[1], r[1]))
+        return clean(TV.get(vc[c]["mes_id_name"], "?")) if c in vc else str(c)
+
+    def school(c):
+        """W / B / T of a spell content (ours or FFV's), None if not a spell"""
+        for cid, aid, sch, lv, n in MAGIC_SPELLS:
+            if cid == c: return sch, lv
+        r = vc.get(c)
+        if r and r["type_id"] == "4" and r["type_value"] in vab:
+            a = vab[r["type_value"]]
+            return {"1": "W", "2": "B", "3": "T"}.get(a["ability_group_id"]), int(a["ability_lv"])
+        return None
+
+    def add(g, c):
+        if c not in groups.setdefault(g, []): groups[g].append(c)
+
+    sold_time = set()
+    for i, (town, lv, wg, ag, ig, whites, blacks) in enumerate(TOWNS):
+        secret = SECRET_BASE + 1 + i
+        for fg in [wg, ag, ig] + whites + blacks:
+            if fg is None: continue
+            g = 1000 + fg
+            names[g] = ff1_key(fgname[fg]); MESSAGES[names[g]] = TF.get(fgname[fg], "")
+            groups.setdefault(g, [])
+            for fc in fprod[fg]:
+                c = CONTENT_MAP.get(fc)
+                if c is None: print(f"  ! shop {fg}: FFI content {fc} has no row"); continue
+                sp = school(c)
+                if sp and sp[0] == "T":
+                    if c not in sold_time: add(secret, c); sold_time.add(c)
+                elif sp and fg in whites + blacks and (sp[0] == "W") != (fg in whites):
+                    # a spell of the other school (FFI's black Confuse is FFV's white Confuse): that school's shop
+                    add(1000 + (whites if sp[0] == "W" else blacks)[0], c)
+                else: add(g, c)
+        # FFV's Time spells up to the town's level, each in the first town that reaches it
+        for cid, row in sorted(vc.items()):
+            sp = school(cid)
+            if sp and sp[0] == "T" and cid < 6000 and sp[1] <= lv and cid not in sold_time:
+                add(secret, cid); sold_time.add(cid)
+        if secret in groups:
+            groups[secret].sort(key=lambda c: (school(c)[1], c))
+            names[secret] = "MSG_FF1_SHOP_TIME"; MESSAGES["MSG_FF1_SHOP_TIME"] = "Time Magic"
+        # Spellblades (FFV's group 4 and ours) up to the town's level: after the town's first black list
+        if blacks:
+            for a in sorted(V["ability"], key=lambda a: (int(a["ability_lv"]), int(a["id"]))):
+                if a["ability_group_id"] == "4" and ("4", a["id"]) in VCONT and int(a["ability_lv"]) <= lv:
+                    c = int(VCONT[("4", a["id"])]["id"])
+                    if c not in SOLD_BLADES: add(1000 + blacks[0], c); SOLD_BLADES.add(c)
+            for c, ab, blv, n in MAGIC_BLADES:
+                if blv <= lv and c not in SOLD_BLADES: add(1000 + blacks[0], c); SOLD_BLADES.add(c)
+    # FFV-only ladders: the town's shop of the piece's kind (items: the item shop, else the weapon shop)
+    by_town = {t[0]: t for t in TOWNS}
+    for ladder, (shop_list, _) in LADDERS.items():
+        for town, pieces in shop_list:
+            _, _, wg, ag, ig, _, _ = by_town[town]
+            for piece in pieces:
+                cid, t, _ = vcontent_by_name(piece)
+                g = {"1": ig or wg, "2": wg, "3": ag}[t]
+                add(1000 + g, cid)
+    # Spellblades: FFV's blade rows have no price (FFV never sells them); the product's coefficient adds to the
+    # price (seen in the shop: 0 + coefficient), so they cost the spell price of their level (docs/MAGIC.md)
+    blade_lv = {int(VCONT[("4", a["id"])]["id"]): int(a["ability_lv"]) for a in V["ability"]
+                if a["ability_group_id"] == "4" and ("4", a["id"]) in VCONT}
+    blade_lv.update({c: lv for c, _, lv, _ in MAGIC_BLADES})
+    pid = 1000
+    for g in sorted(groups):
+        ROWS["product_group"].append(f"{g},{names[g]}")
+        for c in groups[g]:
+            pid += 1
+            coef = SPELL_PRICE[blade_lv[c] - 1] if c in blade_lv else 0
+            ROWS["product"].append(f"{pid},{c},{g},{coef},0")
+        town = next((t[0] for i, t in enumerate(TOWNS) if g == SECRET_BASE + 1 + i or g - 1000 in [t[2], t[3], t[4]] + t[5] + t[6]), "?")
+        kind = "Time Magic (secret)" if g > SECRET_BASE else clean(TF.get(fgname.get(g - 1000, ""), ""))
+        SHOP_REPORT.append((town, kind, g, [name(c) for c in groups[g]]))
+
+
 # ---- out ----
 def cs_list(name, rows):
     body = "\n".join(f'        "{r}",' for r in rows)
@@ -728,7 +840,7 @@ def write():
         f.write("// Generated by tools/items/gen.py from FFI's and FFV's master data: do not edit by hand.\n")
         f.write("namespace FFV.FF1Mod;\n\ninternal static class FfiItemRows\n{\n")
         for t in ("weapon", "armor", "item", "content", "job_group", "ability", "function_group", "attribute_group",
-                  "condition_group", "species_group", "weapon_group"):
+                  "condition_group", "species_group", "weapon_group", "product", "product_group"):
             f.write(cs_list("".join(p.title() for p in t.split("_")), ROWS[t]) + "\n")
         f.write("    /// <summary>FFV's own weapon / armor rows with FFI-mode job permissions (FfiItems swaps them in while the\n"
                 "    /// game is FFI and puts FFV's back otherwise).</summary>\n")
@@ -781,6 +893,11 @@ def write():
     for (t, vid), jobs in sorted(FFV_PERM.items()):
         vr = next(x for x in V["weapon" if t == "2" else "armor"] if num(x, "id") == vid)
         lines.append(f"| {clean(vname(t, vid))} | {jobs_text(VGROUP[num(vr, 'equip_job_group_id')])} | {jobs_text(jobs)} |")
+    lines += ["", "### Shops", "",
+              "FFI's lists with our rows; Time spells in each town's secret shop (with FFV's Time spells up to the town's",
+              "level, each in the first town); Spellblades in the Black Magic shops by level; the FFV-only ladders.", "",
+              "| Town | Shop | Group | Sells |", "|---|---|---|---|"]
+    for town, kind, g, ns in SHOP_REPORT: lines.append(f"| {town} | {kind} | {g} | {', '.join(ns)} |")
     lines += ["", "<!-- /gen:items -->"]
     doc = open(DOC, encoding="utf-8").read()
     block = "\n".join(lines)
@@ -791,6 +908,14 @@ def write():
     open(DOC, "w", encoding="utf-8").write(doc)
 
 
+SOLD_BLADES = set()
+_mtext = open(MAGIC, encoding="utf-8").read()
+MAGIC_SPELLS = [(int(a), int(b), c, int(d), e) for a, b, c, d, e in
+                re.findall(r'\((\d+), (\d+), \'([WBT])\', (\d), "([^"]+)"\)', _mtext)]
+MAGIC_BLADES = [(int(a), int(b), int(c), d) for a, b, c, d in
+                re.findall(r'\((\d+), (\d+), (\d), "([^"]+)"\)', _mtext.split("Blades =")[1].split("};")[0])]
+ROWS_CONTENT = []
+
 weapons()
 armors()
 ladder_permissions()
@@ -799,6 +924,8 @@ items()
 item_abilities()
 spells_map()
 chests()
+ROWS_CONTENT = [(int(l.split(",")[0]), l.split(",")[1]) for l in ROWS["content"]]
+shops()
 write()
 print(f"wrote {OUT}: " + ", ".join(f"{t} {len(r)}" for t, r in ROWS.items()) +
       f", messages {len(MESSAGES)}, content map {len(CONTENT_MAP)}")
