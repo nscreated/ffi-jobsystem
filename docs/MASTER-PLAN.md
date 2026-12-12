@@ -195,7 +195,7 @@ coexistence rules in section 2.
 - Promoted sprites after Bahamut: Warrior → Knight, Thief → Ninja, Monk → Master, Red / White / Black Mage → Wizards
   (battle, menus, field). **DONE**
 - Sprites follow the job for the new characters (FFI / FFIII per job). **DONE**
-- Prerequisite text in the job window for locked jobs. **PLANNED**
+- Prerequisite text in the job window for locked jobs ("Locked: needs …" above the job's description). **DONE**
 
 **4.5 Magic**
 - The magic plan's 31 new White / Black / Time spells as new rows on FFV's six levels (docs/MAGIC.md). **DONE**

@@ -432,6 +432,23 @@ internal sealed class JobSystem : MonoBehaviour
             postfix: new HarmonyLib.HarmonyMethod(typeof(JobSystem), nameof(UsablePost)));
         h.Patch(HarmonyLib.AccessTools.Method(typeof(Serial.FF5.UI.KeyInput.JobContentController), nameof(Serial.FF5.UI.KeyInput.JobContentController.SetData)),
             postfix: new HarmonyLib.HarmonyMethod(typeof(JobSystem), nameof(SetDataPost)));
+        h.Patch(HarmonyLib.AccessTools.Method(typeof(Serial.FF5.UI.KeyInput.JobChangeWindowController), nameof(Serial.FF5.UI.KeyInput.JobChangeWindowController.UpdateJobInfo)),
+            postfix: new HarmonyLib.HarmonyMethod(typeof(JobSystem), nameof(JobInfoPost)));
+    }
+
+    // the selected job's description says what a locked job still needs
+    private static void JobInfoPost(Serial.FF5.UI.KeyInput.JobChangeWindowController __instance, OwnedCharacterData characterData, Job targetJob)
+    {
+        try
+        {
+            if (!Active || characterData == null || targetJob == null) return;
+            string? why = Prerequisite(characterData, targetJob.Id);
+            var t = __instance.view?.infoJobDescriptText;
+            if (why == null || t == null) return;
+            string need = why == "not unlocked" ? "Locked: not yet granted by a crystal." : $"Locked: needs {why}.";
+            if (!t.text.Contains(need)) t.text = need + "\n" + t.text;
+        }
+        catch (Exception e) { Plugin.L.LogWarning("[JOBS] job info: " + e.Message); }
     }
 
     // FFV greys Jobs and Abilities until its story releases jobs; FFI's party has them from the start
