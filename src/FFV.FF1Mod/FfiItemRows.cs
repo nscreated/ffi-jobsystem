@@ -648,12 +648,6 @@ internal static class FfiItemRows
         "1292,434,1603,600,0",
         "1293,435,1603,600,0",
         "1294,436,1603,600,0",
-        "1295,437,1605,3000,0",
-        "1296,438,1605,3000,0",
-        "1297,439,1605,3000,0",
-        "1298,440,1606,6000,0",
-        "1299,441,1606,6000,0",
-        "1300,442,1607,10000,0",
     };
 
     public static readonly string[] ProductGroup =
@@ -731,9 +725,6 @@ internal static class FfiItemRows
         "1601,MSG_FF1_SHOP_SUMMON",
         "1602,MSG_FF1_SHOP_SUMMON",
         "1603,MSG_FF1_SHOP_SUMMON",
-        "1605,MSG_FF1_SHOP_SUMMON",
-        "1606,MSG_FF1_SHOP_SUMMON",
-        "1607,MSG_FF1_SHOP_SUMMON",
     };
 
     /// <summary>FFV's own weapon / armor rows with FFI-mode job permissions (FfiItems swaps them in while the

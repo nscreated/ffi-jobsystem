@@ -861,7 +861,7 @@ FFV_SPELLS_ADDED = []                      # (town, spell): FFV's White / Black 
 # songs by level (FFV teaches them at pianos): level -> price SPELL_PRICE, first town of that level
 SONGS = [("Sinewy Etude", 1), ("Swift Song", 1), ("Mighty March", 2), ("Mana's Paean", 2), ("Hero's Rime", 3),
          ("Requiem", 4), ("Romeo's Ballad", 5), ("Alluring Air", 6)]
-SUMMON_TOWNS = {1: "Corneria", 2: "Pravoka", 3: "Elfheim", 4: "Crescent Lake", 5: "Onrac"}
+SUMMON_TOWNS = {1: "Corneria", 2: "Pravoka", 3: "Elfheim"}   # Lv. 4+ (and Bahamut) are story rewards (Phase 6)
 CHURCHES = {"Corneria": 201, "Pravoka": 202, "Elfheim": 203, "Crescent Lake": 204, "Onrac": 205, "Gaia": 206}
 INN_PRICES = []                            # (group, price): inns 1101+, churches 1201+
 CHURCH_PRICE = 10                          # a priest's counsel (a hint)
@@ -963,16 +963,17 @@ def shops():
         names[g] = "MSG_FF1_SHOP_SONG"; MESSAGES["MSG_FF1_SHOP_SONG"] = "Songs"
     for i, t in enumerate(TOWNS):
         if SONG_BASE + 1 + i in groups: SELLERS.append(("song", "white", t[5][0], SONG_BASE + 1 + i))
-    # summons: a hooded figure in the church of the town SUMMON_TOWNS names for their level (Bahamut: Gaia)
+    # summons Lv. 1-3: a hooded figure in the church of the town SUMMON_TOWNS names for their level
     for a in V["ability"]:
         if a["ability_group_id"] != "5" or ("4", a["id"]) not in VCONT: continue
         c = int(VCONT[("4", a["id"])]["id"]); lv = int(a["ability_lv"])
         n = clean(TV.get(VCONT[("4", a["id"])]["mes_id_name"], ""))
-        town = "Gaia" if n == "Bahamut" else SUMMON_TOWNS[lv]
+        if lv not in SUMMON_TOWNS: continue
+        town = SUMMON_TOWNS[lv]
         i = next(k for k, t in enumerate(TOWNS) if t[0] == town)
         g = SUMMON_BASE + 1 + i
         add(g, c)
-        if num(a, "buy") == 0: SONG_PRICE[c] = SPELL_PRICE[5] if n == "Bahamut" else SPELL_PRICE[lv - 1]
+        if num(a, "buy") == 0: SONG_PRICE[c] = SPELL_PRICE[lv - 1]
         names[g] = "MSG_FF1_SHOP_SUMMON"; MESSAGES["MSG_FF1_SHOP_SUMMON"] = "Summons"
     for i, t in enumerate(TOWNS):
         if SUMMON_BASE + 1 + i in groups: SELLERS.append(("summon", "church", CHURCHES[t[0]], SUMMON_BASE + 1 + i))

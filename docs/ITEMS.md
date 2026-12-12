@@ -81,7 +81,7 @@ the shops sell. Status per part: MASTER-PLAN Phase 5. FFI's data: `ff1-cache/dat
    Placed (user design, 2026-12-12): a magus (FFIII's field sprite) in a back corner of each magic town's
    Black Magic shop (tools/maps/gen.py places every special seller: the reachable back-row tile farthest from
    the clerk that blocks no one's way). Lufenia has none.
-7. **Special sellers** (user design, 2026-12-12; replaces "Summon Lv. 4–5 as story rewards"): each kind of
+7. **Special sellers** (user design, 2026-12-12): each kind of
    magic FFI has no shop for is sold by its own figure, product groups 1000 + 100·kind + 1 + town index:
    - Spellblade: a dark knight (FFIII) in the weapon shop, groups 1401+; each blade in the first town of its
      level, priced `SPELL_PRICE` by level.
@@ -89,8 +89,8 @@ the shops sell. Status per part: MASTER-PLAN Phase 5. FFI's data: `ff1-cache/dat
      Etude and Swift Song 1, Mighty March and Mana's Paean 2, Hero's Rime 3, Requiem 4, Romeo's Ballad 5,
      Alluring Air 6; price `SPELL_PRICE` by level.
    - Summons: a hooded figure (FFI's mapobject 84) beside the church aisle, groups 1601+: Lv. 1 Corneria,
-     2 Pravoka, 3 Elfheim, 4 Crescent Lake, 5 Onrac, Bahamut in Gaia. Lv. 1 keep FFV's prices, the rest
-     `SPELL_PRICE` by level (Bahamut 10000).
+     2 Pravoka, 3 Elfheim. Lv. 1 keep FFV's prices, Lv. 2–3 `SPELL_PRICE` by level. Lv. 4–5 and Bahamut
+     are story rewards (Phase 6).
    - FFV's White and Black spells FFI never sold (Libra, Mini, Shell, Reflect, Berserk, Esuna, Poison, Toad,
      Drain, Bio, Osmose): in the town of their level, on that town's first list of the school.
    The sprites: FFIII's Magus, Bard and Dark Knight field bundles (mapobject 1900 + FFIII job: 1913, 1919,
@@ -524,8 +524,5 @@ never sold are in the town of their level; then the FFV-only ladders.
 | Corneria | Summons (church) | 1601 | Chocobo, Sylph, Remora |
 | Pravoka | Summons (church) | 1602 | Shiva, Ramuh, Ifrit |
 | Elfheim | Summons (church) | 1603 | Titan, Golem, Catoblepas |
-| Crescent Lake | Summons (church) | 1605 | Carbuncle, Syldra, Odin |
-| Onrac | Summons (church) | 1606 | Phoenix, Leviathan |
-| Gaia | Summons (church) | 1607 | Bahamut |
 
 <!-- /gen:items -->
