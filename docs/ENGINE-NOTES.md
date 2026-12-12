@@ -187,6 +187,9 @@ How to build and test: docs/DEVELOPMENT.md. History of how each fact was found: 
   each asset at its own address (key = file name, e.g. `mo_ff5_n011_c00[Default_00]`; frames loaded as `Sprite`),
   a path group of the bundle's name and a `mapobject` row draw FFI's people with FFV's code.
   `GetAllAssetNames` keeps the case for these bundles: compare without case.
+- [C] Map effects (object types 10 / 11) name a mapobject row whose asset is an effect bundle (ef_ff1_m_001:
+  Prefabs/EffectPrefab, Materials/...). FFV ships five of FFI's (ef_ff1_m_002, 004-007 as its rows 224,
+  183-186). FFI's others load with FFI's effects meshes / textures (FfiDeps) and FFV's effect shader.
 - [C] Treasure flags: `DataStorage.Category.kTreasureFlag1..4`, 1024 each (index 1024 throws, and a chest with
   such a flag hangs the map load). FFV's chests use 0–260 of kTreasureFlag1. A product's `coefficient` adds to
   the price (FFV's Spellblade rows cost 0).

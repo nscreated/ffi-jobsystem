@@ -415,16 +415,30 @@ internal static class FfiMapRows
         "1173,mo_ff1_e102_c00,0,None",
         "1174,mo_ff1_e111_c00,0,None",
         "1187,mo_ff4_n013_c01,0,None",
+        "1188,ef_ff1_m_001,0,None",
+        "1190,ef_ff1_m_003,0,None",
         "1194,mo_ff1_b036_c00,0,None",
         "1196,mo_ff1_b037_c00,0,None",
         "1198,mo_ff1_e112_c00,0,None",
         "1199,mo_ff1_v001_c00,0,None",
+        "1200,ef_ff1_m_008,0,None",
         "1201,mo_ff1_p001_c00,1,None",
         "1202,mo_ff1_p002_c00,1,None",
         "1203,mo_ff1_p003_c00,1,None",
         "1204,mo_ff1_p004_c00,1,None",
+        "1205,ef_ff1_m_009,0,None",
         "1207,mo_ff1_e113_c00,0,None",
         "1208,mo_ff1_e114_c00,0,None",
+    };
+
+    /// <summary>FFI's map effects FFV ships itself: (FFI mapobject id, FFV mapobject id).</summary>
+    public static readonly (int Ffi, int Ffv)[] FfvMapObject =
+    {
+        (189, 224),
+        (191, 183),
+        (192, 184),
+        (193, 185),
+        (195, 186),
     };
 
     public static readonly string[] Script =

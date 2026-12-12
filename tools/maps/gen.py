@@ -110,10 +110,16 @@ for _f in sorted(_glob.glob(os.path.join(CACHE_MAPS, "Map_*", "*", "entity_defau
         secrets.append((_mapname, _p["product_group_id"], _c * 16, _r * 16, 1301 + SECRET_TOWNS.index(_p["product_group_id"])))
 assert len(secrets) == len(SECRET_TOWNS), secrets
 
-# field sprites (people, objects, vehicles): mapobject 1000 + FFI id, FFI's bundle (FfiMapObjects); effects
-# (ef_*) are not bundled yet
-mapobjects = [f'{1000 + int(r["id"])},{r["asset_name"]},{r["shadow_type"]},{r["shadow_name"]}'
-              for r in table("ffi", "mapobject") if r["asset_name"].startswith("mo_")]
+# field sprites (people, objects, vehicles) and map effects (torches, light: ef_ff1_m_*): mapobject 1000 + FFI id,
+# FFI's bundle (FfiMapObjects; effects from ff1-cache/effects/map). A map effect FFV ships itself (FFV has five of
+# FFI's ef_ff1_m_*) uses FFV's row instead (FfvMapObject: FFI id -> FFV id).
+_ffv_mo = {r["asset_name"]: int(r["id"]) for r in table("ffv", "mapobject")}
+mapobjects, ffv_mapobjects = [], []
+for r in table("ffi", "mapobject"):
+    name = r["asset_name"]
+    if name.startswith("ef_ff1_m_") and name in _ffv_mo: ffv_mapobjects.append((int(r["id"]), _ffv_mo[name]))
+    elif name.startswith("mo_") or name.startswith("ef_ff1_m_"):
+        mapobjects.append(f'{1000 + int(r["id"])},{name},{r["shadow_type"]},{r["shadow_name"]}')
 
 
 def cs_str(s):
@@ -132,6 +138,10 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     f.write(cs_list("MapScript", scripts))
     f.write(cs_list("Area", areas))
     f.write(cs_list("MapObject", mapobjects))
+    f.write("    /// <summary>FFI's map effects FFV ships itself: (FFI mapobject id, FFV mapobject id).</summary>\n")
+    f.write("    public static readonly (int Ffi, int Ffv)[] FfvMapObject =\n    {\n")
+    for e in ffv_mapobjects: f.write(f"        ({e[0]}, {e[1]}),\n")
+    f.write("    };\n\n")
     f.write(cs_list("Script", script_rows))
     f.write("    /// <summary>Secret Time Magic shopkeepers: (map, FFI's Black Magic group there, x, y, our product group).</summary>\n")
     f.write("    public static readonly (string Map, int Clerk, int X, int Y, int Group)[] SecretShops =\n    {\n")

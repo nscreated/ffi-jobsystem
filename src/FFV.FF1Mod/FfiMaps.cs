@@ -39,11 +39,14 @@ internal static class FfiMaps
     private static Dictionary<(string, int), (int Content, int Count, bool Gil)> _chests;
     // default-entity object types kept for now: 0 entry points, 1 tile-animation areas, 3 map changes (target
     // moved to our map id, Retarget), 19 collisions, 20 teleport points. Dropped until their sprites / ids are
-    // mapped (5.2): 2 forced battles, 10 / 11 effects (torches, light shafts: FFI effect bundles).
+    // mapped (5.2): 2 forced battles.
     // 4 layer changes (stairs, bridges), 8 door triggers (open the linked tile animation; FFI's door sound 9 is
     // FFV's se 9 too), 13 NPC move areas, 16 talk-over-counter relays, 18 minimap icons, 22 route ignores: none
     // carries a script or an FFI-only id.
-    private static readonly HashSet<int> Kept = new() { 0, 1, 3, 4, 5, 6, 7, 8, 13, 16, 17, 18, 19, 20, 22 };
+    private static readonly HashSet<int> Kept = new() { 0, 1, 3, 4, 5, 6, 7, 8, 10, 11, 13, 16, 17, 18, 19, 20, 22 };
+    // 10 animated objects / 11 effects (torches, light shafts, warp glows): kept when they have no script and
+    // their look is there (FfiMapObjects.Row: FFI's bundle, or FFV's row for the effects FFV ships)
+    internal const int Animated = 10, Effect = 11;
     // 5 inspected spots (wells, signs: no sprite, a plain message; 64 in FFI): kept with FFI's text. The others
     // (FFI's warp tiles with a script, the world map's castle models) are left out (InspectEntity).
     internal const int Inspect = 5;
@@ -93,8 +96,19 @@ internal static class FfiMaps
         try { map = UserDataManager.Instance().CurrentMapId; } catch { return; }
         if (map == _chestMap || map < 1002) return;
         var boxes = UnityEngine.Object.FindObjectsOfType<Last.Entity.Field.FieldTresureBox>();
-        if (boxes == null || boxes.Length == 0) return;
+        var fx = UnityEngine.Object.FindObjectsOfType<ParticleSystem>();
+        if ((boxes == null || boxes.Length == 0) && (fx == null || fx.Length == 0)) return;
         _chestMap = map;
+        var names = new Dictionary<string, int>();
+        foreach (var p in fx)
+        {
+            var r = (p.transform.parent != null ? p.transform.parent.name + "/" : "") + p.name + (p.isPlaying ? "" : " (stopped)");
+            var rend = p.GetComponent<ParticleSystemRenderer>();
+            if (rend != null && rend.sharedMaterial != null) r += $" [{rend.sharedMaterial.name} / {(rend.sharedMaterial.shader != null ? rend.sharedMaterial.shader.name : "no shader")}]";
+            else r += " [no material]";
+            names[r] = names.TryGetValue(r, out int c) ? c + 1 : 1;
+        }
+        Plugin.L.LogInfo($"[MAPS] test effects on map {map}: {fx.Length} particle systems under " + string.Join(", ", names.Select(kv => $"{kv.Key} x{kv.Value}")));
         var sb = new System.Text.StringBuilder($"test chests on map {map}:");
         foreach (var b in boxes)
         {
@@ -232,6 +246,7 @@ internal static class FfiMaps
                     else if ((type == Person || type == Shopkeeper) && !PersonEntity(objs[i]!)) { objs.RemoveAt(i); gone++; }
                     else if (type == Chest && !ChestEntity(objs[i]!, mapName)) { objs.RemoveAt(i); gone++; }
                     else if (type == Inspect && !InspectEntity(objs[i]!)) { objs.RemoveAt(i); gone++; }
+                    else if ((type == Animated || type == Effect) && !EffectEntity(objs[i]!)) { objs.RemoveAt(i); gone++; }
                 }
             }
         }
@@ -302,6 +317,16 @@ internal static class FfiMaps
         if (group != null && (int)group["value"]! > 0) group["value"] = 1000 + (int)group["value"]!;
         var script = Prop(obj, "script_id");
         if (script != null) script["value"] = FfiScripts.Row((int)script["value"]!);
+        return true;
+    }
+
+    private static bool EffectEntity(JsonNode obj)
+    {
+        if ((int?)Prop(obj, "script_id")?["value"] is int sc && sc != 0) return false;
+        var asset = Prop(obj, "asset_id");
+        int row = asset == null ? 0 : FfiMapObjects.Row((int)asset["value"]!);
+        if (row == 0) return false;
+        asset!["value"] = row;
         return true;
     }
 

@@ -275,8 +275,10 @@ coexistence rules in section 2.
   (110) are silent until 6.3. The party's FFI field sprites in towns: seen working (FieldSprites). **DONE**
 - Doors (type 8, kept with their tile animations) and chests (5.4): **DONE**. Inspected spots (wells, signs,
   gravestones: 64, type 5 with a plain message): **DONE** (2026-12-12; tested: "It's a gravestone." in Crescent
-  Lake). Torches and light shafts (types 10 / 11, FFI effect bundles), FFI's warp tiles and forced battles
-  (scripted, type 2), floor damage: **PLANNED**. FFI has no save points.
+  Lake). Torches, light shafts, glows (types 10 / 11 without a script): FFI's ef_ff1_m_* bundles as mapobject
+  1000 + id (FfiMapObjects, with FfiDeps), the five FFV ships through FFV's rows. **DONE** (2026-12-12; test log:
+  the torch effect EF_FF1_M_001 is built with FFV's effect shader, as FFV's own EF_FF1_M_002). FFI's warp tiles
+  and forced battles (scripted, type 2), floor damage: **PLANNED** (6.3). FFI has no save points.
 
 **5.3 Services**
 - Shops (lists and prices): FFI's lists with our item and spell ids; FFV-only ladders, Spellblade and Mix

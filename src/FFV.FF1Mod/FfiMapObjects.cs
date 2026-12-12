@@ -16,6 +16,17 @@ namespace FFV.FF1Mod;
 internal static class FfiMapObjects
 {
     private static string Dir => Path.Combine(CacheSprites.CacheRoot, "mapobject");
+    // FFI's map effects (torches, light: ef_ff1_m_*; Prefabs/EffectPrefab, Materials/...) depend on FFI's effects
+    // meshes and textures (FfiDeps); the ones FFV ships itself (path group already there) keep FFV's (FfvId)
+    private static string EffectDir => Path.Combine(CacheSprites.CacheRoot, "effects", "map");
+    private static readonly Dictionary<int, int> _ffv = new();
+
+    // FFI's mapobject id -> the row to use (ours 1000 + id, or FFV's own for the effects FFV ships); 0 = none
+    internal static int Row(int ffiId)
+    {
+        if (_ffv.Count == 0) foreach (var (f, v) in FfiMapRows.FfvMapObject) _ffv[f] = v;
+        return Has(ffiId) ? 1000 + ffiId : _ffv.TryGetValue(ffiId, out int v2) ? v2 : 0;
+    }
     private static readonly Dictionary<string, UnityEngine.Object> _assets = new();
     private static readonly List<AssetBundle> _bundles = new();
     internal static readonly HashSet<int> Ids = new();       // our mapobject ids whose bundle loaded
@@ -29,7 +40,14 @@ internal static class FfiMapObjects
     {
         if (_loaded) return;
         _loaded = true;
-        string file = Path.Combine(Dir, "manifest.tsv");
+        Load(pm, Dir, "field-sprite");
+        if (FfiDeps.Load()) Load(pm, EffectDir, "map-effect");
+    }
+
+    private static void Load(Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Collections.Generic.Dictionary<string, string>> pm,
+        string dir, string what)
+    {
+        string file = Path.Combine(dir, "manifest.tsv");
         if (!File.Exists(file)) { Plugin.L.LogWarning($"[MAPOBJ] missing {file} (run the extractor): FFI's maps without people"); return; }
         try
         {
@@ -51,7 +69,7 @@ internal static class FfiMapObjects
             foreach (var (name, entries) in manifest)
             {
                 if (pm.ContainsKey(name)) continue;
-                string path = Path.Combine(Dir, name + ".bundle");
+                string path = Path.Combine(dir, name + ".bundle");
                 var b = File.Exists(path) ? AssetBundle.LoadFromFile(path) : null;
                 if (b == null) { Plugin.L.LogWarning($"[MAPOBJ] could not open {path}"); continue; }
                 _bundles.Add(b);
@@ -74,7 +92,7 @@ internal static class FfiMapObjects
                 if (byName.TryGetValue(name, out int id)) Ids.Add(id);
                 bundles++;
             }
-            Plugin.L.LogInfo($"[MAPOBJ] {bundles} FFI field-sprite bundles, {_assets.Count} assets; {Ids.Count} mapobject rows usable");
+            Plugin.L.LogInfo($"[MAPOBJ] {bundles} FFI {what} bundles; {_assets.Count} assets, {Ids.Count} mapobject rows usable so far");
         }
         catch (Exception e) { Plugin.L.LogError("[MAPOBJ] " + e); }
     }
