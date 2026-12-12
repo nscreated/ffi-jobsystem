@@ -222,16 +222,29 @@ coexistence rules in section 2.
 - Magic list: 4-7 spells a level, padded rows, labels and scrolling follow. **DONE**
 - Each spell's effect checked in battle (test harness `CAST=`); Dia undead-only, Kill / Stun / Temper / Diaja rules
   (FfiSpellRules). **DONE** (Diaja through Shell and the cures tested; Fear's flee DONE, FfiFear)
-- Spellblade Dark / Hold / Quake: **DEFERRED** to the items / weapons / armor deliverables (2026-12-11). Route: the
+- Spellblade Dark / Hold / Quake: moved to 5.0 (2026-12-11). Route: the
   touch-status hook (`FfiSpellRules.Touch`) keyed on the attacker's active blade, as FFV picks a blade's status by
   ability id in `CheckMagicSwordForAddCondition`.
-- Blue Magic Fear: **DEFERRED** to a further discussion of magic (2026-12-11). Needs a Blue-learnable Fear and
+- Blue Magic Fear: moved to 4.6. Needs a Blue-learnable Fear and
   Goblin / Imp AI lines that cast it.
 - FFI spell effects (GameContext): Fira, Blizzara / ga, Thunder / ara / aga use FFI's ef_ff0 effects. **DONE**.
   FFI's own effects and sounds for the 31 new spells (FfiBattleEffects). **DONE**
 - Spells sold in FFI's shops (5.3). **PLANNED**
 
-### Phase 5 — Places (PLANNED)
+**4.6 Blue Magic** (after Phase 5; user decision 2026-12-11)
+- Which FFI monsters teach which Blue spells, Blue Magic Fear from cowardly monsters (Goblins, Imps), the AI lines
+  that cast them. **PLANNED**
+
+### Phase 5 — Places, items and equipment (IN PROGRESS)
+
+**5.0 Items and equipment** (moved from 6.1: chests need the full equipment list; design in docs/ITEMS.md)
+- FFI's weapons, armor and items as new rows, stats on FFV's scale by rank, FFI names. **PLANNED**
+- Which job equips what: FFI's permissions for the six FFI jobs, FFV's category rules for the others. **PLANNED**
+- FFV items only where a job needs them (spears, bows, harps, bells, whips, rods, Throw, Mix, dancer gear).
+  **PLANNED**
+- Spellblade: FFV's blades in the Black Magic shops; Dark / Hold / Quake blades (moved from 4.5). **PLANNED**
+- Chest fairness: analysis of what each job finds; FFV-only ladders in shops and in some of FFI's gil chests.
+  **PLANNED**
 
 **5.1 Map import pipeline**
 - Recon: how FFV binds map ids, asset groups, entities and scripts for towns and dungeons. **PLANNED**
@@ -244,7 +257,8 @@ coexistence rules in section 2.
 - Doors, chests, switches, floor damage, teleporters, save points. **PLANNED**
 
 **5.3 Services**
-- Shops (lists and prices). **PLANNED**
+- Shops (lists and prices): FFI's lists with our item and spell ids; FFV-only ladders, Spellblade and Mix
+  ingredients added; a secret Time Magic shop in each magic town (docs/ITEMS.md). **PLANNED**
 - Inns. **PLANNED**
 - Tent and Cottage behaviour. **PLANNED**
 
@@ -257,11 +271,7 @@ coexistence rules in section 2.
 
 ### Phase 6 — Items, story and progression (PLANNED)
 
-**6.1 Items and equipment**
-- FFI's weapons, armor, items and key items as new item rows: FFI names, stats scaled into FFV's ranges
-  as the monsters are. **PLANNED**
-- Which job equips what. **PLANNED**
-- Approach: new rows (proposed) vs mapping onto FFV items. **OPEN**
+**6.1 Items and equipment** — moved to 5.0.
 
 **6.2 Flags and text**
 - An FFI flag block in the registry. **PLANNED**
@@ -355,7 +365,7 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 |---|---|
 | Hidden reserve (5th) character | 2.5 |
 | Vehicle mapping and boarding rules | 3.4 |
-| FFI items as new rows (proposed) vs mapped onto FFV items | 6.1 |
+| FFI items as new rows (decided: new rows, docs/ITEMS.md) | 5.0 |
 | How closely to follow FFI's story text vs FFV-style event pacing | 6.3 / 6.4 |
 | Id-registry scheme for future games | section 5 |
 | When to switch config defaults to the FFI experience | 7.4 |
