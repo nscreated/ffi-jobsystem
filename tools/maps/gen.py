@@ -32,7 +32,7 @@ def key(k):
     return ours
 
 
-maps, scripts, areas, packages, bgms = [], [], [], {}, set()
+maps, scripts, areas, packages, bgms, encounters = [], [], [], {}, set(), []
 fscript = {r["id"]: r for r in table("ffi", "map_script")}
 used_areas = set()
 for r in table("ffi", "map"):
@@ -50,7 +50,11 @@ for r in table("ffi", "map"):
         bgms.add(int(r["bgm_id"])); row["bgm_id"] = 1000 + int(r["bgm_id"])
     if r["area_id"] != "0":
         used_areas.add(r["area_id"]); row["area_id"] = 1000 + int(r["area_id"])
-    # random battles: Phase 5.5 (FFI's dungeon grids); none until then
+    # random battles: with FFI's monsters on, FfiMaps applies FFI's steps and monster set (1000 + FFI's set,
+    # tools/monsters/gen.py); otherwise none
+    if r["monster_set_id"] != "0":
+        encounters.append((row["id"], int(r["required_steps_min"]), int(r["required_steps_max"]),
+                           int(r["subtract_steps"]), 1000 + int(r["monster_set_id"])))
     row["required_steps_min"] = row["required_steps_max"] = 30000
     row["subtract_steps"] = 0
     row["monster_set_id"] = row["encount_area_grid_id"] = 0
@@ -85,6 +89,10 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     f.write(cs_list("MapScript", scripts))
     f.write(cs_list("Area", areas))
     f.write(cs_list("MapObject", mapobjects))
+    f.write("    /// <summary>FFI's random battles per map: (map, steps min, max, subtract, monster set); with [Monsters] Ffi = On.</summary>\n")
+    f.write("    public static readonly (int Map, int Min, int Max, int Subtract, int Set)[] Encounters =\n    {\n")
+    for e in encounters: f.write(f"        ({e[0]}, {e[1]}, {e[2]}, {e[3]}, {e[4]}),\n")
+    f.write("    };\n\n")
     f.write("    /// <summary>(FFI asset group, package folder in ff1-cache/map) of every FFI town / dungeon package.</summary>\n")
     f.write("    public static readonly (string Group, string Package)[] Packages =\n    {\n")
     for g, p in sorted(packages.items()): f.write(f"        ({cs_str(g)}, {cs_str(p)}),\n")
@@ -98,4 +106,4 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     for k, v in MESSAGES.items(): f.write(f"        ({cs_str(k)}, {cs_str(v)}),\n")
     f.write("    };\n}\n")
 print(f"wrote {OUT}: {len(maps)} maps, {len(scripts)} map scripts, {len(areas)} areas, {len(mapobjects)} mapobjects, {len(packages)} packages, "
-      f"bgms {sorted(bgms)}, {len(MESSAGES)} messages")
+      f"bgms {sorted(bgms)}, {len(MESSAGES)} messages, {len(encounters)} maps with battles")

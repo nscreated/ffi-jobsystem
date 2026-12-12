@@ -168,10 +168,22 @@ internal static class FfiMaps
         var areas = mm?.GetList<Area>();
         if (maps == null || areas == null || maps.Count == 0) return false;
         int n = 0;
+        // FFI's random battles (dungeons) when FFI's monsters are on: FFI's steps and set (columns 8..11)
+        var battles = new Dictionary<int, (int Min, int Max, int Subtract, int Set)>();
+        if (FfiMonsters.On) foreach (var e in FfiMapRows.Encounters) battles[e.Map] = (e.Min, e.Max, e.Subtract, e.Set);
         foreach (var line in FfiMapRows.Map)
         {
             int id = int.Parse(line.Substring(0, line.IndexOf(',')));
-            if (!maps.ContainsKey(id)) { maps[id] = new Map(line); n++; }      // never overwrite
+            if (maps.ContainsKey(id)) continue;                                // never overwrite
+            string row = line;
+            if (battles.TryGetValue(id, out var b))
+            {
+                var p = line.Split(',');
+                p[8] = b.Min.ToString(); p[9] = b.Max.ToString(); p[10] = b.Subtract.ToString(); p[11] = b.Set.ToString();
+                row = string.Join(",", p);
+            }
+            maps[id] = new Map(row);
+            n++;
         }
         foreach (var line in FfiMapRows.Area)
         {
@@ -181,7 +193,8 @@ internal static class FfiMaps
         var dict = MessageManager.Instance?.GetMessageDictionary();
         if (dict != null) foreach (var (k, v) in FfiMapRows.Messages) if (!dict.ContainsKey(k)) dict[k] = v;
         var c = maps[1002];
-        Plugin.L.LogInfo($"[MAPS] {n} map rows added; check map 1002 = {c.MapName} group {c.AssetName} bgm {c.BgmId} area {c.AreaId}");
+        Plugin.L.LogInfo($"[MAPS] {n} map rows added; check map 1002 = {c.MapName} group {c.AssetName} bgm {c.BgmId} area {c.AreaId}; " +
+            $"{battles.Count} with FFI's random battles{(battles.Count > 0 ? $" (map 1073: set {maps[1073].MonsterSetId}, steps {maps[1073].RequiredStepsMin})" : "")}");
         return true;
     }
 

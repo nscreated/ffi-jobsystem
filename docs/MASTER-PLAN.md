@@ -292,8 +292,9 @@ coexistence rules in section 2.
   chests (guarded or event chests) open without their event until 6.3.
 
 **5.5 Dungeon encounters**
-- Each dungeon's encounter grid → FFI monster sets. The monster generator already writes the tables.
-  **PLANNED**
+- Each dungeon's random battles → FFI monster sets: FFI's 47 dungeon maps name a set (1000 + FFI's) and steps
+  (`FfiMapRows.Encounters`), applied with `[Monsters] Ffi = On`; towns have none. **DONE** (2026-12-12; tested:
+  Marsh Cave, Ghouls and Zombies on FFI's own background).
 
 ### Phase 6 — Items, story and progression (PLANNED)
 
