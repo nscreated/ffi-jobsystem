@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -164,7 +165,9 @@ internal static class FfiMusic
             var ffv = pm[FfvGroup];
             var group = pm.ContainsKey(FfiGroup) ? pm[FfiGroup] : new Il2CppSystem.Collections.Generic.Dictionary<string, string>();
             int added = 0;
-            foreach (var (id, ffi, ffvName) in Tracks)
+            // plus the tracks FFI's towns and dungeons play (FfiMapRows, tools/maps/gen.py)
+            var all = Tracks.Concat(FfiMapRows.Bgms.Where(b => !Tracks.Any(t => t.id == b.Id)).Select(b => (b.Id, b.Track, "FF5_03")));
+            foreach (var (id, ffi, ffvName) in all)
             {
                 foreach (var kv in ffv)
                 {

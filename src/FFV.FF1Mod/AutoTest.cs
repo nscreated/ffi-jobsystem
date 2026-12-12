@@ -30,7 +30,7 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<string> Run;
     internal static ConfigEntry<float> Timeout, Hold;
     internal static ConfigEntry<bool> QuitAfter;
-    internal static ConfigEntry<int> StartMapEntry, Battle, MenuShot;
+    internal static ConfigEntry<int> StartMapEntry, StartPointEntry, Battle, MenuShot;
     internal static ConfigEntry<string> MenuKeys;
     internal static ConfigEntry<float> BattleWatch;
     internal static ConfigEntry<int> EnemyHpPercent;
@@ -42,6 +42,8 @@ internal sealed class AutoTest : MonoBehaviour
     private bool _skipSent;
     // test only: start map for StartMap (0 = normal); applies only while Run is on
     internal static int StartMap => On && StartMapEntry != null ? StartMapEntry.Value : 0;
+    // test only: start point (map entity object_id) on StartMap (0 = the default)
+    internal static int StartPoint => On && StartPointEntry != null ? StartPointEntry.Value : 0;
     internal static bool On => Run != null && Run.Value == "NewGame";
 
     private enum Step { Title, PartyMenu, Loading, Battle, Walk, Watch, MapView, MenuView, Hold, Done }
@@ -60,6 +62,7 @@ internal sealed class AutoTest : MonoBehaviour
         Timeout = cfg.Bind("AutoTest", "TimeoutSeconds", 45f, "Seconds after the party is confirmed before the map load counts as stuck.");
         Hold = cfg.Bind("AutoTest", "HoldSeconds", 3f, "Seconds to stay on the result before quitting.");
         QuitAfter = cfg.Bind("AutoTest", "QuitAfter", true, "Quit the game after the result.");
+        StartPointEntry = cfg.Bind("AutoTest", "StartPoint", 0, "Test only: with StartMap, start on this point (entry object_id; 0 = default).");
         StartMapEntry = cfg.Bind("AutoTest", "StartMap", 0, "Test only: start the new game on this map id (0 = normal; StartMap = WorldMap needed).");
         Battle = cfg.Bind("AutoTest", "Battle", 0, "Test only: after the map loads, start a battle with this monster_party id (0 = none).");
         BattleWatch = cfg.Bind("AutoTest", "BattleWatchSeconds", 25f, "Test only: seconds to watch the battle (pressing Confirm for the party) before the result.");

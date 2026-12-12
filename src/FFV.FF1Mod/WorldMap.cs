@@ -239,6 +239,7 @@ internal sealed class WorldMap : MonoBehaviour
                 _ready = true;
             }
             if (!_rows && FfiMusic.Ensure()) _rows = AddRows();
+            FfiMaps.Tick(Il2CppSystem.Asset.AssetBundlePathMatch.Instance.originalData, CacheDir);
             if (!_resident) _resident = Resident();
             Buildings();
             FixGps();
@@ -246,7 +247,7 @@ internal sealed class WorldMap : MonoBehaviour
             if (_rows) Opening.Ensure();
             Opening.Tick();
             // our own addresses: (re-)add if anything dropped them (e.g. a cache flush)
-            foreach (var kv in _ours)
+            foreach (var kv in _ours.Concat(FfiMaps.Ours))
             {
                 if (!dic.ContainsKey(kv.Key)) dic.Add(kv.Key, kv.Value);
                 else if (dic[kv.Key] == null || dic[kv.Key].Pointer != kv.Value.Pointer) dic[kv.Key] = kv.Value;

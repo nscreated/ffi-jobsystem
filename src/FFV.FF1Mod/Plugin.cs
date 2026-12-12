@@ -135,6 +135,7 @@ public class Plugin : BasePlugin
         FfiMagic.Bind(cfg);
         FfiItems.Bind(cfg);
         WorldMap.Start(cfg);
+        FfiMaps.Start(cfg);
         FfiMonsters.Start(cfg);
         AutoTest.Start(cfg);
     }
