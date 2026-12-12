@@ -14,8 +14,20 @@ the shops sell. Status per part: MASTER-PLAN Phase 5. FFI's data: `ff1-cache/dat
 
 ## 2. Decisions
 
-1. **New rows, not FFV's.** Every FFI item becomes its own row: weapon / armor / item id 1000 + FFI id, with a
-   new content id, FFI's name and description (`MSG_FF1_*`). FFV's rows stay as they are (coexistence rule 1).
+1. **New rows, except where FFV has the same piece** (decided 2026-12-12, docs/PLAN-SAME-NAME-EQUIPMENT.md).
+   Every FFI item becomes its own row: weapon / armor / item id 1000 + FFI id, with a new content id, FFI's name
+   and description (`MSG_FF1_*`). FFV's master files stay as they are (coexistence rule 1). Same-name pieces:
+   - **Merged into FFV's piece** (a common shop piece only a little apart in power): Knife, Dagger, Mythril
+     Knife, Mythril Hammer, Staff; Leather Armor, Iron Armor, Leather / Iron / Mythril Shield, Leather Cap; and
+     every armlet, which is FFV's accessory (FFI's body-armor Copper / Silver / Ruby / Diamond Armlet → FFV's
+     Silver / Silver / Power / Diamond Armlet). Same-name consumables were already FFV's own rows.
+   - **Kept, with "Ⅰ" after the name** (big power gap, other ability, or chest-only): Broadsword, Longsword,
+     Mythril Sword, Battle Axe, Rune Blade, Coral Sword, Great Sword, Defender, Excalibur, Masamune, Thor's
+     Hammer, Healing Staff, Power Staff, Ice Brand; White / Black Robe, Diamond Armor, Mythril / Diamond Helm,
+     Ribbon, Ice / Flame / Diamond / Aegis Shield, Mythril Gloves, Gauntlets, Protect Ring. Their FFV namesakes
+     never appear in this mod (the generator refuses to place one). Other games' duplicates get numerals later.
+   - Flame Sword and Sasuke's Blade have no FFV namesake (Flametongue, Sasuke's Katana): no numeral.
+   - Sprites and animations of merged pieces: FFV's for now (open).
 2. **Stats on FFV's scale, by rank.** FFI's numbers are on another scale (FFI's best armor has 42 defense, FFV's
    22; Excalibur 45 against 110). Each FFI weapon's attack becomes the value at the same rank among all FFV
    weapons (FFI's order across kinds kept: Masamune first, Excalibur second); accuracy, crit, look and hit effect
@@ -25,13 +37,16 @@ the shops sell. Status per part: MASTER-PLAN Phase 5. FFI's data: `ff1-cache/dat
    order and lands on FFV's numbers, which the scaled monsters were built against. Elements, slayer species,
    added status, stat bonuses and spell-casting effects keep FFI's values, with ids mapped as the monster
    generator maps them.
-3. **Who equips what.** The six FFI jobs keep FFI's permissions, promoted classes folded in (Warrior / Knight →
-   Knight, Thief → Thief, Monk / Master → Monk, Red, White, Black Mage / Wizard → the same). FFI's Ninja class
-   becomes FFV's Ninja, so FFV's Ninja gets FFI's Ninja's wide choice (swords, axes, heavy armor).
-   The other FFV jobs follow FFV's own category rules: a sword goes to whoever FFV lets equip swords (Mystic
-   Knight, Blue Mage), an FFI knight-only sword (Excalibur, Defender, Razer ...) to the Knight, axes to the
-   Berserker, katanas to the Samurai, hammers to FFV's flail users, staves to FFV's staff users, heavy armor to
-   FFV's heavy-armor jobs, robes to the mages, and so on. Freelancer and Mime equip everything, as in FFV.
+3. **Who equips what** (decided 2026-12-12). The six FFI jobs (Knight, Thief, Monk, Red, White, Black Mage)
+   follow FFI's permissions, promoted classes folded in (Warrior / Knight → Knight, Monk / Master → Monk, Black
+   Mage / Wizard → Black Mage, ...), on FFV's pieces too: FFV's Mythril Hammer and Staff go to White Mage as in
+   FFI. Ninja and the other FFV jobs follow FFV's rules: the FFV namesake's job group, or FFV's rule for the kind
+   (swords to Mystic Knight and Blue Mage, knight swords to the Knight, axes to the Berserker, katanas to the
+   Samurai, heavy armor to FFV's heavy-armor jobs, and so on); so FFV's Ninja keeps FFV's Ninja's choice (knives,
+   ninja blades, Throw), not FFI's Ninja's. A Ⅰ piece and its FFV namesake allow the same jobs. Freelancer equips
+   everything. FFV pieces whose permissions differ in this mod (table "FFV pieces with FFI-mode permissions") are
+   swapped in memory while the game is FFI (`FfiItems`, rows `FfiItemRows.FfvWeapon` / `FfvArmor`); FFV's own
+   objects come back otherwise.
 4. **FFV items only where a job needs them.** FFI has no spears, bows, harps, bells, whips, rods, throwing
    weapons, or Mix ingredients, so these jobs would have nothing:
 
@@ -47,8 +62,10 @@ the shops sell. Status per part: MASTER-PLAN Phase 5. FFI's data: `ff1-cache/dat
    | Chemist | Mix | Maiden's Kiss, Holy Water, Turtle Shell, Dragon Fang, Dark Matter |
    | Dancer | dancer gear | Rainbow Dress, Red Slippers |
    | Samurai | katanas (FFI has two: Sasuke's Blade is Ninja-only, Masamune is the final chest) | Ashura, Kotetsu, Osafune, Kikuichimonji, Murasame, Murakumo |
+   | White / Black Mage | body armor (FFI's armlets were their body armor; armlets are accessories now) | Cotton Robe, Silk Robe, Sage's Surplice, Gaia Gear, Luminous Robe (Elfheim, Melmond, Crescent Lake, Gaia: where FFI sold armlets) |
 
-   No other FFV equipment or items appear (no Genji gear, no Brave Blade, no FFV armor).
+   Besides these and the merged pieces (decision 1), no FFV equipment or items appear (no Genji gear, no Brave
+   Blade).
 5. **Spellblade.** FFV's Spellblade spells are sold in the Black Magic shops, after that town's black spells,
    by level (FFV's Lv. 1–6 blades). The magic plan's three new blades join them:
    - Dark (Lv. 1): weapon hits blind.

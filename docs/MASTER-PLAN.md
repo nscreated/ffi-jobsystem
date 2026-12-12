@@ -246,6 +246,11 @@ coexistence rules in section 2.
   weapon list checked (nunchaku, staves, Masamune). **DONE**
 - FFV items only where a job needs them (spears, bows, harps, bells, whips, rods, Throw, Mix, dancer gear).
   **PLANNED**
+- Same-name equipment (docs/PLAN-SAME-NAME-EQUIPMENT.md): common shop pieces merged into FFV's, every armlet
+  FFV's accessory, the other same-name FFI pieces named with "Ⅰ"; FFI jobs on FFI's permissions (FFV pieces too),
+  Ninja and the other jobs on FFV's; FFV's robe ladder for White / Black Mage. **DONE** (2026-12-12; tested:
+  permissions through FFV's equip check, start Knife = FFV's Knife, "Ⅰ" drawn in the equip list). Exception to
+  coexistence rule 1, FFI mode only: FFV rows with other permissions are swapped in memory (files untouched).
 - Spellblade: Dark / Hold / Quake blades (ability 7132–7134, `tools/magic/gen.py`; on-hit blind / 35% paralysis
   in `FfiSpellRules.Blade`, keyed on the active blade). **DONE** (tested: Dark blinds, Hold paralyzes; Quake's earth
   element is the row's attribute, untested against an earth-weak enemy). FFI weapons join FFV's weapon groups, so
