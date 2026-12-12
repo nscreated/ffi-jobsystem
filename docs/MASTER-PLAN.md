@@ -294,10 +294,10 @@ coexistence rules in section 2.
   sounds as se_asset 1000 + FFI's, text `MSG_FF1_*`); prices through the shop curve (inns 1101–1107 70–1500 gil,
   **DONE** (2026-12-12; tested: Corneria's inn charges 70 gil, the party sleeps and walks out to Corneria).
 - Churches (user design 2026-12-12): the priests left the revive business ("We got out of the hospital
-  business--can't compete with the Inns! But I can dispense spiritual counsel.") and sell a hint for 10 gil,
-  the next of 11 hints on how this game differs from FFI (jobs, the Bahamut limit, crystals, secret Time Magic
-  shop, blade arts, far-land weapons, "Ⅰ" pieces, armlets, reviving, tents; `CHURCH_HINTS` in
-  tools/maps/gen.py). FfiScripts builds the priest's script; a GetMessage hook gives the next hint each visit.
+  business—can't compete with the Inns! But I can dispense spiritual counsel.") and sell a hint for 10 gil,
+  the next of 103 hints about how this game differs from FFI. They're oblique, in the priest's voice, sometimes
+  a question, and true at any point in the game (jobs, crystals, magic, battle, gear; `CHURCH_HINTS` in
+  tools/maps/gen.py, one per line). FfiScripts builds the priest's script; a GetMessage hook gives the next hint each visit.
   **DONE** (tested in Corneria: greeting, pay, a hint).
 - Tent and Cottage behaviour: they are FFV's own rows (Sleeping Bag a copy of Tent), so FFV's rule applies:
   usable on the world map and at save points. FFI's places have no save points, so it matches FFI's world-map
