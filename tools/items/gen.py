@@ -315,7 +315,11 @@ W_RULE = {"sword": {5}, "knightsword": {6}, "ninjablade": {4}, "knife": {3}, "nu
 # FFV keys some weapon data by weapon id outside the master rows: the battle formula (BattleExtraDesc weapon_prog,
 # FfiWeaponData answers with the look's entry) and weapon_group (1 = can hold a Spellblade, 2 = Two-Handed): each new
 # weapon joins the groups of the FFV weapon whose look it takes
-WEAPON_LOOK = []                            # (our weapon id, FFV weapon id)
+WEAPON_LOOK = []                            # (our weapon id, FFV weapon id): battle formula source
+# the battle formula comes from a plain FFV weapon of the category, never from the look weapon: some looks carry
+# special formulas (Brave Blade weakens after fleeing, Sage's Staff AQ_BREATH, Judgment Staff ELEMENT_DAMAGE,
+# Rune Blade's MP critical)
+W_FORMULA = {"1": 19, "4": 60, "5": 2, "7": 85, "8": 49, "9": 49, "10": 78}   # SWORD, BLADE, DAGGER, FRAIL, AXE, AXE, AXE
 WGROUPS = collections.defaultdict(set)      # FFV weapon id -> weapon_group group ids
 for r in V["weapon_group"]: WGROUPS[num(r, "weapon_id")].add(num(r, "group_id"))
 next_wg = [1001]
@@ -348,7 +352,7 @@ def weapons():
                     "trigger_ability_id": trig, "buy": price_, "sell": price_ // 2})
         for k in STATS: new[k] = fr[k]
         emit("weapon", new)
-        WEAPON_LOOK.append((1000 + fid, num(base, "id")))
+        WEAPON_LOOK.append((1000 + fid, W_FORMULA[cat]))
         for g in sorted(WGROUPS.get(num(base, "id"), ())):
             ROWS["weapon_group"].append(csv_line([next_wg[0], g, 1000 + fid])); next_wg[0] += 1
         fc = FCONT[("2", str(fid))]
@@ -609,7 +613,7 @@ def write():
         f.write("    public static readonly (string Map, int Entity, int Content)[] ChestSwaps =\n    {\n")
         for sub, eid, gil, cid, name, a in SWAPS: f.write(f"        ({cs_str(sub)}, {eid}, {cid}),   // {name}, was {gil} gil ({a})\n")
         f.write("    };\n\n")
-        f.write("    /// <summary>(our weapon id, the FFV weapon whose look and battle formula it takes).</summary>\n")
+        f.write("    /// <summary>(our weapon id, the plain FFV weapon of its category whose battle formula it takes).</summary>\n")
         f.write("    public static readonly (int Ours, int Ffv)[] WeaponLook =\n    {\n")
         for o, b in WEAPON_LOOK: f.write(f"        ({o}, {b}),\n")
         f.write("    };\n\n")

@@ -9,7 +9,8 @@ namespace FFV.FF1Mod;
 /// <summary>
 /// FFV keys each weapon's battle formula by weapon id outside the master rows (BattleExtraDesc weapon_prog_list, read
 /// through CalcMaster.GetWeaponProg). A new weapon id has no entry, and every swing with it misses. An FFI weapon
-/// (FfiItemRows.WeaponLook) takes the entry of the FFV weapon whose look it has (same kind, so same formula).
+/// (FfiItemRows.WeaponLook) takes the entry of a plain FFV weapon of its category (tools/items/gen.py W_FORMULA),
+/// never its look weapon's, which may be special (Brave Blade, Sage's Staff, Rune Blade).
 /// </summary>
 internal static class FfiWeaponData
 {
