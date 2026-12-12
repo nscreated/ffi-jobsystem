@@ -341,6 +341,8 @@ coexistence rules in section 2.
 - Garland → bridge → ship → canoe → Earth, Fire, Water and Wind crystals → airship → Citadel of Trials
   (Bahamut) → Lufenia → Chaos Shrine 2000 years ago → Chaos. **PLANNED**
 - Crystal events trigger the job unlocks (4.4). **PLANNED**
+- Summon Lv. 4–5 (Carbuncle, Syldra, Odin, Phoenix, Leviathan) and Bahamut as story rewards (docs/ITEMS.md
+  decision 7; the shops sell Lv. 1–3 only). **PLANNED**
 
 **6.5 Ending and credits** **PLANNED**
 
