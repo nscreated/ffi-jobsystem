@@ -172,8 +172,9 @@ coexistence rules in section 2.
 - Icons revealed as places are visited, instead of all shown. **PLANNED** (needs FFI flags, 6.2)
 
 **3.3 Entrances**
-- Map-change entities from the world map into FFI towns and dungeons. These are FFI's type-3 objects,
-  dropped for now; they get retargeted to our map ids. **PLANNED** (needs 5.1)
+- Map-change entities from the world map into FFI towns and dungeons, and between their floors: FFI's type-3
+  objects with `map_id` + 1000. **DONE** (2026-12-12; tested world ↔ Castle Cornelia, world → Corneria; the
+  opening no longer replays on re-entering the world map, `OpeningGate`).
 
 **3.4 Vehicles**
 - FFI's ship, canoe and airship on FFV's transportation system. FFI has 4 vehicle layers and FFV has 7.
@@ -260,9 +261,12 @@ coexistence rules in section 2.
   `FfiItemRows.ChestSwaps`). **DONE** as data; applied with the dungeons (5.3).
 
 **5.1 Map import pipeline**
-- Recon: how FFV binds map ids, asset groups, entities and scripts for towns and dungeons. **PLANNED**
-- Generalise the world-map loader so any FFI map loads as map 1000 + FFI map id, with its own asset
-  group. Covers tilemap, attribute, collision, entities and tilesets. **PLANNED**
+- Recon: how FFV binds map ids, asset groups, entities and scripts for towns and dungeons. **DONE** (ENGINE-NOTES
+  section 9: entry event `sc_e_0001` on every arrival, packages load under their own group, names kept).
+- Every FFI town / dungeon map loads as map 1000 + FFI map id with its own asset group (`FfiMaps`,
+  `tools/maps/gen.py`): tilemap, collision, damage, default entities, tilesets, FFI's map music. **DONE**
+  (2026-12-12; tested Castle Cornelia 1002, Corneria 1004, Gurgu Volcano 1082). People, objects, chests and
+  events are dropped until 5.2 / 6.3; FFI's map scripts (`sc_map_*`) are not run yet.
 
 **5.2 NPCs and objects**
 - NPCs with FFI field sprites (extracted: mo_ff1_n*). The party's FFI field sprites in towns and dungeons

@@ -176,6 +176,13 @@ How to build and test: docs/DEVELOPMENT.md. History of how each fact was found: 
   putting FFI's script (and entity set ev_e_0005) into map 1001's package plays FFI's opening on FFV's
   interpreter. Script vocabulary includes JoinButz…, SaveCorps / RestoreCorps, OpenWorldMap, kFlagOn/Off,
   ReleaseJob<Name>.
+- [C] FFV runs a map's `sc_e_0001` as its entry event on every arrival (`EventActionScript.RunScript("")`), not
+  only on a new game; then the map row's script (`map_script` row, e.g. `sc_map_10010`). A script name missing
+  from the package falls back to `sc_e_0001`. So map 1001 names no map script, and `OpeningGate` lets the
+  world's entry event run only as a new game's first one (after `TitleWindowController.InitNewGame`).
+- [C] FFI's town / dungeon packages load unchanged under a group of their own (`<group>_ff1`), names kept,
+  also names FFV lacks (Map_30051_1): the "name must stay FFV's" rule applies to the world map only. Map
+  changes (object type 3) work with `map_id` + 1000 and FFI's point ids; all 669 are plain (no script).
 - [C] FFI-only system calls are added to `SystemCallTable` (public static Dictionary) under FFI's names; return
   `Core.Blank` to wait (runs again next step), `Core.Next` to move on. Id remaps: PlayBGM 18 → 1018, 70 → 1070;
   PlaySE n → 1000 + n.

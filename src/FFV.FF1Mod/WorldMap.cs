@@ -22,7 +22,7 @@ namespace FFV.FF1Mod;
 // ResourceManager.completeAssetDic at its own address; a path-table group mirrors FFV's entries (MirrorGroup).
 // The map / package name stays "Map_10010": FFV derives world-map behaviour from it, and any other name
 // leaves the map entry hanging on the loading screen (tested: Map_11010, Map_10010_ff1, also with FFV's
-// own files). Row 1001: script / area of FFV's world, FFI's world theme; random battles only with FFI's
+// own files). Row 1001: area of FFV's world, no map script (see MapRow), FFI's world theme; random battles only with FFI's
 // monsters ([Monsters] Ffi = On: FFI's encounter grid and steps), otherwise none (steps 30000).
 // Trimmed for now (no towns, no story): the package keeps no event entities / scripts, and the default
 // entities drop object types 3 and 11 (see TrimEntities); buildings get FFI sprites (Buildings). The
@@ -74,7 +74,9 @@ internal sealed class WorldMap : MonoBehaviour
     //        else FFV's (2); no random battles (steps 30000: FFI's grid numbers point at unrelated FFV areas);
     //   gps (minimap): world1 variant 1 for now, own point group with no points (FFV's town icons would be
     //        at FFV positions).
-    private const string MapRow = "{0},{1},{2},None,1,{3},0,0,{4},0,{5},1,1,3,0,1,1,0";
+    // script_id 0: FFV's world script (sc_map_10010) is not in our package, and FFV's lookup of a missing script
+    // falls back to sc_e_0001 = FFI's opening (seen with [Recon] Scripts = Log when re-entering from a town)
+    private const string MapRow = "{0},{1},{2},None,0,{3},0,0,{4},0,{5},1,1,3,0,1,1,0";
     // encounters: without FFI monsters none (steps 30000, FFV's grid 1); with [Monsters] Ffi = On FFI's own
     // world encounters: FFI's steps (150-200, -5) and grid 11 (FFI's grid 1 under a new id, FfiMonsters)
     private static string Steps => FfiMonsters.On ? "150,200,5" : "30000,30000,0";
@@ -532,6 +534,8 @@ internal sealed class WorldMap : MonoBehaviour
                         kept++;
                         continue;
                     }
+                    // entrances: into FFI's towns and dungeons when they are loaded (FfiMaps)
+                    if (type == FfiMaps.MapChange && FfiMaps.On) { FfiMaps.Retarget(objs[i]!); kept++; continue; }
                     if (Dropped.Contains(type)) { objs.RemoveAt(i); dropped++; continue; }
                     if (type == 5) { RecordBuilding(objs[i]!); SetAssetId(objs[i]!, FfvBuildingAsset); }
                     kept++;

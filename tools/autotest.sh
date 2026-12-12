@@ -6,6 +6,7 @@
 # STARTPOINT=1  with STARTMAP: start on that entry point (the map's object_id) instead of the default.
 # BATTLE=<monster_party id> tools/autotest.sh ...  after the map loads, start that battle (test only).
 # ENEMYHP=<percent> REFILL=true  with BATTLE: start enemies at that HP %, keep the party alive (test only).
+# PATH_KEYS=Up:2,Left:0.5  after loading, hold these directions (seconds each), report the map the party ends on.
 # WALK=true  walk the map until a random battle starts, then watch it (test only).
 # MAP=true   open the full-screen world map after loading (result + SHOT there).
 # SKIPAT=<s>  press Skip that many seconds into FFI's opening (default 0: watch it all).
@@ -48,6 +49,7 @@ python3 tools/setcfg.py AutoTest Battle "${BATTLE:-0}" >/dev/null
 python3 tools/setcfg.py AutoTest EnemyHpPercent "${ENEMYHP:-0}" >/dev/null
 python3 tools/setcfg.py AutoTest PartyRefill "${REFILL:-false}" >/dev/null
 python3 tools/setcfg.py AutoTest Walk "${WALK:-false}" >/dev/null
+python3 tools/setcfg.py AutoTest Path "${PATH_KEYS:-}" >/dev/null
 python3 tools/setcfg.py AutoTest OpenMap "${MAP:-false}" >/dev/null
 python3 tools/setcfg.py AutoTest OpenMenu "${MAINMENU:-false}" >/dev/null
 python3 tools/setcfg.py AutoTest SkipOpeningAt "${SKIPAT:-0}" >/dev/null

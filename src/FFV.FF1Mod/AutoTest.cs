@@ -35,6 +35,7 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<float> BattleWatch;
     internal static ConfigEntry<int> EnemyHpPercent;
     internal static ConfigEntry<bool> PartyRefill, Walk, OpenMap, OpenMenu;
+    internal static ConfigEntry<string> PathEntry;
     internal static ConfigEntry<float> SkipOpeningAt;
     internal static ConfigEntry<string> MainMenuKeys, Milestones, JobLevels, Magic, Items, Cast, BattleKeys;
     internal static ConfigEntry<int> FirstJob;
@@ -46,7 +47,7 @@ internal sealed class AutoTest : MonoBehaviour
     internal static int StartPoint => On && StartPointEntry != null ? StartPointEntry.Value : 0;
     internal static bool On => Run != null && Run.Value == "NewGame";
 
-    private enum Step { Title, PartyMenu, Loading, Battle, Walk, Watch, MapView, MenuView, Hold, Done }
+    private enum Step { Title, PartyMenu, Loading, Battle, Walk, Path, Watch, MapView, MenuView, Hold, Done }
     private Step _step = Step.Title;
     private float _next, _stepAt, _start;
     private string _lastTitle = "";
@@ -82,6 +83,7 @@ internal sealed class AutoTest : MonoBehaviour
         OpeningFrom = cfg.Bind("AutoTest", "OpeningFrom", 0, "Test only: jump FFI's opening script to this instruction right after it starts (0 = from the beginning).");
         SkipOpeningAt = cfg.Bind("AutoTest", "SkipOpeningAt", 0f, "Test only: press Skip this many seconds into FFI's opening (0 = watch it all).");
         OpenMenu = cfg.Bind("AutoTest", "OpenMenu", false, "Test only: after the map loads, open the main menu (menu key), close it again, and give the result after.");
+        PathEntry = cfg.Bind("AutoTest", "Path", "", "Test only: after the map loads, hold these directions (Up:2,Left:0.5 = seconds each), then report the map the party is on (map changes).");
         Walk = cfg.Bind("AutoTest", "Walk", false, "Test only: after the map loads, walk left/right until a random battle starts, then watch it like Battle.");
         if (!On) return;
         if (Battle.Value > 0 || Walk.Value) BattleLog.Patch();
@@ -107,6 +109,7 @@ internal sealed class AutoTest : MonoBehaviour
                 case Step.Loading: LoadStep(); break;
                 case Step.Battle: BattleStep(); break;
                 case Step.Walk: WalkStep(); break;
+                case Step.Path: PathStep(); break;
                 case Step.Watch: WatchStep(); break;
                 case Step.MapView: MapViewStep(); break;
                 case Step.MenuView: MenuViewStep(); break;
@@ -356,6 +359,7 @@ internal sealed class AutoTest : MonoBehaviour
                 var pos = _player.GetEntityPosition();
                 string loaded = $"loaded map={CurMap()} pos=({pos.x:F0},{pos.y:F0}) after {t:F1} s; {Gps()}; {StartEquipment.Summary()}; {StartItems.Summary()}";
                 if (Walk.Value) { L(loaded); _fieldMap = fieldMap; Go(Step.Walk); }
+                else if (!string.IsNullOrEmpty(PathEntry.Value)) { L(loaded); _pathFrom = CurMap(); Go(Step.Path); }
                 else if (Battle.Value > 0) { L(loaded); _fieldMap = fieldMap; Go(Step.Battle); }
                 else if (OpenMap.Value) { L(loaded); Go(Step.MapView); }
                 else if (OpenMenu.Value) { L(loaded); Go(Step.MenuView); }
@@ -419,6 +423,37 @@ internal sealed class AutoTest : MonoBehaviour
     }
 
     // ---- 4b. walk until a random encounter ----
+    // PATH: hold each direction for its seconds, then wait for the map to settle and report where the party is
+    private int _pathAt;
+    private float _pathNext, _pathSettle = -1f;
+    private string _pathFrom = "", _pathLog = "";
+    private void PathStep()
+    {
+        var parts = PathEntry.Value.Split(',', StringSplitOptions.RemoveEmptyEntries);
+        if (Time.unscaledTime < _pathNext) return;
+        if (_pathAt < parts.Length)
+        {
+            var kv = parts[_pathAt++].Split(':');
+            float secs = kv.Length > 1 && float.TryParse(kv[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var s) ? s : 1f;
+            var key = GameInput.ByName(kv[0].Trim());
+            if (key == null) { Result($"path: unknown key {kv[0]}"); return; }
+            string at = $"map {CurMap()} pos {(_player != null ? _player.GetEntityPosition().ToString() : "-")}";
+            _pathLog += $" | {at}, then {kv[0]} {secs}s";
+            GameInput.Hold(key, kv[0], secs);
+            _pathNext = Time.unscaledTime + secs + 0.3f;
+            return;
+        }
+        // done walking: wait until a map load (if any) has finished
+        if (_pathSettle < 0f) _pathSettle = Time.unscaledTime;
+        bool loading = LoadingVisible();
+        if (loading) { _pathSettle = Time.unscaledTime; return; }
+        if (Time.unscaledTime - _pathSettle < 4f) return;
+        _player = null;      // a map change makes a new player object
+        foreach (var p in Resources.FindObjectsOfTypeAll<Last.Entity.Field.FieldPlayer>())
+            if (p != null && p.gameObject.scene.IsValid()) { _player = p; break; }
+        Result($"path: map {_pathFrom} -> {CurMap()} pos {(_player != null ? _player.GetEntityPosition().ToString() : "-")}{_pathLog}");
+    }
+
     private int _walkDir;
     private float _nextTurn;
     private Vector3 _lastPos;

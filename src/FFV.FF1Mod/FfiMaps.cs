@@ -18,17 +18,28 @@ namespace FFV.FF1Mod;
 //                  FFV derives map behaviour from the name)
 //   files          BepInEx/ff1-cache/map/<package> (extractor): every file the package names, the tilesets
 // FFV's rows, groups and addresses are never touched. For now (no events yet, Phase 5.2 / 6.3) a map keeps
-// no event entities or scripts, and its default entities keep only FFV-safe object types (Kept).
+// no event entities or scripts, and its default entities keep only FFV-safe object types (Kept); map changes
+// lead to our maps, and the world map's entrances (WorldMap.TrimEntities) to these.
 // [Map] Places = FFI (with [Map] World = FFI) / Off. Test: STARTMAP=1002 STARTPOINT=1 tools/autotest.sh.
 internal static class FfiMaps
 {
     internal static ConfigEntry<string> Mode;
     internal static bool On => WorldMap.On && Mode?.Value == "FFI";
     private const string Root = "Assets/GameAssets/Serial/Res/Map/";
-    // default-entity object types kept for now: 0 entry points, 1 tile-animation areas, 19 collisions,
-    // 20 teleport points. Dropped until their sprites / ids are mapped (5.2): 3 map changes, 4 / 6 / 7 / 8 NPCs,
-    // objects, chests, 11 / 13 / 18 effects and event triggers.
-    private static readonly HashSet<int> Kept = new() { 0, 1, 19, 20 };
+    // default-entity object types kept for now: 0 entry points, 1 tile-animation areas, 3 map changes (target
+    // moved to our map id, Retarget), 19 collisions, 20 teleport points. Dropped until their sprites / ids are
+    // mapped (5.2): 4 / 6 / 7 / 8 NPCs, objects, chests, 11 / 13 / 18 effects and event triggers.
+    private static readonly HashSet<int> Kept = new() { 0, 1, 3, 19, 20 };
+    internal const int MapChange = 3;
+
+    // a map change (object type 3): FFI's map id -> ours (1000 + id; FFI's world map 1 -> WorldMap's 1001). All
+    // 669 of FFI's map changes are plain (no script), and point ids are kept as they are.
+    internal static void Retarget(JsonNode obj)
+    {
+        if (obj["properties"] is not JsonArray props) return;
+        foreach (var p in props)
+            if ((string?)p?["name"] == "map_id") p!["value"] = 1000 + (int)p["value"]!;
+    }
 
     internal static readonly Dictionary<string, Il2CppSystem.Object> Ours = new();   // address -> our object
     private static bool _built, _rows;
@@ -138,6 +149,7 @@ internal static class FfiMaps
                         foreach (var p in props)
                             if ((string?)p?["name"] == "object_type") type = (int)p!["value"]!;
                     if (!Kept.Contains(type)) { objs.RemoveAt(i); gone++; }
+                    else if (type == MapChange) Retarget(objs[i]!);
                 }
             }
         }
