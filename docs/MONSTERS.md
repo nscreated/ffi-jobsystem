@@ -189,5 +189,8 @@ Verified:
 - World encounters: all 128 FFI encounter areas (4096 terrain cells), their monster sets and set rates match FFI's
   own tables under the id offsets, with no set or party missing (a script over ff1-cache/monsters/rows against
   FFI's master data).
-- Not yet checked in game: drops and steals (the self-test does not log the spoils).
+- Drops: **open**. Battle results now log the spoils (`[JOBS] spoils: gil … exp … items […]`). Gil and exp
+  arrive; no item dropped in 7 kills of FFI monsters with a Potion drop (Goblin Guard ×1, Sahagin ×6; rows in
+  FFV's own format, drop_rate 100, value 1). FFV's drop roll is inside its engine; a vanilla comparison (party
+  595) was inconclusive (the party lost). Steals not checked.
 
