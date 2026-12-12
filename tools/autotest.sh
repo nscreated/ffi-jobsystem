@@ -15,12 +15,14 @@
 # MILESTONES=Earth,Bahamut  set FFI progression milestones after loading (JobSystem; Fire, Water, Wind too).
 # JOBLV=7:3,6:2  give every FFI character that many learned abilities in those jobs after loading.
 # MAGIC=all|new  give the party every spell (FFV and the new FFI ones) or only the new ones after loading.
-# ITEMS=all  put one of every FFI weapon, armor piece and new item in the bag after loading.
+# ITEMS=all  put three of every FFI weapon, armor piece and item in the bag after loading; ITEMS=menu also uses
+#   X-Potion, Dry Ether and Sleeping Bag through the menu's functions on the first member at 1 HP / 1 MP.
 # FIRSTJOB=5  switch the first party member to that job after loading (menus open on the first member).
 # STRONG=1  with BATTLE: the party is level 50, 9999 HP, high defense for the battle (adds STRONG to CAST).
 #   CAST tokens: STRONG, ST<n> (allies start with condition n, e.g. ST9,ST6 = blind, mute; ST11/1 = only the
 #   first ally; an injected Petrify cannot be cured, use a Cockatrice), EST<n> (enemies start with condition n, e.g. EST24 = Shell), L<n>, HURT.
 # CAST=7101,7108  with BATTLE: the party casts these ability ids instead of Fight, one per act; [CAST] state lines show the effects.
+#                 I<content> uses that item from the bag instead (e.g. I6004 = X-Potion; ITEMS=all fills the bag).
 #                 L40 in the list sets the casters' level for that battle (status spells hit by level).
 #                 HURT in the list: ally targets drop to 1 HP before each ally-targeted cast (heal tests).
 # WATCH=70   with BATTLE: seconds to watch the battle (default 25).

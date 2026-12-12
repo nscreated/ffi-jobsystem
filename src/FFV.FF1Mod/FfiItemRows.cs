@@ -96,7 +96,7 @@ internal static class FfiItemRows
         "1003,1003,1,1,0,0,128,100,100,7,7,7,1,0,0,1,0,0,0,55,255,24,24,0,0,0",
         "1006,1006,1,1,0,0,128,100,100,7,7,7,1,0,0,1,0,0,0,57,257,24,24,0,0,0",
         "1012,1012,1,1,0,0,128,100,100,7,7,7,1,0,0,1,0,0,0,11,211,7201,7201,70,35,0",
-        "1014,1014,1,1,0,0,128,100,100,7,7,7,1,0,0,1,0,0,0,11,211,349,349,3200,1600,0",
+        "1014,1014,1,1,0,0,128,100,100,7,7,7,1,0,0,1,0,0,0,11,211,7202,7202,3200,1600,0",
         "1016,1016,1,1,0,0,100,100,100,2,2,2,1,0,0,0,0,0,0,0,0,52,0,70,35,0",
         "1031,1031,1,2,0,0,128,100,100,5,5,5,1,0,0,0,1,0,0,139,0,0,586,3200,1600,0",
         "1033,1033,1,2,0,0,128,100,100,5,5,5,1,0,0,0,1,0,0,139,0,0,587,2000,1000,0",
@@ -239,6 +239,7 @@ internal static class FfiItemRows
         "6059,MSG_FF1_KEY_NAME_15,None,MSG_FF1_KEY_INF_15,0,1,1058",
         "6060,MSG_FF1_KEY_NAME_16,None,MSG_FF1_KEY_INF_16,0,1,1059",
         "6061,MSG_FF1_KEY_NAME_17,None,MSG_FF1_KEY_INF_17,0,1,1060",
+        "7211,MSG_FF1_ITEM_NAME_11,None,None,0,4,7211",
     };
 
     public static readonly string[] JobGroup =
@@ -272,11 +273,13 @@ internal static class FfiItemRows
         "7208,7208,5,0,1,0,0,2,0,0,0,0,0,0,128,0,1,0,2,2,2,0,0,0,0,8,0,0,0,7109,0,0,0,0,SET_STATUS_C,128,0,0",
         "7209,7209,3,0,2,2,2,3,0,50,0,0,0,0,128,0,1,0,7,7,7,0,0,0,0,400,0,0,0,24,0,0,0,0,ELEMENT_DAMAGE,0,50,0",
         "7210,7210,5,0,501,0,0,2,0,0,0,0,0,0,128,0,1,0,5,5,5,0,0,0,0,25,0,0,0,7118,0,0,0,0,HASTE_SLOW,128,0,0",
+        "7211,7211,0,0,505,0,0,1,0,0,0,0,0,0,100,0,1,0,7,7,7,0,1,0,0,59,0,0,0,24,0,0,0,0,ELIXIR,2,0,0",
     };
 
     public static readonly string[] FunctionGroup =
     {
-        "7201,23,0,0,0,11,6,0,0,0,0,0,0",
+        "7201,11,6,0,0,0,0,0,0,0,0,0,0",
+        "7202,12,208,0,0,0,0,0,0,0,0,0,0",
     };
 
     public static readonly string[] AttributeGroup =
@@ -485,7 +488,7 @@ internal static class FfiItemRows
         ("MSG_FF1_ITEM_NAME_08", "<IC_DRAG>X-Potion"),
         ("MSG_FF1_ITEM_INF_08", "Fully restores HP."),
         ("MSG_FF1_ITEM_NAME_11", "<IC_DRAG>Dry Ether"),
-        ("MSG_FF1_ITEM_INF_11", "Restores 5 MP for each magic level."),
+        ("MSG_FF1_ITEM_INF_11", "Fully restores MP."),
         ("MSG_FF1_ITEM_NAME_17", "<IC_BAG>Echo Grass"),
         ("MSG_FF1_ITEM_INF_17", "Cures silence."),
         ("MSG_FF1_ITEM_NAME_15", "<IC_BAG>Remedy"),
@@ -537,6 +540,35 @@ internal static class FfiItemRows
     };
 
     /// <summary>FFI content id -> our content id (items, weapons, armor, spells): for chests and shops.</summary>
+    /// <summary>FFI gil chests that hold an FFV-only piece instead (map, chest entity id, our content id).</summary>
+    public static readonly (string Map, int Entity, int Content)[] ChestSwaps =
+    {
+        ("Map_30051_5", 14, 103),   // Partisan, was 7340 gil (Mount Gulg)
+        ("Map_30061_5", 11, 152),   // Elven Bow, was 12350 gil (Cavern of Ice)
+        ("Map_30071_3", 8, 165),   // Beast Killer, was 7340 gil (Citadel of Trials)
+        ("Map_20121_1", 21, 122),   // Kikuichimonji, was 9500 gil (Dragon Caves)
+        ("Map_30051_2", 8, 132),   // Lilith Rod, was 4150 gil (Mount Gulg)
+        ("Map_30061_1", 9, 21),   // Dragon Fang, was 10000 gil (Cavern of Ice)
+        ("Map_30081_6", 16, 104),   // Holy Lance, was 12350 gil (Sunken Shrine)
+        ("Map_30091_1", 4, 155),   // Yoichi's Bow, was 13450 gil (Waterfall Cavern)
+        ("Map_30101_1", 7, 161),   // Apollo's Harp, was 18010 gil (Mirage Tower)
+        ("Map_30081_8", 38, 170),   // Rune Chime, was 10000 gil (Sunken Shrine)
+        ("Map_30091_1", 5, 166),   // Fire Lash, was 6400 gil (Waterfall Cavern)
+        ("Map_30101_2", 7, 123),   // Murasame, was 13000 gil (Mirage Tower)
+        ("Map_30081_2", 10, 133),   // Magus Rod, was 9900 gil (Sunken Shrine)
+        ("Map_30091_1", 6, 216),   // Rainbow Dress, was 5000 gil (Waterfall Cavern)
+        ("Map_30101_2", 5, 253),   // Red Slippers, was 12350 gil (Mirage Tower)
+        ("Map_30111_2", 7, 105),   // Dragon Lance, was 13000 gil (Flying Fortress)
+        ("Map_30111_1", 9, 156),   // Artemis's Bow, was 9900 gil (Flying Fortress)
+        ("Map_30111_3", 17, 171),   // Tinklebell, was 9500 gil (Flying Fortress)
+        ("Map_30111_3", 10, 167),   // Dragon's Whisker, was 9000 gil (Flying Fortress)
+        ("Map_30111_3", 16, 125),   // Murakumo, was 8135 gil (Flying Fortress)
+        ("Map_30111_1", 12, 29),   // Fuma Shuriken, was 7900 gil (Flying Fortress)
+        ("Map_30111_1", 15, 22),   // Dark Matter, was 6720 gil (Flying Fortress)
+    };
+
+    public const int XPotionAbility = 216, DryEtherAbility = 7211;
+
     public static readonly (int Ffi, int Ours)[] ContentMap =
     {
         (2, 2),

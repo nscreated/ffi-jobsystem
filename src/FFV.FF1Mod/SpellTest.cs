@@ -31,6 +31,7 @@ internal static class SpellTest
         foreach (var s in list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             if (int.TryParse(s, out int id)) _queue.Add(id);
             else if (s.StartsWith("L") && int.TryParse(s.Substring(1), out int lv)) _level = lv;   // L<n>: casters' level
+            else if (s.StartsWith("I") && int.TryParse(s.Substring(1), out int item)) _queue.Add(-item);   // I<content>: use that item from the bag
             else if (s == "HURT") _hurt = true;   // ally targets go to 1 HP before an ally-targeted cast (heal tests)
             else if (s == "STRONG") _strong = true;   // every ally level 50, 9999 HP, high defense, this battle
             else if (s.StartsWith("EST") && int.TryParse(s.Substring(3), out int est)) _enemyStatus.Add(est);   // EST<n>: enemies start with condition n
@@ -63,6 +64,7 @@ internal static class SpellTest
             if (battleActData.AttackUnitData.TryCast<BattlePlayerData>() == null) return;
             var mm = MasterManager.Instance;
             int id = _queue[_next++];
+            if (id < 0) { UseItem(__instance, ref battleActData, -id); return; }
             var ab = mm.GetData<Ability>(id);
             if (ab == null) { L($"ability {id} missing"); return; }
             // side: heals and support (system 1 / 2) on the party, the rest on the enemies; ranges 2 / 4 = everyone
@@ -109,6 +111,33 @@ internal static class SpellTest
             L($"cast {Name(content)} ({id}) on {targets.Count} {(ally ? "ally" : "enemy")} target(s)");
         }
         catch (Exception e) { Plugin.L.LogWarning("[CAST] " + e); }
+    }
+
+    // I<content>: the party member uses that item from the bag (heals and cures on an ally, the rest on an enemy),
+    // built as an item act: Item command, use type Item, the item in itemList
+    private static void UseItem(BattleStatusControlInfo info, ref BattleActData battleActData, int content)
+    {
+        Last.Data.User.OwnedItemData? item = null;
+        var bag = UserDataManager.Instance()?.normalOwnedItems;
+        if (bag != null) foreach (var b in bag) if (b.Value != null && b.Value.ContentId == content) { item = b.Value; break; }
+        if (item == null) { L($"item {content} not in the bag"); return; }
+        var c = MasterManager.Instance.GetData<Content>(content);
+        bool ally = true;
+        if (c != null && c.TypeId == 1) { var it = MasterManager.Instance.GetData<Item>(c.TypeValue); ally = it == null || it.SystemId == 1 || it.SystemId == 2; }
+        var targets = new List<BattleUnitData>();
+        if (ally) foreach (var p in info.BattlePlayerDatasList) { if (p != null && p.BattleUnitDataInfo.Parameter.CurrentHP > 0) { targets.Add(p); break; } }
+        else foreach (var e in info.BattleEnemyDatasList) { if (e != null && e.BattleUnitDataInfo.Parameter.CurrentHP > 0) { targets.Add(e); break; } }
+        if (_hurt && ally) foreach (var t in targets) { t.BattleUnitDataInfo.Parameter.CurrentHP = 1; t.BattleUnitDataInfo.Parameter.CurrentMP = 1; }   // test only
+        var arr = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<BattleUnitData>(targets.Count);
+        for (int i = 0; i < targets.Count; i++) arr[i] = targets[i];
+        // an item act, as the battle menu makes one: FFV's item constructor with the Item command (3)
+        var il = new Il2CppSystem.Collections.Generic.List<Last.Data.User.OwnedItemData>();
+        il.Add(item);
+        var act = new BattleActData(battleActData.AttackUnitData, arr, MasterManager.Instance.GetData<Command>(3), il,
+            BattleActData.ActType.Normal, ally ? BattleActData.TargetType.SingleMember : BattleActData.TargetType.SingleEnemy);
+        act.usedContentId = content;
+        battleActData = act;
+        L($"use {Name(content)} (content {content}, abilities {act.abilityList?.Count ?? 0}, items {act.itemList?.Count ?? 0}) on {targets.Count} {(ally ? "ally" : "enemy")} target(s)");
     }
 
     private static string _lastState = "";

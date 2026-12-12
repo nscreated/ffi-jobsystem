@@ -26,7 +26,11 @@ public class FfiItems : MonoBehaviour
                                   "Off = FFV's items only.",
                 new AcceptableValueList<string>("FFI", "Off")));
         if (!On) return;
-        try { IL2CPPChainloader.AddUnityComponent<FfiItems>(); }
+        try
+        {
+            IL2CPPChainloader.AddUnityComponent<FfiItems>();
+            FfiItemEffects.Patch(new HarmonyLib.Harmony(Plugin.Guid + ".items"));
+        }
         catch (Exception e) { Plugin.L.LogError("[ITEMS] could not start: " + e); }
     }
 
@@ -119,20 +123,48 @@ public class FfiItems : MonoBehaviour
     }
 
     // ---- test ----
-    // ITEMS=all: one of every FFI weapon and armor piece and every new item in the bag
+    // ITEMS=menu: the menu's item functions on the first member at 1 HP / 1 MP (test only; tests never save)
+    private static void MenuCheck(OwnedItemClient items)
+    {
+        var c = UserDataManager.Instance()?.OwnedCharacterList?[0];
+        var p = c?.Parameter;
+        if (p == null) return;
+        string Bag(int content) { var b = UserDataManager.Instance().normalOwnedItems; if (b != null) foreach (var kv in b) if (kv.Value?.ContentId == content) return kv.Value.Count.ToString(); return "0"; }
+        var ids = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<int>(1);
+        ids[0] = c.Id;
+        p.CurrentHP = 1; p.CurrentMP = 1;
+        int xp = Ours(4), de = Ours(7), sb = Ours(17);
+        bool can = items.IsUseFunction(xp, c.Id);
+        items.UseFunction(xp, ids);
+        L($"test menu: X-Potion usable {can}, hp 1 -> {p.CurrentHP}/{p.ConfirmedMaxHp()}, left {Bag(xp)}; usable again {items.IsUseFunction(xp, c.Id)}");
+        can = items.IsUseFunction(de, c.Id);
+        items.UseFunction(de, ids);
+        L($"test menu: Dry Ether usable {can}, mp 1 -> {p.CurrentMP}/{p.ConfirmedMaxMp()}, left {Bag(de)}");
+        p.CurrentHP = 1;
+        items.UseNontargetFunction(sb, null);
+        L($"test menu: Sleeping Bag, hp 1 -> {p.CurrentHP}/{p.ConfirmedMaxHp()}, left {Bag(sb)}");
+    }
+
+    // ITEMS=all: three of every FFI weapon, armor piece and item (FFV's own rows for those FFV shares) in the bag
     private static void TestSetup()
     {
-        if ((AutoTest.Items?.Value ?? "") != "all") return;
+        string mode = AutoTest.Items?.Value ?? "";
+        if (mode != "all" && mode != "menu") return;
         var items = new OwnedItemClient();
         int n = 0;
-        foreach (var line in FfiItemRows.Content)
+        var mm = MasterManager.Instance;
+        var ids = new SortedSet<int>();
+        foreach (var (_, ours) in FfiItemRows.ContentMap)     // FFI's items, weapons, armor, and the FFV items they map to
         {
-            var f = line.Split(',');
-            int id = int.Parse(f[0]), type = int.Parse(f[5]);
-            if (type < 1 || type > 3) continue;
-            try { items.AddOwnedItem(id, 1); n++; }
+            var c = mm.GetData<Content>(ours);
+            if (c != null && c.TypeId >= 1 && c.TypeId <= 3) ids.Add(ours);
+        }
+        foreach (int id in ids)
+        {
+            try { items.AddOwnedItem(id, 3); n++; }
             catch (Exception e) { Plugin.L.LogWarning($"[ITEMS] test: add {id} failed: {e.Message}"); }
         }
-        L($"test: {n} FFI items added to the bag; bag: {StartItems.Summary()}");
+        L($"test: {n} kinds of FFI items added to the bag, 3 each");
+        if (mode == "menu") MenuCheck(items);
     }
 }

@@ -150,7 +150,7 @@ def job_group(jobs):
     for g, s in VGROUP.items():
         if s == jobs: return g
     if jobs in _jg: return _jg[jobs]
-    gid = take("job_group"); _jg[jobs] = gid
+    gid = take("job_group"); _jg[jobs] = gid; _jg_rev[gid] = jobs
     row = {"id": gid}
     for j in range(1, 23): row[f"job{j}_accept"] = 1 if j in jobs else 0
     emit("job_group", row)
@@ -424,9 +424,13 @@ KEY_TEMPLATE = 43                                                  # FFV Canal K
 
 
 def items():
-    silence_fg = take("function_group")
-    ROWS["function_group"].append(csv_line([silence_fg, 23, 0, 0, 0, 11, 6, 0, 0, 0, 0, 0, 0]))
-    esuna_fg = int(VABIL["119"]["battle_function_group_id"])
+    # cures without FFV's per-item function (23, Unique), which drops a copied item's act: Echo Grass cures
+    # silence (function 11), Remedy the statuses of FFV's Mix Remedy (function 12, list 208)
+    silence_fg, remedy_fg = take("function_group"), take("function_group")
+    ROWS["function_group"].append(csv_line([silence_fg, 11, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]))
+    ROWS["function_group"].append(csv_line([remedy_fg, 12, 208, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]))
+    # X-Potion, Dry Ether, Sleeping Bag keep their template's function groups; FFV runs its consumables on
+    # per-item code a copy does not get, so FfiItemEffects gives them their effect
     for fr in F["item"]:
         fid = num(fr, "id"); fc = FCONT.get(("1", str(fid)))
         if fc is None: continue
@@ -442,10 +446,27 @@ def items():
         p_ = price(num(fr, "buy")) if num(fr, "buy") else 0
         new.update({"id": 1000 + fid, "sort_id": 1000 + num(fr, "sort_id"), "buy": p_, "sell": p_ // 2})
         if fid == 12: new["menu_function_group_id"] = new["battle_function_group_id"] = silence_fg   # Echo Grass
-        if fid == 14: new["menu_function_group_id"] = new["battle_function_group_id"] = esuna_fg     # Remedy
+        if fid == 14: new["menu_function_group_id"] = new["battle_function_group_id"] = remedy_fg    # Remedy
         emit("item", new)
         add_content(fc, 1, 1000 + fid)
+        if fid == 6: MESSAGES[ff1_key(fc["mes_id_description"])] = "Fully restores MP."   # FFI: 5 charges a level
         REPORT["items"].append((name, f"new, copy of {clean(vname('1', tmpl))}", fr["buy"], p_))
+
+
+# battle abilities for X-Potion and Dry Ether (FfiItemEffects turns their acts into these casts)
+XPOTION_ABILITY = 216                       # FFV's Mix X-Potion: ELIXIR, data_a 1 (all HP)
+DRY_ETHER = {}
+
+
+def item_abilities():
+    row = dict(VABIL["217"])                  # FFV's Mix Elixir: ELIXIR, data_a 4 (all HP and MP)
+    aid = take("ability")
+    row.update({"id": aid, "sort_id": aid, "data_a": 2})        # 2: all MP (as 1: all HP)
+    emit("ability", row)
+    fc = FCONT[("1", "6")]                    # FFI Dry Ether's name
+    emit("content", {"id": take("content"), "mes_id_name": ff1_key(fc["mes_id_name"]), "mes_id_battle": "None",
+                     "mes_id_description": "None", "icon_id": 0, "type_id": 4, "type_value": aid})
+    DRY_ETHER["ability"] = aid
 
 
 def spells_map():
@@ -455,6 +476,94 @@ def spells_map():
         if fa is None or fa["type_id"] not in ("1", "2"): continue
         s = spell(clean(TF.get(fc["mes_id_name"], "")))
         if s: CONTENT_MAP[int(fc["id"])] = s[1]
+
+
+# ---- chests and FFV-only ladders (docs/ITEMS.md, section 3) ----
+CACHE_MAPS = os.path.expanduser("~/.steam/root/steamapps/common/FINAL FANTASY V PR/BepInEx/ff1-cache/map")
+# FFV pieces the jobs FFI cannot equip need: (shops: [(town, [names])], chests: [(tier, name)]). The jobs unlock
+# with the Earth crystal (Geomancer / Dancer: Fire), so the ladders start in Melmond's shops and tier 3 chests.
+LADDERS = {
+    "Dragoon (spears)": ([("Melmond", ["Spear", "Mythril Spear"]), ("Crescent Lake", ["Trident"]), ("Gaia", ["Heavy Lance"])],
+                         [(3, "Partisan"), (4, "Holy Lance"), (5, "Dragon Lance")]),
+    "Ranger (bows)": ([("Melmond", ["Silver Bow"]), ("Crescent Lake", ["Flame Bow", "Frost Bow", "Thunder Bow"]), ("Gaia", ["Killer Bow"])],
+                      [(3, "Elven Bow"), (4, "Yoichi's Bow"), (5, "Artemis's Bow")]),
+    "Bard (harps)": ([("Melmond", ["Silver Harp"]), ("Crescent Lake", ["Dream Harp"]), ("Gaia", ["Lamia's Harp"])],
+                     [(4, "Apollo's Harp")]),
+    "Geomancer (bells)": ([("Crescent Lake", ["Diamond Bell"]), ("Gaia", ["Gaia Bell"])], [(4, "Rune Chime"), (5, "Tinklebell")]),
+    "Beastmaster (whips)": ([("Melmond", ["Whip"]), ("Crescent Lake", ["Blitz Whip"]), ("Gaia", ["Chain Whip"])],
+                            [(3, "Beast Killer"), (4, "Fire Lash"), (5, "Dragon's Whisker")]),
+    "Samurai (katanas)": ([("Melmond", ["Ashura"]), ("Crescent Lake", ["Kotetsu"]), ("Gaia", ["Osafune"])],
+                          [(3, "Kikuichimonji"), (4, "Murasame"), (5, "Murakumo")]),
+    "rod casters (rods)": ([("Melmond", ["Rod"]), ("Crescent Lake", ["Flame Rod", "Frost Rod", "Thunder Rod"]), ("Gaia", ["Poison Rod"])],
+                           [(3, "Lilith Rod"), (4, "Magus Rod")]),
+    "Ninja (Throw)": ([("Melmond", ["Flame Scroll", "Water Scroll", "Lightning Scroll"]), ("Gaia", ["Shuriken"])],
+                      [(5, "Fuma Shuriken")]),
+    "Chemist (Mix)": ([("Melmond", ["Maiden's Kiss", "Holy Water"]), ("Crescent Lake", ["Turtle Shell"])],
+                      [(3, "Dragon Fang"), (5, "Dark Matter")]),
+    "Dancer (dancer gear)": ([], [(4, "Rainbow Dress"), (4, "Red Slippers")]),
+}
+TIERS = {2: ["Cavern of Earth", "Mount Duergar", "Elven Castle", "Giant's Cave", "Marsh Cave", "Western Keep"],
+         3: ["Mount Gulg", "Cavern of Ice", "Citadel of Trials", "Dragon Caves"],
+         4: ["Sunken Shrine", "Waterfall Cavern", "Mirage Tower"],
+         5: ["Flying Fortress"]}
+SWAPS = []                                   # (map, entity id, gil, FFV content id, name, area)
+
+
+def vcontent_by_name(name):
+    for (t, v), c in VCONT.items():
+        if t in ("1", "2", "3") and clean(TV.get(c["mes_id_name"], "")) == name: return int(c["id"]), t, int(v)
+    raise SystemExit(f"no FFV item named {name}")
+
+
+def chests():
+    import glob, json
+    maps = {r["map_name"]: r for r in table("ffi", "map")}
+    area = {r["id"]: clean(TF.get(r["area_name"], r["area_name"])) for r in table("ffi", "area")}
+    found = []                               # (area, map, entity id, FFI content id, count)
+    for f in sorted(glob.glob(os.path.join(CACHE_MAPS, "Map_*", "Map_*", "entity_default.json"))):
+        sub = f.split(os.sep)[-2]; m = maps.get(sub)
+        for layer in json.load(open(f, encoding="utf-8"))["layers"]:
+            for o in layer.get("objects", []):
+                p = {x["name"]: x["value"] for x in o.get("properties", [])}
+                if p.get("object_type") == 7 and p.get("content_id"):
+                    found.append((area.get(m["area_id"], "?") if m else "?", sub, p["entity_id"], p["content_id"],
+                                  p.get("content_num", 1)))
+    if not found: print("  ! no FFI maps in the cache: chest analysis skipped"); return
+    # the upper ladder pieces go into the tier's largest gil chests, the tier's dungeons taking turns
+    want = collections.defaultdict(list)
+    for ladder, (_, cs) in LADDERS.items():
+        for tier, name in cs: want[tier].append(name)
+    for tier, names in want.items():
+        pools = {a: sorted([c for c in found if c[0] == a and c[3] == 1], key=lambda c: -c[4]) for a in TIERS[tier]}
+        order = [a for a in TIERS[tier] if pools[a]]
+        k = 0
+        for name in names:
+            for _ in range(len(order)):
+                a = order[k % len(order)]; k += 1
+                if pools[a]:
+                    c = pools[a].pop(0); cid, _, _ = vcontent_by_name(name)
+                    SWAPS.append((c[1], c[2], c[4], cid, name, a)); break
+    # what each job can equip from chests, before and after
+    our_jobs = {}                            # (type, our weapon id) -> FFV jobs
+    for line in ROWS["weapon"]:
+        v = line.split(","); our_jobs[("2", int(v[0]))] = VGROUP.get(int(v[6])) or _jg_rev.get(int(v[6]))
+    def jobs_for(content):
+        c = next((x for x in V["content"] if x["id"] == str(content)), None)
+        if c and c["type_id"] == "2":
+            w = next(x for x in V["weapon"] if x["id"] == c["type_value"]); return VGROUP[int(w["equip_job_group_id"])]
+        return None
+    before = collections.Counter(); after = collections.Counter()
+    for a, sub, eid, fcid, n in found:
+        fc = next((x for x in F["content"] if x["id"] == str(fcid)), None)
+        if fc is None or fc["type_id"] != "2": continue
+        jobs = our_jobs.get(("2", 1000 + int(fc["type_value"])), set())
+        for j in jobs: before[j] += 1; after[j] += 1
+    for sub, eid, gil, cid, name, a in SWAPS:
+        for j in (jobs_for(cid) or ()): after[j] += 1
+    REPORT["chest_jobs"] = [(VJOBS[j - 1], before[j], after[j]) for j in range(2, 23)]
+
+
+_jg_rev = {}
 
 
 # ---- out ----
@@ -484,6 +593,11 @@ def write():
         for k, v in MESSAGES.items(): f.write(f"        ({cs_str(k)}, {cs_str(v)}),\n")
         f.write("    };\n\n")
         f.write("    /// <summary>FFI content id -> our content id (items, weapons, armor, spells): for chests and shops.</summary>\n")
+        f.write("    /// <summary>FFI gil chests that hold an FFV-only piece instead (map, chest entity id, our content id).</summary>\n")
+        f.write("    public static readonly (string Map, int Entity, int Content)[] ChestSwaps =\n    {\n")
+        for sub, eid, gil, cid, name, a in SWAPS: f.write(f"        ({cs_str(sub)}, {eid}, {cid}),   // {name}, was {gil} gil ({a})\n")
+        f.write("    };\n\n")
+        f.write(f"    public const int XPotionAbility = {XPOTION_ABILITY}, DryEtherAbility = {DRY_ETHER['ability']};\n\n")
         f.write("    public static readonly (int Ffi, int Ours)[] ContentMap =\n    {\n")
         for k in sorted(CONTENT_MAP): f.write(f"        ({k}, {CONTENT_MAP[k]}),\n")
         f.write("    };\n}\n")
@@ -502,6 +616,17 @@ def write():
     lines += ["", "### Items", "", "| Item | Row | FFI price | Price |", "|---|---|---|---|"]
     for n, how, fb, b in REPORT["items"]:
         lines.append(f"| {n} | {how} | {fb} | {b} |")
+    lines += ["", "### Chest weapons per job", "",
+              "Weapons each job can equip among FFI's chest weapons, and with the FFV-only pieces in gil chests.", "",
+              "| Job | FFI chests | With the swaps |", "|---|---|---|"]
+    for j, b, a in REPORT["chest_jobs"]: lines.append(f"| {j} | {b} | {a} |")
+    lines += ["", "### Gil chests that hold an FFV-only piece", "", "| Dungeon | Map | Chest | Was | Now |", "|---|---|---|---|---|"]
+    for sub, eid, gil, cid, name, a in sorted(SWAPS, key=lambda x: (x[5], x[0])):
+        lines.append(f"| {a} | {sub} | {eid} | {gil} gil | {name} |")
+    lines += ["", "### FFV-only pieces in shops", "", "| For | Melmond | Crescent Lake | Gaia |", "|---|---|---|---|"]
+    for ladder, (shops, _) in LADDERS.items():
+        cells = {t: ", ".join(n) for t, n in shops}
+        lines.append(f"| {ladder} | {cells.get('Melmond', '')} | {cells.get('Crescent Lake', '')} | {cells.get('Gaia', '')} |")
     lines += ["", "<!-- /gen:items -->"]
     doc = open(DOC, encoding="utf-8").read()
     block = "\n".join(lines)
@@ -515,7 +640,9 @@ def write():
 weapons()
 armors()
 items()
+item_abilities()
 spells_map()
+chests()
 write()
 print(f"wrote {OUT}: " + ", ".join(f"{t} {len(r)}" for t, r in ROWS.items()) +
       f", messages {len(MESSAGES)}, content map {len(CONTENT_MAP)}")

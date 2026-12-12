@@ -240,14 +240,16 @@ coexistence rules in section 2.
 **5.0 Items and equipment** (moved from 6.1: chests need the full equipment list; design in docs/ITEMS.md)
 - FFI's weapons, armor and items as new rows, stats on FFV's scale by rank, FFI names (`tools/items/gen.py`,
   `FfiItems`, `[Items] Equipment = FFI`). In the bag with names and icons; FFI Knife and Clothes at the start.
-  **DONE** (2026-12-11). Open: what X-Potion / Dry Ether heal (FFV may key heal amounts on item ids).
+  **DONE** (2026-12-11). FFI-only consumables get their effects from `FfiItemEffects` (FFV runs consumables on
+  per-item code); all tested in battle and through the menu functions (docs/ITEMS.md).
 - Which job equips what: FFI's permissions for the six FFI jobs, FFV's category rules for the others. Monk's
   weapon list checked (nunchaku, staves, Masamune). **DONE**
 - FFV items only where a job needs them (spears, bows, harps, bells, whips, rods, Throw, Mix, dancer gear).
   **PLANNED**
 - Spellblade: FFV's blades in the Black Magic shops; Dark / Hold / Quake blades (moved from 4.5). **PLANNED**
-- Chest fairness: analysis of what each job finds; FFV-only ladders in shops and in some of FFI's gil chests.
-  **PLANNED**
+- Chest fairness: analysis of what each job finds; FFV-only ladders (plus a Samurai katana ladder) in Melmond /
+  Crescent Lake / Gaia shops and in 22 of FFI's 106 gil chests (generated tables in docs/ITEMS.md,
+  `FfiItemRows.ChestSwaps`). **DONE** as data; applied with the dungeons (5.3).
 
 **5.1 Map import pipeline**
 - Recon: how FFV binds map ids, asset groups, entities and scripts for towns and dungeons. **PLANNED**
