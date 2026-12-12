@@ -15,6 +15,7 @@
 # MILESTONES=Earth,Bahamut  set FFI progression milestones after loading (JobSystem; Fire, Water, Wind too).
 # JOBLV=7:3,6:2  give every FFI character that many learned abilities in those jobs after loading.
 # MAGIC=all|new  give the party every spell (FFV and the new FFI ones) or only the new ones after loading.
+# ITEMS=all  put one of every FFI weapon, armor piece and new item in the bag after loading.
 # FIRSTJOB=5  switch the first party member to that job after loading (menus open on the first member).
 # STRONG=1  with BATTLE: the party is level 50, 9999 HP, high defense for the battle (adds STRONG to CAST).
 #   CAST tokens: STRONG, ST<n> (allies start with condition n, e.g. ST9,ST6 = blind, mute; ST11/1 = only the
@@ -53,6 +54,7 @@ python3 tools/setcfg.py AutoTest MainMenuKeys "${MMKEYS:-}" >/dev/null
 python3 tools/setcfg.py AutoTest Milestones "${MILESTONES:-}" >/dev/null
 python3 tools/setcfg.py AutoTest JobLevels "${JOBLV:-}" >/dev/null
 python3 tools/setcfg.py AutoTest Magic "${MAGIC:-}" >/dev/null
+python3 tools/setcfg.py AutoTest Items "${ITEMS:-}" >/dev/null
 python3 tools/setcfg.py AutoTest FirstJob "${FIRSTJOB:-0}" >/dev/null
 CASTV="${CAST:-}"; [ -n "${STRONG:-}" ] && CASTV="STRONG${CASTV:+,$CASTV}"
 python3 tools/setcfg.py AutoTest Cast "$CASTV" >/dev/null
@@ -89,6 +91,7 @@ python3 tools/setcfg.py AutoTest MainMenuKeys "" >/dev/null
 python3 tools/setcfg.py AutoTest Milestones "" >/dev/null
 python3 tools/setcfg.py AutoTest JobLevels "" >/dev/null
 python3 tools/setcfg.py AutoTest Magic "" >/dev/null
+python3 tools/setcfg.py AutoTest Items "" >/dev/null
 python3 tools/setcfg.py AutoTest FirstJob 0 >/dev/null
 python3 tools/setcfg.py AutoTest Cast "" >/dev/null
 python3 tools/setcfg.py AutoTest BattleKeys "" >/dev/null

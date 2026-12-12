@@ -11,10 +11,9 @@ namespace FFV.FF1Mod;
 // Starting equipment (switch [NewGame] StartEquipment = FFI | None | FFV, default FFI).
 // FFI (user request 2026-12-10, "give everybody the knife and clothes", FFI PR's start): FFV's equipment is
 // taken off as for None, then (after StartItems has emptied the bag) every owned character gets a Knife and
-// Clothes, equipped. Knife = FFV's own Knife (content 60, same name and role). FFV has no Clothes, so FFI's is
-// added: armor 1005 (1000 + FFI armor 5; equip group 1 = every job) and content 6134 (6000 + FFI content 134),
-// names MSG_FF1_ARMOR_NAME_01 / INF_01. FFV's rows are untouched. (Plan 6.1 - FFI items as new rows - is
-// still open; the Knife would move to a new row with it.)
+// Clothes, equipped: FFI's own Knife and Clothes rows (FfiItems, docs/ITEMS.md; content 6063 / 6134). With
+// [Items] Equipment = Off, FFV's Knife (content 60) and a Clothes row of its own (armor 1005, content 6134, every
+// job) instead. FFV's rows are untouched.
 // None: after the party is built (PartyApply), every owned character's equipment is taken off
 // (OwnedCharacterClient.RemoveAllEquip) and the pieces taken off are removed from the bag as well, so they
 // are gone rather than moved to the bag. Other starting items (Potions etc.) stay.
@@ -24,7 +23,8 @@ internal static class StartEquipment
     internal static bool Strip => Mode == null || Mode.Value != "FFV";
     private static bool Ffi => Mode == null || Mode.Value == "FFI";
 
-    internal const int Knife = 60, Clothes = 6134, ClothesArmor = 1005;
+    internal const int Clothes = 6134, ClothesArmor = 1005;
+    internal static int Knife => FfiItems.On ? FfiItems.Ours(63) : 60;     // FFI content 63 = FFI's Knife
     // FFI's armor row 5 (Clothes), equip_job_group 13 (FFI: everyone) -> FFV's group 1 (every job); same columns
     private const string ClothesRow = "1005,5,1,1,3,1,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,4,0,None";
     private const string ClothesName = "MSG_FF1_ARMOR_NAME_01", ClothesInfo = "MSG_FF1_ARMOR_INF_01";
@@ -39,6 +39,7 @@ internal static class StartEquipment
     // FFI's Clothes as new rows + text; safe to call more than once.
     private static void EnsureRows()
     {
+        if (FfiItems.On && FfiItems.EnsureRows()) return;
         var mm = MasterManager.Instance;
         var armors = mm.GetList<Armor>();
         var contents = mm.GetList<Content>();

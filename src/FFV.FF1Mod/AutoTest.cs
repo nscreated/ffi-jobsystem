@@ -36,7 +36,7 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<int> EnemyHpPercent;
     internal static ConfigEntry<bool> PartyRefill, Walk, OpenMap, OpenMenu;
     internal static ConfigEntry<float> SkipOpeningAt;
-    internal static ConfigEntry<string> MainMenuKeys, Milestones, JobLevels, Magic, Cast, BattleKeys;
+    internal static ConfigEntry<string> MainMenuKeys, Milestones, JobLevels, Magic, Items, Cast, BattleKeys;
     internal static ConfigEntry<int> FirstJob;
     internal static ConfigEntry<int> OpeningFrom;
     private bool _skipSent;
@@ -71,6 +71,7 @@ internal sealed class AutoTest : MonoBehaviour
         BattleKeys = cfg.Bind("AutoTest", "BattleKeys", "", "Test only: with Battle, comma-separated keys (Confirm/Cancel/Up/Down/Left/Right/Wait) pressed in the battle, 0.7 s apart, instead of Confirm now and then; afterwards nothing is pressed (for a screenshot of the screen they lead to).");
         Cast = cfg.Bind("AutoTest", "Cast", "", "Test only: with Battle, comma-separated ability ids the party casts instead of Fight, one per act (SpellTest). Tokens: L<n> casters' level, HURT, STRONG (allies level 50, 9999 HP), ST<n> (allies start with condition n).");
         FirstJob = cfg.Bind("AutoTest", "FirstJob", 0, "Test only: after the map loads, switch the first party member to this job id (0 = leave; JobSystem).");
+        Items = cfg.Bind("AutoTest", "Items", "", "Test only: after the map loads, all = one of every FFI weapon, armor piece and new item in the bag (FfiItems).");
         Magic = cfg.Bind("AutoTest", "Magic", "", "Test only: after the map loads, give the party spells: all = every FFV spell and the new FFI ones, new = only the new ones (FfiMagic).");
         JobLevels = cfg.Bind("AutoTest", "JobLevels", "", "Test only: job:abilities pairs (e.g. 7:3,6:2) given to every FFI character after the map loads (JobSystem).");
         MenuKeys = cfg.Bind("AutoTest", "MenuKeys", "", "Test only: comma-separated party-screen keys (MenuKey names, e.g. Down,Confirm) to press instead of the scripted ones; the result is given on the screen they lead to (a last key Go carries on into the game).");

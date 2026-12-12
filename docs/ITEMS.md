@@ -17,13 +17,17 @@ the shops sell. Status per part: MASTER-PLAN Phase 5. FFI's data: `ff1-cache/dat
 1. **New rows, not FFV's.** Every FFI item becomes its own row: weapon / armor / item id 1000 + FFI id, with a
    new content id, FFI's name and description (`MSG_FF1_*`). FFV's rows stay as they are (coexistence rule 1).
 2. **Stats on FFV's scale, by rank.** FFI's numbers are on another scale (FFI's best armor has 42 defense, FFV's
-   22; Excalibur 45 against 110). Each FFI weapon's attack becomes the value at the same rank in FFV's weapon
-   list; armor defense and magic defense the same, per slot (shield, body, head, hands). This keeps FFI's own
+   22; Excalibur 45 against 110). Each FFI weapon's attack becomes the value at the same rank among all FFV
+   weapons (FFI's order across kinds kept: Masamune first, Excalibur second); accuracy, crit, look and hit effect
+   come from the FFV weapon of the same kind and rank. Armor defense the same per kind (heavy, light, robes,
+   shields, helms, gauntlets), magic defense and evasion from the FFV piece of that kind and rank. Prices go
+   through the monster gil curve: 20 × curve(FFI price / 20). This keeps FFI's own
    order and lands on FFV's numbers, which the scaled monsters were built against. Elements, slayer species,
    added status, stat bonuses and spell-casting effects keep FFI's values, with ids mapped as the monster
    generator maps them.
-3. **Who equips what.** The six FFI jobs keep FFI's permissions (Warrior / Knight → Knight, Thief / Ninja →
-   Thief, Monk / Master → Monk, Red, White, Black Mage → the same). FFI's Ninja class becomes FFV's Ninja.
+3. **Who equips what.** The six FFI jobs keep FFI's permissions, promoted classes folded in (Warrior / Knight →
+   Knight, Thief → Thief, Monk / Master → Monk, Red, White, Black Mage / Wizard → the same). FFI's Ninja class
+   becomes FFV's Ninja, so FFV's Ninja gets FFI's Ninja's wide choice (swords, axes, heavy armor).
    The other FFV jobs follow FFV's own category rules: a sword goes to whoever FFV lets equip swords (Mystic
    Knight, Blue Mage), an FFI knight-only sword (Excalibur, Defender, Razer ...) to the Knight, axes to the
    Berserker, katanas to the Samurai, hammers to FFV's flail users, staves to FFV's staff users, heavy armor to
@@ -88,3 +92,140 @@ Remedy:
 - Ribbon: FFI lets every job wear it; FFV only the Dancer ("Equip Ribbons"). Kept FFI's (everyone), which makes
   the Dancer's Equip Ribbons useless; alternative: FFV's rule.
 - FFI's Caravan (Bottled Faerie, tonics) stays as in FFI.
+
+## Generated tables
+
+<!-- gen:items (tools/items/gen.py writes this section) -->
+
+### Weapons
+
+| Weapon | Kind | FFI attack | Attack | Looks / hits like | FFI price | Price | Jobs (besides Freelancer) | Effects |
+|---|---|---|---|---|---|---|---|---|
+| Knife | knife | 5 | 7 | Knife | 4 | 20 | Thief, Red Mage, Black Mage, Knight, Ninja, Ranger, Geomancer, Dragoon, Bard, Summoner, Berserker, Samurai, Time Mage, Chemist, Dancer, Blue Mage, Mystic Knight, Beastmaster, Mime |  |
+| Dagger | knife | 7 | 16 | Mage Masher | 140 | 400 | Thief, Red Mage, Black Mage, Knight, Ninja, Ranger, Geomancer, Dragoon, Bard, Summoner, Berserker, Samurai, Time Mage, Chemist, Dancer, Blue Mage, Mystic Knight, Beastmaster, Mime |  |
+| Mythril Knife | knife | 10 | 25 | Dancing Dagger | 640 | 1600 | Thief, Red Mage, Black Mage, Knight, Ninja, Ranger, Geomancer, Dragoon, Bard, Summoner, Berserker, Samurai, Time Mage, Chemist, Dancer, Blue Mage, Mystic Knight, Beastmaster, Mime |  |
+| Cat Claws | knife | 22 | 60 | Assassin's Dagger | 52000 | 16000 | Thief, Red Mage, Black Mage, Knight, Ninja, Ranger, Geomancer, Dragoon, Bard, Summoner, Berserker, Samurai, Time Mage, Chemist, Dancer, Blue Mage, Mystic Knight, Beastmaster, Mime |  |
+| Rapier | sword | 9 | 23 | Broadsword | 8 | 20 | Thief, Red Mage, Knight, Ninja, Blue Mage, Mystic Knight |  |
+| Saber | sword | 13 | 37 | Mythril Sword | 360 | 960 | Thief, Red Mage, Knight, Ninja, Blue Mage, Mystic Knight |  |
+| Broadsword | sword | 15 | 41 | Coral Sword | 450 | 1500 | Red Mage, Knight, Ninja, Blue Mage, Mystic Knight |  |
+| Werebuster | sword | 18 | 48 | Ancient Sword | 6000 | 4800 | Red Mage, Knight, Ninja, Blue Mage, Mystic Knight | slays beasts and sea monsters |
+| Rune Blade | sword | 18 | 48 | Ancient Sword | 5000 | 4500 | Thief, Red Mage, Knight, Ninja, Blue Mage, Mystic Knight | slays humans and mages |
+| Wyrmkiller | sword | 19 | 51 | Rune Blade | 8000 | 5800 | Thief, Red Mage, Knight, Ninja, Blue Mage, Mystic Knight | slays dragons |
+| Coral Sword | sword | 19 | 51 | Rune Blade | 8000 | 5800 | Thief, Red Mage, Knight, Ninja, Blue Mage, Mystic Knight | slays beasts and sea monsters |
+| Longsword | sword | 20 | 54 | Great Sword | 1200 | 2500 | Red Mage, Knight, Ninja, Blue Mage, Mystic Knight |  |
+| Great Sword | sword | 21 | 56 | Flametongue | 8000 | 5800 | Red Mage, Knight, Ninja, Blue Mage, Mystic Knight | slays humans and mages |
+| Razer | sword | 22 | 60 | Icebrand | 60000 | 16000 | Red Mage, Knight, Ninja | casts Scourge |
+| Mythril Sword | sword | 23 | 66 | Icebrand | 3200 | 4000 | Red Mage, Knight, Ninja, Blue Mage, Mystic Knight |  |
+| Vorpal Sword | sword | 24 | 71 | Defender | 30000 | 11000 | Red Mage, Knight, Ninja |  |
+| Flame Sword | sword | 26 | 84 | Enhancer | 10000 | 6500 | Red Mage, Knight, Ninja, Blue Mage, Mystic Knight | fire |
+| Ice Brand | sword | 29 | 98 | Excalibur | 15000 | 8500 | Red Mage, Knight, Ninja, Blue Mage, Mystic Knight | ice |
+| Defender | sword | 30 | 101 | Excalibur | 40000 | 12000 | Red Mage, Knight, Ninja | casts Blink |
+| Sun Blade | sword | 32 | 108 | Ragnarok | 20000 | 11000 | Red Mage, Knight, Ninja, Blue Mage, Mystic Knight | slays undead |
+| Excalibur | sword | 45 | 118 | Brave Blade | 60000 | 16000 | Knight | slays humans and mages/beasts and sea monsters/dragons/undead |
+| Scimitar | sword | 10 | 25 | Long Sword | 160 | 400 | Thief, Red Mage, Knight, Ninja, Blue Mage, Mystic Knight |  |
+| Falchion | sword | 15 | 41 | Coral Sword | 360 | 960 | Thief, Red Mage, Knight, Ninja, Blue Mage, Mystic Knight |  |
+| Sasuke's Blade | katana | 33 | 111 | Masamune | 60000 | 16000 | Ninja |  |
+| Masamune | katana | 56 | 150 | Murakumo | 60000 | 16000 | all |  |
+| Nunchaku | nunchaku | 12 | 32 | Flail | 8 | 20 | Monk, Ninja |  |
+| Iron Nunchaku | nunchaku | 16 | 44 | Flail | 160 | 400 | Monk, Ninja |  |
+| Battle Axe | axe | 16 | 44 | War Hammer | 450 | 1500 | Knight, Ninja, Berserker |  |
+| Great Axe | axe | 22 | 60 | Gaia Hammer | 1600 | 3200 | Knight, Ninja, Berserker |  |
+| Mythril Axe | axe | 25 | 80 | Thor's Hammer | 3600 | 4000 | Knight, Ninja, Berserker |  |
+| Light Axe | axe | 28 | 91 | Titan's Axe | 10000 | 6500 | Knight, Ninja, Berserker | slays undead, casts Diara |
+| Hammer | hammer | 9 | 23 | Battle Axe | 8 | 20 | Red Mage, White Mage, Knight, Ninja, Berserker, Time Mage, Chemist, Mime |  |
+| Mythril Hammer | hammer | 12 | 32 | Ogre Killer | 2000 | 3300 | Red Mage, White Mage, Knight, Ninja, Berserker, Time Mage, Chemist, Mime |  |
+| Thor's Hammer | hammer | 18 | 48 | Death Sickle | 40000 | 12000 | Red Mage, White Mage, Knight, Ninja, Berserker, Time Mage, Chemist, Mime | casts Thundara |
+| Staff | staff | 6 | 15 | Staff | 4 | 20 | Monk, Red Mage, White Mage, Black Mage, Knight, Ninja, Time Mage, Chemist, Mime |  |
+| Healing Staff | staff | 6 | 15 | Staff | 25000 | 11000 | Red Mage, White Mage, Ninja, Time Mage, Chemist, Mime | casts Heal |
+| Power Staff | staff | 12 | 32 | Sage's Staff | 12345 | 7400 | Monk, Red Mage, White Mage, Black Mage, Knight, Ninja, Time Mage, Chemist, Mime |  |
+| Mage's Staff | staff | 12 | 32 | Sage's Staff | 25000 | 11000 | Red Mage, Black Mage, Ninja, Summoner, Time Mage, Blue Mage, Mime | casts Fira |
+| Crosier | staff | 14 | 38 | Sage's Staff | 160 | 400 | Monk, Red Mage, White Mage, Knight, Ninja, Time Mage, Chemist, Mime |  |
+| Wizard's Staff | staff | 15 | 41 | Judgment Staff | 50000 | 14000 | Red Mage, Black Mage, Summoner, Time Mage, Blue Mage, Mime | casts Confuse |
+
+### Armor
+
+| Armor | Slot (kind) | FFI defense | Defense / M.def / evasion | Based on | FFI price | Price | Jobs (besides Freelancer) | Effects |
+|---|---|---|---|---|---|---|---|---|
+| Clothes | body (body) | 1 | 1 / 1 / 0 | Leather Armor | 8 | 20 | all |  |
+| White Robe | body (robe) | 24 | 8 / 10 / 0 | Gaia Gear | 25000 | 11000 | Red Mage, White Mage, Black Mage, Geomancer, Bard, Summoner, Time Mage, Chemist, Dancer, Blue Mage, Mime | ½ fire, blocks death, casts Invisira |
+| Black Robe | body (robe) | 24 | 8 / 10 / 0 | Gaia Gear | 25000 | 11000 | Red Mage, White Mage, Black Mage, Geomancer, Bard, Summoner, Time Mage, Chemist, Dancer, Blue Mage, Mime | ½ ice, blocks slow/stop, casts Blizzara |
+| Leather Armor | body (light) | 4 | 3 / 2 / 0 | Copper Cuirass | 40 | 70 | Thief, Monk, Red Mage, Knight, Ninja, Ranger, Dragoon, Berserker, Samurai, Chemist, Dancer, Blue Mage, Mystic Knight, Beastmaster, Mime |  |
+| Chain Mail | body (heavy) | 15 | 4 / 2 / 0 | Bronze Armor | 65 | 380 | Red Mage, Knight, Ninja, Dragoon, Berserker, Samurai, Mystic Knight, Mime |  |
+| Mythril Mail | body (heavy) | 18 | 6 / 2 / 0 | Iron Armor | 6000 | 4800 | Red Mage, Knight, Ninja, Dragoon, Berserker, Samurai, Mystic Knight, Mime |  |
+| Iron Armor | body (heavy) | 24 | 8 / 2 / 0 | Mythril Armor | 640 | 1600 | Knight, Ninja, Dragoon, Berserker, Samurai, Mystic Knight, Mime |  |
+| Ice Armor | body (heavy) | 34 | 13 / 2 / 0 | Golden Armor | 30000 | 11000 | Knight, Ninja, Dragoon, Berserker, Samurai, Mystic Knight, Mime | ½ fire |
+| Flame Mail | body (heavy) | 34 | 13 / 2 / 0 | Golden Armor | 30000 | 11000 | Knight, Ninja, Dragoon, Berserker, Samurai, Mystic Knight, Mime | ½ ice |
+| Knight's Armor | body (heavy) | 34 | 13 / 2 / 0 | Golden Armor | 36000 | 12000 | Knight, Dragoon, Berserker, Samurai, Mystic Knight, Mime |  |
+| Diamond Armor | body (heavy) | 42 | 21 / 2 / 0 | Genji Armor | 60000 | 16000 | Knight, Dragoon, Berserker, Samurai, Mystic Knight, Mime | ½ lightning |
+| Dragon Mail | body (heavy) | 42 | 21 / 2 / 0 | Genji Armor | 60000 | 16000 | Knight, Dragoon, Berserker, Samurai, Mystic Knight, Mime | ½ fire, ½ ice, ½ lightning |
+| Copper Armlet | body (body) | 4 | 4 / 2 / 0 | Kenpo Gi | 800 | 1600 | all |  |
+| Silver Armlet | body (body) | 15 | 8 / 2 / 0 | Ninja Suit | 4000 | 4100 | all |  |
+| Ruby Armlet | body (body) | 24 | 12 / 0 / 0 | Power Sash | 40000 | 12000 | all |  |
+| Diamond Armlet | body (body) | 34 | 17 / 2 / 0 | Black Garb | 65000 | 20000 | all |  |
+| Leather Shield | shield (shield) | 2 | 1 / 0 / 15 | Bronze Shield | 12 | 20 | Knight, Ninja, Dragoon, Berserker, Samurai, Blue Mage, Mystic Knight, Mime |  |
+| Buckler | shield (shield) | 2 | 1 / 0 / 15 | Bronze Shield | 2000 | 3300 | Thief, Red Mage, Knight, Ninja, Dragoon, Berserker, Samurai, Blue Mage, Mystic Knight, Mime |  |
+| Iron Shield | shield (shield) | 4 | 2 / 0 / 20 | Iron Shield | 80 | 380 | Knight, Ninja, Dragoon, Berserker, Samurai, Blue Mage, Mystic Knight, Mime |  |
+| Mythril Shield | shield (shield) | 8 | 4 / 0 / 30 | Golden Shield | 2000 | 3300 | Knight, Ninja, Dragoon, Berserker, Samurai, Blue Mage, Mystic Knight, Mime |  |
+| Ice Shield | shield (shield) | 12 | 7 / 5 / 40 | Flame Shield | 10000 | 6500 | Knight, Ninja, Dragoon, Berserker, Samurai, Blue Mage, Mystic Knight, Mime | ½ fire |
+| Flame Shield | shield (shield) | 12 | 7 / 5 / 40 | Flame Shield | 10000 | 6500 | Knight, Ninja, Dragoon, Berserker, Samurai, Blue Mage, Mystic Knight, Mime | ½ ice |
+| Diamond Shield | shield (shield) | 16 | 8 / 0 / 45 | Crystal Shield | 15000 | 8500 | Knight, Dragoon, Berserker, Samurai, Blue Mage, Mystic Knight, Mime | ½ lightning |
+| Aegis Shield | shield (shield) | 16 | 8 / 0 / 45 | Crystal Shield | 40000 | 12000 | Knight, Dragoon, Berserker, Samurai, Blue Mage, Mystic Knight, Mime | ½ poison, blocks poison/petrify |
+| Protect Cloak | shield (cloak) | 8 | 4 / 0 / 30 | Golden Shield | 20000 | 11000 | Thief, Red Mage, White Mage, Black Mage, Knight, Ninja |  |
+| Leather Cap | head (cap) | 1 | 2 / 1 / 0 | Leather Cap | 65 | 380 | all |  |
+| Ribbon | head (cap) | 1 | 12 / 2 / 0 | Ribbon | 2 | 2 | all | ½ fire, ½ ice, ½ lightning, ½ earth, ½ poison, blocks death/silence/sleep/paralysis/blind/poison/petrify/confusion/slow/stop |
+| Helm | head (helm) | 3 | 2 / 2 / 0 | Bronze Helm | 80 | 380 | Knight, Ninja, Dragoon, Berserker, Samurai, Mystic Knight, Mime |  |
+| Great Helm | head (helm) | 5 | 5 / 2 / 0 | Mythril Helm | 360 | 960 | Knight, Ninja, Dragoon, Berserker, Samurai, Mystic Knight, Mime |  |
+| Healing Helm | head (helm) | 6 | 10 / 2 / 0 | Diamond Helm | 20000 | 11000 | Knight, Ninja, Dragoon, Berserker, Samurai, Mystic Knight, Mime | casts Heal |
+| Mythril Helm | head (helm) | 6 | 10 / 2 / 0 | Diamond Helm | 2000 | 3300 | Knight, Ninja, Dragoon, Berserker, Samurai, Mystic Knight, Mime |  |
+| Diamond Helm | head (helm) | 8 | 15 / 2 / 0 | Genji Helm | 10000 | 6500 | Knight, Dragoon, Berserker, Samurai, Mystic Knight, Mime |  |
+| Leather Gloves | hands (glove) | 1 | 1 / 1 / 0 | Leather Shoes | 50 | 70 | all |  |
+| Bronze Gloves | hands (gauntlet) | 2 | 3 / 0 / 0 | Mythril Gloves | 160 | 400 | Knight, Ninja, Dragoon, Berserker, Samurai, Mystic Knight, Mime |  |
+| Steel Gloves | hands (gauntlet) | 4 | 5 / 1 / 0 | Gauntlets | 600 | 1500 | Knight, Ninja, Dragoon, Berserker, Samurai, Mystic Knight, Mime |  |
+| Gauntlets | hands (gauntlet) | 6 | 8 / 1 / 0 | Titan's Gloves | 15000 | 8500 | Red Mage, Knight, Ninja, Dragoon, Berserker, Samurai, Mystic Knight, Mime | casts Thundara |
+| Giant's Gloves | hands (gauntlet) | 6 | 8 / 1 / 0 | Titan's Gloves | 10000 | 6500 | Red Mage, Knight, Ninja, Dragoon, Berserker, Samurai, Mystic Knight, Mime | casts Saber |
+| Mythril Gloves | hands (gauntlet) | 6 | 8 / 1 / 0 | Titan's Gloves | 2000 | 3300 | Red Mage, Knight, Ninja, Dragoon, Berserker, Samurai, Mystic Knight, Mime |  |
+| Diamond Gloves | hands (gauntlet) | 8 | 12 / 1 / 0 | Genji Gloves | 20000 | 11000 | Knight, Dragoon, Berserker, Samurai, Mystic Knight, Mime |  |
+| Protect Ring | hands (glove) | 8 | 10 / 10 / 0 | Protect Ring | 16000 | 9100 | all | blocks death |
+
+### Items
+
+| Item | Row | FFI price | Price |
+|---|---|---|---|
+| Potion | FFV's own row | 40 | 40 |
+| Hi-Potion | FFV's own row | 150 | 360 |
+| X-Potion | new, copy of Hi-Potion | 0 | 0 |
+| Ether | FFV's own row | 150 | 1500 |
+| Dry Ether | new, copy of Ether | 0 | 0 |
+| Elixir | FFV's own row | 0 | 50000 |
+| Phoenix Down | FFV's own row | 500 | 1000 |
+| Antidote | FFV's own row | 50 | 30 |
+| Eye Drops | FFV's own row | 50 | 20 |
+| Echo Grass | new, copy of Eye Drops | 50 | 70 |
+| Gold Needle | FFV's own row | 500 | 150 |
+| Remedy | new, copy of Eye Drops | 1500 | 3200 |
+| Sleeping Bag | new, copy of Tent | 50 | 70 |
+| Tent | FFV's own row | 160 | 250 |
+| Cottage | FFV's own row | 2000 | 600 |
+| Giant's Tonic | new, copy of Goliath Tonic | 1500 | 3200 |
+| Strength Tonic | new, copy of Power Drink | 1000 | 2000 |
+| Protect Drink | new, copy of Iron Draft | 1000 | 2000 |
+| Speed Drink | new, copy of Speed Shake | 1000 | 2000 |
+| Lute | new, copy of Canal Key | 0 | 0 |
+| Crown | new, copy of Canal Key | 0 | 0 |
+| Crystal Eye | new, copy of Canal Key | 0 | 0 |
+| Jolt Tonic | new, copy of Canal Key | 0 | 0 |
+| Mystic Key | new, copy of Canal Key | 0 | 0 |
+| Nitro Powder | new, copy of Canal Key | 0 | 0 |
+| Adamantite | new, copy of Canal Key | 0 | 0 |
+| Rosetta Stone | new, copy of Canal Key | 0 | 0 |
+| Star Ruby | new, copy of Canal Key | 0 | 0 |
+| Earth Rod | new, copy of Canal Key | 0 | 0 |
+| Levistone | new, copy of Canal Key | 0 | 0 |
+| Chime | new, copy of Canal Key | 0 | 0 |
+| Rat's Tail | new, copy of Canal Key | 0 | 0 |
+| Warp Cube | new, copy of Canal Key | 0 | 0 |
+| Bottled Faerie | new, copy of Canal Key | 40000 | 12000 |
+| Oxyale | new, copy of Canal Key | 0 | 0 |
+| Canoe | new, copy of Canal Key | 0 | 0 |
+
+<!-- /gen:items -->

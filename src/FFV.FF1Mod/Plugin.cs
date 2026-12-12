@@ -133,6 +133,7 @@ public class Plugin : BasePlugin
         FieldSprites.Start();
         JobSystem.Bind(cfg);
         FfiMagic.Bind(cfg);
+        FfiItems.Bind(cfg);
         WorldMap.Start(cfg);
         FfiMonsters.Start(cfg);
         AutoTest.Start(cfg);

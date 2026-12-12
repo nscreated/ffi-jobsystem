@@ -238,8 +238,11 @@ coexistence rules in section 2.
 ### Phase 5 — Places, items and equipment (IN PROGRESS)
 
 **5.0 Items and equipment** (moved from 6.1: chests need the full equipment list; design in docs/ITEMS.md)
-- FFI's weapons, armor and items as new rows, stats on FFV's scale by rank, FFI names. **PLANNED**
-- Which job equips what: FFI's permissions for the six FFI jobs, FFV's category rules for the others. **PLANNED**
+- FFI's weapons, armor and items as new rows, stats on FFV's scale by rank, FFI names (`tools/items/gen.py`,
+  `FfiItems`, `[Items] Equipment = FFI`). In the bag with names and icons; FFI Knife and Clothes at the start.
+  **DONE** (2026-12-11). Open: what X-Potion / Dry Ether heal (FFV may key heal amounts on item ids).
+- Which job equips what: FFI's permissions for the six FFI jobs, FFV's category rules for the others. Monk's
+  weapon list checked (nunchaku, staves, Masamune). **DONE**
 - FFV items only where a job needs them (spears, bows, harps, bells, whips, rods, Throw, Mix, dancer gear).
   **PLANNED**
 - Spellblade: FFV's blades in the Black Magic shops; Dark / Hold / Quake blades (moved from 4.5). **PLANNED**
@@ -331,9 +334,13 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | encounter grid numbers | 600–763 | |
 | ability | 3001+ | |
 | content | 5001+ | |
-| content (FFI equipment) | 6000 + FFI content id | 6134 Clothes |
-| armor | 1000 + FFI armor id | 1005 Clothes (equip group 1 = every job) |
-| weapon | 1001 | FFI bare hand (picture only) -> battle_equipment_asset 1060 |
+| content (FFI items) | 6000 + FFI content id | FFI's weapons, armor, new items, key items (tools/items/gen.py); 6063 Knife, 6134 Clothes |
+| weapon / armor / item | 1000 + FFI id | weapon 1001 = FFI bare hand (picture only) -> battle_equipment_asset 1060 |
+| job_group | 1001+ | who equips FFI's pieces (docs/ITEMS.md) |
+| ability / content (spells cast by equipment) | 7201+ | MP-free copies, as FFV's 913 / 921 |
+| function_group | 7201+ | Echo Grass (cure silence) |
+| attribute / condition group (items) | groups 7201+, rows 17201+ | armor resistances |
+| species group (items) | 201+ (rows 2001+) | weapon slayers |
 | battle_equipment_asset | 1000 + FFI id | 1060 `wp_ff1_pu00_c00` (FFI fist) |
 | attribute group, condition group | 3001+ (rows 10001+) | |
 | species group | 101+ (rows 1001+) | |
