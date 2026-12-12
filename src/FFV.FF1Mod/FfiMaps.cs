@@ -161,7 +161,7 @@ internal static class FfiMaps
                 {
                     string name = (string)sc!["name"]!, asset = (string)sc["asset"]!;
                     if (!FfiScripts.Allowed(name)) continue;
-                    Put(asset, Text(asset, FfiScripts.Remap(File.ReadAllText(Path.Combine(dir, asset + ".json")))));
+                    Put(asset, Text(asset, FfiScripts.Remap(File.ReadAllText(Path.Combine(dir, asset + ".json")), name)));
                     scripts.Add(new JsonObject { ["name"] = name, ["asset"] = asset });
                 }
                 map["script"] = scripts;

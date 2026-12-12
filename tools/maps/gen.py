@@ -110,6 +110,33 @@ for _f in sorted(_glob.glob(os.path.join(CACHE_MAPS, "Map_*", "*", "entity_defau
         secrets.append((_mapname, _p["product_group_id"], _c * 16, _r * 16, 1301 + SECRET_TOWNS.index(_p["product_group_id"])))
 assert len(secrets) == len(SECRET_TOWNS), secrets
 
+# churches (5.3): the priests give up healing and sell counsel instead, one hint per visit, in turn (FfiScripts
+# builds their script; FfiScripts.Hint hands out the next line). Hints say how this game differs from FFI.
+MESSAGES["MSG_FF1_CHURCH_01"] = ("We got out of the hospital business--can't compete with the Inns! "
+                                 "But I can dispense spiritual counsel.<P>"
+                                 "A word of counsel costs (KINGAKU) gil. Would you like to hear it?")
+MESSAGES["MSG_FF1_CHURCH_02"] = "Then go with my blessing."
+MESSAGES["MSG_FF1_CHURCH_HINT"] = "(counsel)"   # FfiScripts.Hint answers this key with the next hint
+CHURCH_HINTS = [
+    "You may change jobs at will. Each job learns abilities as it earns ABP, and learned abilities can be "
+    "set in your free slots.",
+    "No job can rise past level 3 for now. Prove your courage to the dragon king at the Citadel of Trials "
+    "and that limit will fall away.",
+    "When the Earth Crystal shines again, twelve new paths will open: two for each of the six callings.",
+    "The Fire, Water and Wind Crystals each awaken rarer jobs, but only for those who have walked the "
+    "right roads before.",
+    "Time Magic is not sold over the counter. In some Black Magic shops, an old man waits in a quiet corner.",
+    "The Black Magic shops also teach blade arts: spells a magic knight lays upon a sword.",
+    "Some towns stock weapons from far lands: spears, bows, harps, whips, katanas and more. "
+    "Treasure chests hold a few surprises too.",
+    "A weapon or armor marked Ⅰ is not the same as the familiar piece of the same name. "
+    "Compare before you buy.",
+    "Armlets here are trinkets worn as accessories. Mages wrap themselves in robes instead.",
+    "Should a friend fall, a Phoenix Down or the Raise spell will bring them back. The church can no "
+    "longer help with that.",
+    "Tents and cottages can be used only out on the world map.",
+]
+
 # field sprites (people, objects, vehicles) and map effects (torches, light: ef_ff1_m_*): mapobject 1000 + FFI id,
 # FFI's bundle (FfiMapObjects; effects from ff1-cache/effects/map). A map effect FFV ships itself (FFV has five of
 # FFI's ef_ff1_m_*) uses FFV's row instead (FfvMapObject: FFI id -> FFV id).
@@ -143,6 +170,10 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     for e in ffv_mapobjects: f.write(f"        ({e[0]}, {e[1]}),\n")
     f.write("    };\n\n")
     f.write(cs_list("Script", script_rows))
+    f.write("    /// <summary>A priest's counsel, one per visit in turn (FfiScripts.Hint).</summary>\n")
+    f.write("    public static readonly string[] ChurchHints =\n    {\n")
+    for h in CHURCH_HINTS: f.write(f"        {cs_str(h)},\n")
+    f.write("    };\n\n")
     f.write("    /// <summary>Secret Time Magic shopkeepers: (map, FFI's Black Magic group there, x, y, our product group).</summary>\n")
     f.write("    public static readonly (string Map, int Clerk, int X, int Y, int Group)[] SecretShops =\n    {\n")
     for e in secrets: f.write(f'        ("{e[0]}", {e[1]}, {e[2]}, {e[3]}, {e[4]}),\n')

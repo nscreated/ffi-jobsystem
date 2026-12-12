@@ -734,6 +734,7 @@ TOWNS = [  # town, FFV level, weapon, armor, item, [white], [black]
 SPELL_PRICE = [150, 300, 600, 3000, 6000, 10000]   # by FFV level (docs/MAGIC.md)
 SECRET_BASE = 1300                         # secret Time Magic shop of town i: product group 1301 + i
 INN_PRICES = []                            # (group, price): inns 1101+, churches 1201+
+CHURCH_PRICE = 10                          # a priest's counsel (a hint)
 SHOP_REPORT = []                           # (town, shop, [names])
 
 
@@ -825,7 +826,8 @@ def shops():
             g = 1000 + int(r["group_id"])
             groups[g] = []
             names[g] = "None"
-            INN_PRICES.append((g, price(int(r["coefficient"]))))
+            # churches no longer revive: the priest sells a hint for 10 gil (docs/MASTER-PLAN.md 5.3)
+            INN_PRICES.append((g, price(int(r["coefficient"])) if g < 1200 else CHURCH_PRICE))
     pid = 1000
     for g in sorted(groups):
         ROWS["product_group"].append(f"{g},{names[g]}")

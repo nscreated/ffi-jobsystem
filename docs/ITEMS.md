@@ -429,12 +429,12 @@ level, each in the first town); Spellblades in the Black Magic shops by level; t
 |  | Inn | 1105 | 400 gil |
 |  | Inn | 1106 | 640 gil |
 |  | Inn | 1107 | 1500 gil |
-|  | Church | 1201 | 70 gil |
-|  | Church | 1202 | 380 gil |
-|  | Church | 1203 | 400 gil |
-|  | Church | 1204 | 1300 gil |
-|  | Church | 1205 | 1600 gil |
-|  | Church | 1206 | 1600 gil |
+|  | Church | 1201 | 10 gil |
+|  | Church | 1202 | 10 gil |
+|  | Church | 1203 | 10 gil |
+|  | Church | 1204 | 10 gil |
+|  | Church | 1205 | 10 gil |
+|  | Church | 1206 | 10 gil |
 | Corneria | Time Magic (secret) | 1301 | Speed, Slow, Regen |
 | Pravoka | Time Magic (secret) | 1302 | Mute, Haste, Float, Temper |
 | Elfheim | Time Magic (secret) | 1303 | Hold, Gravity, Stop, Teleport, Fear |

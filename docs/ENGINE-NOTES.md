@@ -190,6 +190,9 @@ How to build and test: docs/DEVELOPMENT.md. History of how each fact was found: 
 - [C] Map effects (object types 10 / 11) name a mapobject row whose asset is an effect bundle (ef_ff1_m_001:
   Prefabs/EffectPrefab, Materials/...). FFV ships five of FFI's (ef_ff1_m_002, 004-007 as its rows 224,
   183-186). FFI's others load with FFI's effects meshes / textures (FfiDeps) and FFV's effect shader.
+- [C] Event script Branch operands are (variable index, value, jump target), e.g. `Branch [0, 0, 7]
+  MessageSelection` jumps to 7 on the first choice; `Branch [0, 1, 12] MapLocalVariable` after RemoveGil
+  jumps when the gil was paid. A talk runs the person's script through EventActionScript.RunScript(name).
 - [C] Treasure flags: `DataStorage.Category.kTreasureFlag1..4`, 1024 each (index 1024 throws, and a chest with
   such a flag hangs the map load). FFV's chests use 0–260 of kTreasureFlag1. A product's `coefficient` adds to
   the price (FFV's Spellblade rows cost 0).

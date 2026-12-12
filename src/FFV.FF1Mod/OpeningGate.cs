@@ -49,6 +49,7 @@ internal static class OpeningGate
 
     private static bool RunPre(string scriptName, ref bool __result)
     {
+        if (AutoTest.On) Plugin.L.LogInfo($"[MAPS] test: run script \"{scriptName}\" on map {Map()}");
         if (!string.IsNullOrEmpty(scriptName) || !OnWorld() || _pending) return true;
         __result = false;           // no entry event
         return false;

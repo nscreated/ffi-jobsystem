@@ -772,6 +772,22 @@ internal static class FfiMapRows
         "3000,sc_b_0044",
     };
 
+    /// <summary>A priest's counsel, one per visit in turn (FfiScripts.Hint).</summary>
+    public static readonly string[] ChurchHints =
+    {
+        "You may change jobs at will. Each job learns abilities as it earns ABP, and learned abilities can be set in your free slots.",
+        "No job can rise past level 3 for now. Prove your courage to the dragon king at the Citadel of Trials and that limit will fall away.",
+        "When the Earth Crystal shines again, twelve new paths will open: two for each of the six callings.",
+        "The Fire, Water and Wind Crystals each awaken rarer jobs, but only for those who have walked the right roads before.",
+        "Time Magic is not sold over the counter. In some Black Magic shops, an old man waits in a quiet corner.",
+        "The Black Magic shops also teach blade arts: spells a magic knight lays upon a sword.",
+        "Some towns stock weapons from far lands: spears, bows, harps, whips, katanas and more. Treasure chests hold a few surprises too.",
+        "A weapon or armor marked Ⅰ is not the same as the familiar piece of the same name. Compare before you buy.",
+        "Armlets here are trinkets worn as accessories. Mages wrap themselves in robes instead.",
+        "Should a friend fall, a Phoenix Down or the Raise spell will bring them back. The church can no longer help with that.",
+        "Tents and cottages can be used only out on the world map.",
+    };
+
     /// <summary>Secret Time Magic shopkeepers: (map, FFI's Black Magic group there, x, y, our product group).</summary>
     public static readonly (string Map, int Clerk, int X, int Y, int Group)[] SecretShops =
     {
@@ -1032,5 +1048,8 @@ internal static class FfiMapRows
         ("MSG_FF1_AREA_30", "Melmond"),
         ("MSG_FF1_AREA_31", "Lufenia"),
         ("MSG_FF1_AREA_32", "Caravan"),
+        ("MSG_FF1_CHURCH_01", "We got out of the hospital business--can't compete with the Inns! But I can dispense spiritual counsel.<P>A word of counsel costs (KINGAKU) gil. Would you like to hear it?"),
+        ("MSG_FF1_CHURCH_02", "Then go with my blessing."),
+        ("MSG_FF1_CHURCH_HINT", "(counsel)"),
     };
 }
