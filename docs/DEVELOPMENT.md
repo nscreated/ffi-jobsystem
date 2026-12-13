@@ -54,6 +54,10 @@ puppet track busy). `RUNDELAY=12` starts the script later (after a PATH_KEYS wal
 trampolines catch an exception the game would throw and that ends the script (Il2CppInterop logs "During invoking
 native->managed trampoline" instead), so a traced scene can go on where the game stops: run a finished scene once
 with `TRACE=false` too.
+A script test ends early: once the game has been in its Player state (SubSceneManagerMainGame: no event,
+message, battle or map change) for 4 s on end, at least 6 s after the script started, with no reserved
+follow-up script waiting, FfiMaps stops pressing and AutoTest logs the bag and quits ("[MAPS] test: the script
+is over"; the state changes are logged as "game state ..."). RUNPRESS is now only the upper bound.
 Vehicles: `VEHICLE=1004:203:146` puts FFI's ship (1004; airship 1003) on the world map at that tile; with
 `STARTMAP=1001 STARTPOINT=5` the party starts outside Pravoka (a world-map point skips the opening). Started on
 the world map, the vehicle is put 3 s after arrival (after the world's entry script sets its entities), so begin

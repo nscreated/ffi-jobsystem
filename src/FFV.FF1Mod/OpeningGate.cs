@@ -47,6 +47,7 @@ internal static class OpeningGate
 
     private static MethodInfo? _next;
     private static string? _reserved;   // the script a ChangeMap reserved for the next arrival
+    internal static bool ReservedPending => _reserved != null;
 
     private static void Reserved(object[] __args)
     {

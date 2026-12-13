@@ -96,14 +96,45 @@ internal static class FfiMaps
     internal static void TestPress()
     {
         float t = Time.unscaledTime;
-        if (!_ran || _ranAt <= 0 || t - _ranAt >= (AutoTest.RunPress?.Value ?? 0f) || t < _press) return;
+        TestIdleTick(t);
+        if (!_ran || _ranAt <= 0 || t - _ranAt >= (AutoTest.RunPress?.Value ?? 0f) || _early || t < _press) return;
         _press = t + 0.8f;
         GameInput.Hold(Il2CppSystem.Input.Key.Action, "confirm", 0.12f);
         if (_presses++ % 10 == 0) Plugin.L.LogInfo($"[MAPS] test: press {_presses} ({t - _ranAt:F0} s after the script)");
     }
 
-    // the script ran and its RunPress time is over (AutoTest's Path walks after it)
-    internal static bool TestScriptDone => _ran && Time.unscaledTime - _ranAt >= (AutoTest.RunPress?.Value ?? 0f) + 2f;
+    // the script ran and its RunPress time is over, or it finished early (AutoTest's Path walks after it)
+    internal static bool TestScriptDone => _ran && (_early || Time.unscaledTime - _ranAt >= (AutoTest.RunPress?.Value ?? 0f) + 2f);
+
+    // Early finish: the scene is over when, for IdleFor seconds on end, the game is in its Player state (the
+    // player has control: no event, message, battle or map change; SubSceneManagerMainGame) and no reserved script
+    // waits for the next arrival (a battle's follow-up). Not before MinRun seconds, so a late start is not missed.
+    private const float IdleFor = 4f, MinRun = 6f;
+    private static float _idleSince = -1f;
+    private static bool _early;
+    private static string _lastState = "";
+    private static Last.Management.SubSceneManagerMainGame? _main;
+    private static void TestIdleTick(float t)
+    {
+        if (!_ran || _ranAt <= 0 || _early) return;
+        string state;
+        try
+        {
+            var cur = Last.Management.SceneManager.Instance?.GetCurrentSubSceneManager();
+            _main = cur?.TryCast<Last.Management.SubSceneManagerMainGame>();
+            state = _main != null ? _main.GetCurrentState().ToString() : "none";
+        }
+        catch { _main = null; state = "none"; }
+        if (state != _lastState) { Plugin.L.LogInfo($"[MAPS] test: game state {state} ({t - _ranAt:F1} s after the script)"); _lastState = state; }
+        bool idle = state == "Player" && !OpeningGate.ReservedPending;
+        if (!idle) { _idleSince = -1f; return; }
+        if (_idleSince < 0) _idleSince = t;
+        if (t - _ranAt >= MinRun && t - _idleSince >= IdleFor)
+        {
+            _early = true;
+            Plugin.L.LogInfo($"[MAPS] test: the script is over ({t - _ranAt:F0} s after it started; idle {IdleFor} s)");
+        }
+    }
 
     private static bool _placed;
     // RunAt x:y: the party onto that cell (FieldController's cell <-> world conversion, as FFV's landing does)

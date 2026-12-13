@@ -130,7 +130,8 @@ internal sealed class AutoTest : MonoBehaviour
                 case Step.Hold:
                     // a script test (RunScript) keeps the game up while it presses through the script, then logs
                     // the bag (tools/autotest.sh waits for that line, and takes a screenshot) 6 s before quitting
-                    if (RunScript.Value.Length > 0 && !_scriptDone && Time.unscaledTime - _stepAt >= RunPress.Value + 6f)
+                    // (the Path step waited for the script's end: early when it went idle, see FfiMaps.TestScriptDone)
+                    if (RunScript.Value.Length > 0 && !_scriptDone && Time.unscaledTime - _stepAt >= 3f)
                     {
                         _scriptDone = true;
                         try
@@ -156,7 +157,7 @@ internal sealed class AutoTest : MonoBehaviour
                         }
                         catch (Exception e) { L($"after the script: {e.Message}"); }
                     }
-                    if (Time.unscaledTime - _stepAt >= Math.Max(Hold.Value, RunScript.Value.Length > 0 ? RunPress.Value + 12f : 0f)) Finish();
+                    if (Time.unscaledTime - _stepAt >= Math.Max(Hold.Value, RunScript.Value.Length > 0 ? 9f : 0f)) Finish();
                     break;
             }
         }
