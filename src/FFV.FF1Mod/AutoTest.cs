@@ -143,7 +143,8 @@ internal sealed class AutoTest : MonoBehaviour
                                 foreach (var e in UnityEngine.Object.FindObjectsOfType<Last.Entity.Field.FieldEntity>())
                                 {
                                     if (e == null) continue;
-                                    var ep = e.GetEntityPosition();
+                                    UnityEngine.Vector3 ep;
+                                    try { ep = e.GetEntityPosition(); } catch { continue; }   // some map objects have no position
                                     if (Math.Abs(ep.x - pp.x) < 400 && Math.Abs(ep.y - pp.y) < 400) near.Add($"{e.name} {e.GetType().Name} {ep}");
                                 }
                                 L($"entities near the party: {string.Join(" | ", near)}");

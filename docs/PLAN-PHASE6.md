@@ -151,7 +151,15 @@ the test checks that the flags it sets are set (FfiFlags), the items are given, 
 and no "[SCRIPTS] FFI system call ... not done yet" warning or exception appears. A segment is DONE when that holds.
 The system calls still missing (stand-ins that log and move on) are built in the segment that first needs them.
 
-1. **Garland → princess → bridge.** Chaos Shrine (Map_30011): sc_e_0003 (battle 350, Garland), sc_e_0003_2
+1. **Garland → princess → bridge.** **DONE** (2026-12-13): Garland's battle (EncountBoss 1350) -> S1:2, back to the
+   castle (S1:3); the Lute (Lute#6045, S1:5); the bridge chain (sc_e_0005 -> world sc_e_0005_1 -> map 1121
+   sc_e_0005_2 -> castle sc_e_0005_3: S1:4, S1:6, AutoSave refused under tests); the bridge trigger (world point 101)
+   -> the prologue on map 1124 -> S1:7. Fixed on the way: OpeningGate skipped every arrival script on the world
+   map, a ChangeMap's reserved script included (now only an arrival with no reserved script, ReserveNextScript);
+   FFI's far backgrounds (map_far_map_40001 / 40003, map_far_sc_e_0050, map_far_background) are served as
+   <group>_ff1 (map 1124 never finished loading without its backdrop); プロローグメッセージ = FfiPrologue (the six
+   paragraphs of MSG_PRL_01, faded like the opening's lines). 水面固定 / 水面固定解除 are no-ops (look not compared).
+   Plan as written: Chaos Shrine (Map_30011): sc_e_0003 (battle 350, Garland), sc_e_0003_2
    (S1:2). Castle Cornelia (Map_20011): sc_e_0002 / 0002_1 (princess returns, S1:1), 0003_3 (S1:2, 3),
    0004_1 / 0004_2 (Lute, item 45, S1:5), 0005_3 / 0005_7 (S1:4, 6), 0014 (chest, S1:14). The bridge cutscene:
    Map_20170 sc_e_0005_2 / 0005_6 (991 instructions; new calls 水面固定 / 水面固定解除, water surface lock: no-op

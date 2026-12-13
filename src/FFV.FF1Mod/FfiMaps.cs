@@ -231,6 +231,7 @@ internal static class FfiMaps
                     if (k == "name" || v is not JsonValue jv || !jv.TryGetValue<string>(out var asset)) continue;
                     string text = File.ReadAllText(Path.Combine(dir, asset + ".json"));
                     if (k == "entity_default") text = TrimEntities(text, (string)map["name"]!, out _);
+                    if (k == "tilemap") text = FarGroups(text, pm, cacheDir);
                     Put(asset, Text(asset, text));
                 }
             }
@@ -246,6 +247,58 @@ internal static class FfiMaps
             packages++;
         }
         Plugin.L.LogInfo($"[MAPS] {packages} FFI town / dungeon packages, {files} files (groups *_ff1)");
+    }
+
+    // FFI's far backgrounds (a tilemap image layer: tex_asset_group, textures / image paths) in groups of our own,
+    // <group>_ff1, from ff1-cache/map/Map_Far/<group> (the extractor): the prologue's and ending's backdrops
+    // (map_far_map_40001 / 40003, without which the map never finishes loading), the observatory's world view
+    // (map_far_sc_e_0050) and the sky of FFI's high places (map_far_background, whose FFV group has other
+    // images). Keys as FFV's far groups: the file name -> .../Map_Far/<group>/<name>, as Sprites. The groups FFV
+    // shares textures through (map_far_world: WorldMap; map_near_common) stay as they are.
+    private static readonly HashSet<string> FarKept = new() { "", "map_far_world", "map_near_common" };
+    private static readonly HashSet<string> FarDone = new();
+    private static string FarGroups(string json,
+        Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Collections.Generic.Dictionary<string, string>> pm, string cacheDir)
+    {
+        var root = JsonNode.Parse(json)!;
+        var groups = new HashSet<string>();
+        void Find(JsonNode? x)
+        {
+            if (x is JsonObject o)
+            {
+                if (o["properties"] is JsonArray props)
+                    foreach (var p in props)
+                        if ((string?)p?["name"] == "tex_asset_group" && (string?)p!["value"] is string g && !FarKept.Contains(g)) groups.Add(g);
+                foreach (var (_, v) in o) Find(v);
+            }
+            else if (x is JsonArray a) foreach (var v in a) Find(v);
+        }
+        Find(root);
+        if (groups.Count == 0) return json;
+        foreach (var g in groups)
+        {
+            if (!FarDone.Add(g)) continue;
+            string dir = Path.Combine(cacheDir, "Map_Far", g), own = g + "_ff1";
+            if (!Directory.Exists(dir)) { Plugin.L.LogWarning($"[MAPS] far background {g}: missing {dir}"); continue; }
+            var table = new Il2CppSystem.Collections.Generic.Dictionary<string, string>();
+            foreach (var png in Directory.GetFiles(dir, "*.png"))
+            {
+                string name = Path.GetFileNameWithoutExtension(png), address = $"{Root}Map_Far/{own}/{name}";
+                var tex = Texture(png, name);
+                if (tex == null) continue;
+                var sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+                sp.name = name;
+                sp.hideFlags = HideFlags.HideAndDontSave;
+                Ours[address] = sp;
+                table.Add(name, address);
+            }
+            if (!pm.ContainsKey(own)) pm.Add(own, table);
+            Plugin.L.LogInfo($"[MAPS] far background {g} -> {own} ({table.Count} images)");
+        }
+        // every string naming the group (tex_asset_group, textures, an image layer's image) -> ours
+        string text = root.ToJsonString();
+        foreach (var g in groups) text = text.Replace($"\"{g}\"", $"\"{g}_ff1\"").Replace($"/{g}/", $"/{g}_ff1/");
+        return text;
     }
 
     private static bool AddRows()

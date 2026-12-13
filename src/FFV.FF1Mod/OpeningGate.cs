@@ -27,11 +27,34 @@ internal static class OpeningGate
                 .Select(t => t.GetMethod("InitNewGame", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
                 .Where(m => m != null && m.GetParameters().Length == 0).ToList();
             foreach (var m in inits) h.Patch(m, postfix: new HarmonyMethod(typeof(OpeningGate), nameof(NewGame)));
+            // ChangeMap's follow-up script (FFI's bridge: ChangeMap to the world with sc_e_0005_1) is reserved here and
+            // run by the arrival's RunScript(""): that arrival is not the opening
+            var reserve = typeof(EventActionScript).Assembly.GetTypes()
+                .Select(t => t.GetMethod("ReserveNextScript", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                .FirstOrDefault(m => m != null);
+            if (reserve != null)
+            {
+                _next = reserve.DeclaringType!.GetMethod("GetNextScript", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                h.Patch(reserve, postfix: new HarmonyMethod(typeof(OpeningGate), nameof(Reserved)));
+            }
+            else Plugin.L.LogWarning("[OPENING] gate: ReserveNextScript not found; a ChangeMap's script on the world map would be skipped");
             var run = AccessTools.Method(typeof(EventActionScript), nameof(EventActionScript.RunScript), new[] { typeof(string), typeof(bool), typeof(bool) });
             h.Patch(run, prefix: new HarmonyMethod(typeof(OpeningGate), nameof(RunPre)), postfix: new HarmonyMethod(typeof(OpeningGate), nameof(RunPost)));
             Plugin.L.LogInfo($"[OPENING] gate: new game hooks {string.Join(", ", inits.Select(m => m.DeclaringType!.Name))}");
         }
         catch (Exception e) { Plugin.L.LogError("[OPENING] gate patch failed: " + e); }
+    }
+
+    private static MethodInfo? _next;
+    private static string? _reserved;   // the script a ChangeMap reserved for the next arrival
+
+    private static void Reserved(object[] __args)
+    {
+        string name = "?";
+        try { if (_next != null) name = _next.Invoke(null, __args) as string ?? "?"; } catch { }
+        if (string.IsNullOrEmpty(name)) return;
+        _reserved = name;
+        Plugin.L.LogInfo($"[OPENING] gate: next arrival runs the reserved script {name}");
     }
 
     private static void NewGame()
@@ -59,12 +82,14 @@ internal static class OpeningGate
             return false;
         }
         if (!string.IsNullOrEmpty(scriptName) || !OnWorld() || _pending) return true;
+        if (_reserved != null) { _reserved = null; return true; }   // a ChangeMap's script, not the opening
         __result = false;           // no entry event
         return false;
     }
 
     private static void RunPost(string scriptName, bool __result)
     {
+        if (string.IsNullOrEmpty(scriptName) && !OnWorld()) _reserved = null;   // used by an arrival elsewhere
         // the new game's first entry event, wherever the game starts (a test start map is not the world map)
         if (string.IsNullOrEmpty(scriptName) && _pending)
         {
