@@ -74,9 +74,13 @@ internal sealed class WorldMap : MonoBehaviour
     //        else FFV's (2); no random battles (steps 30000: FFI's grid numbers point at unrelated FFV areas);
     //   gps (minimap): world1 variant 1 for now, own point group with no points (FFV's town icons would be
     //        at FFV positions).
-    // script_id 0: FFV's world script (sc_map_10010) is not in our package, and FFV's lookup of a missing script
-    // falls back to sc_e_0001 = FFI's opening (seen with [Recon] Scripts = Log when re-entering from a town)
-    private const string MapRow = "{0},{1},{2},None,0,{3},0,0,{4},0,{5},1,1,3,0,1,1,0";
+    // script_id: with FFI's maps (FfiMaps.On) FFI's world entry script sc_map_10010 as map_script 1051 (1000 + FFI's
+    // 51; served in our package with FFI's entity sets, Phase 6 stage 5 step 0): it shows the entity set of the
+    // story's state (bridge, pirates, canal, airship). Otherwise 0: FFV's lookup of a script missing from the
+    // package falls back to sc_e_0001 = FFI's opening (seen with [Recon] Scripts = Log when re-entering from a town)
+    private const string MapRow = "{0},{1},{2},None,{6},{3},0,0,{4},0,{5},1,1,3,0,1,1,0";
+    internal const int MapScriptId = 1051;
+    private const string MapScriptRow = "1051,sc_map_10010";
     // encounters: without FFI monsters none (steps 30000, FFV's grid 1); with [Monsters] Ffi = On FFI's own
     // world encounters: FFI's steps (150-200, -5) and grid 11 (FFI's grid 1 under a new id, FfiMonsters)
     private static string Steps => FfiMonsters.On ? "150,200,5" : "30000,30000,0";
@@ -114,7 +118,13 @@ internal sealed class WorldMap : MonoBehaviour
         var groups = mm?.GetList<Last.Data.Master.GpsPointGroup>();
         if (maps == null || gps == null || groups == null || maps.Count == 0 || gps.Count == 0) return false;
         int bgm = FfiMusic.Ready && GameContext.Ffi ? FfiMusic.WorldBgm : 2;
-        maps[MapId] = new Last.Data.Master.Map(string.Format(MapRow, MapId, MapName, Group, bgm, Steps, EncounterGrid));
+        int script = 0;
+        if (FfiMaps.On)
+        {
+            var ms = mm.GetList<Last.Data.Master.MapScript>();
+            if (ms != null) { if (!ms.ContainsKey(MapScriptId)) ms[MapScriptId] = new Last.Data.Master.MapScript(MapScriptRow); script = MapScriptId; }
+        }
+        maps[MapId] = new Last.Data.Master.Map(string.Format(MapRow, MapId, MapName, Group, bgm, Steps, EncounterGrid, script));
         gps[MapId] = new Last.Data.Master.Gps(string.Format(GpsRow, MapId));
         int points = AddPoints(mm);
         groups[MapId] = new Last.Data.Master.GpsPointGroup(string.Format(GpsGroupRow, MapId, points, points > 0 ? PointBase + 1 : 1));
@@ -291,6 +301,8 @@ internal sealed class WorldMap : MonoBehaviour
             if ((string?)m["name"] != FfvMapName) { maps.RemoveAt(i); continue; }
             foreach (var key in m.Select(kv => kv.Key).ToList())
                 if (m[key] is JsonValue v && v.TryGetValue<string>(out var str)) m[key] = str.Replace(FfvMapName, MapName);
+            _ffiSets = m["entity"]!.AsArray().Select(e => (string)e!["name"]!).ToList();
+            _ffiScripts = m["script"]!.AsArray().Select(e => (string)e!["name"]!).ToList();
             m["entity"] = new JsonArray();
             m["script"] = new JsonArray();
             // FFI's opening (Opening.cs): its script and the entity set it switches to at the end
@@ -300,12 +312,22 @@ internal sealed class WorldMap : MonoBehaviour
                 if (_openingEntities != null)
                     m["entity"] = new JsonArray(new JsonObject { ["name"] = "ev_e_0005", ["asset"] = $"{MapName}/ev_e_0005" });
             }
+            // FFI's world events (FfiMaps.On): its entity sets and scripts, files added below
+            if (FfiMaps.On)
+            {
+                var ents = m["entity"]!.AsArray();
+                foreach (var n in _ffiSets) if (!ents.Any(e => (string?)e!["name"] == n)) ents.Add(new JsonObject { ["name"] = n, ["asset"] = $"{MapName}/{n}" });
+                var scs = m["script"]!.AsArray();
+                foreach (var n in _ffiScripts)
+                    if (FfiScripts.Allowed(n) && !scs.Any(e => (string?)e!["name"] == n)) scs.Add(new JsonObject { ["name"] = n, ["asset"] = $"{MapName}/{n}" });
+            }
         }
         AddText(Root + "Map_10010/package", pkg.ToJsonString());
 
         var extra = new List<string>();
         if (_openingScript != null) { AddText($"{Root}Map_10010/Map_10010/sc_e_0001", _openingScript); extra.Add("sc_e_0001"); }
         if (_openingEntities != null) { AddText($"{Root}Map_10010/Map_10010/ev_e_0005", _openingEntities); extra.Add("ev_e_0005"); }
+        if (FfiMaps.On) WorldEvents(dir, extra);
         var bridge = FindArea(File.ReadAllText(Path.Combine(dir, "Map_10010", "entity_default.json")), "橋");
         foreach (var name in Json)
         {
@@ -338,7 +360,7 @@ internal sealed class WorldMap : MonoBehaviour
         {
             string key = $"{MapName}/{name}", address = $"{Root}{Folder}/{MapName}/{name}";
             if (!pm[Group].ContainsKey(key)) pm[Group].Add(key, address);
-            Plugin.L.LogInfo($"[WORLD] {Group}[{key}] = {address} (opening)");
+            Plugin.L.LogInfo($"[WORLD] {Group}[{key}] = {address} (added)");
         }
 
         // far-BG water textures (FFV loads them as Sprites; the shader scrolls them: Repeat wrap)
@@ -542,7 +564,35 @@ internal sealed class WorldMap : MonoBehaviour
         return root.ToJsonString();
     }
 
-    private static string TrimEntities(string json)
+    // FFI's world entity sets (trimmed like entity_default, vehicle ids remapped) and scripts (FfiScripts.Remap)
+    private static List<string> _ffiSets = new(), _ffiScripts = new();
+    private void WorldEvents(string dir, List<string> extra)
+    {
+        int sets = 0, scripts = 0;
+        foreach (var n in _ffiSets)
+        {
+            if (n == "ev_e_0005" && _openingEntities != null) continue;           // the opening's own (Opening)
+            string file = Path.Combine(dir, "Map_10010", n + ".json");
+            if (!File.Exists(file)) { Plugin.L.LogWarning($"[WORLD] missing {file}"); continue; }
+            AddText($"{Root}Map_10010/Map_10010/{n}", FfiVehicles.RemapTargets(TrimEntities(File.ReadAllText(file), set: true), out _));
+            if (!extra.Contains(n)) extra.Add(n);
+            sets++;
+        }
+        foreach (var n in _ffiScripts)
+        {
+            if (n == "sc_e_0001" || !FfiScripts.Allowed(n)) continue;                // the opening: Opening
+            string file = Path.Combine(dir, "Map_10010", n + ".json");
+            if (!File.Exists(file)) { Plugin.L.LogWarning($"[WORLD] missing {file}"); continue; }
+            try { AddText($"{Root}Map_10010/Map_10010/{n}", FfiScripts.Remap(File.ReadAllText(file), n)); }
+            catch (Exception e) { Plugin.L.LogWarning($"[SCRIPTS] world: {n} left out ({e.Message})"); continue; }
+            if (!extra.Contains(n)) extra.Add(n);
+            scripts++;
+        }
+        Plugin.L.LogInfo($"[WORLD] FFI's world events: {sets} entity sets, {scripts} scripts (entry script map_script {MapScriptId})");
+    }
+
+    // set: one of FFI's entity sets (ev_e_*): its triggers, people / props and effects as the towns' (FfiMaps)
+    private static string TrimEntities(string json, bool set = false)
     {
         var root = JsonNode.Parse(json)!;
         int kept = 0, dropped = 0;
@@ -558,6 +608,11 @@ internal sealed class WorldMap : MonoBehaviour
                     if (objs[i]?["properties"] is JsonArray props)
                         foreach (var p in props)
                             if ((string?)p?["name"] == "object_type") type = (int)p!["value"]!;
+                    if (set && (type == FfiMaps.Trigger || type == FfiMaps.Person || type == FfiMaps.Animated || type == FfiMaps.Effect))
+                    {
+                        if (FfiMaps.WorldObject(objs[i]!, type)) kept++; else { objs.RemoveAt(i); dropped++; }
+                        continue;
+                    }
                     // FFI's opening needs its crystal effect (screen effect entity 144, FFI mapobject 184)
                     if (type == 11 && Opening.On && EntityId(objs[i]!) == Opening.CrystalEntity && FfiEffect.Load())
                     {
@@ -574,7 +629,7 @@ internal sealed class WorldMap : MonoBehaviour
             }
         }
         if (root["layers"] is JsonArray top) Walk(top);
-        Plugin.L.LogInfo($"[WORLD] entity_default: kept {kept}, dropped {dropped} (types 3, 11)");
+        Plugin.L.LogInfo($"[WORLD] {(set ? "entity set" : "entity_default")}: kept {kept}, dropped {dropped}");
         return root.ToJsonString();
     }
 

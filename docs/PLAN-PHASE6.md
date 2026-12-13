@@ -139,7 +139,12 @@ Result: stage 4 DONE.
 
 ### Stage 5: story chain (6.4), in FFI's order, each segment tested with a start-map test
 0. The world map's entry script (FFI's sc_map_10010) and entity sets (ev_e_*), served by WorldMap like FfiMaps
-   serves the others' (vehicle ids through FfiVehicles.RemapTargets); the world events hang on them.
+   serves the others' (vehicle ids through FfiVehicles.RemapTargets); the world events hang on them. **DONE**:
+   map_script 1051 = sc_map_10010 on map 1001's row; its 7 entity sets (the opening keeps its own ev_e_0005) are
+   trimmed as entity_default, with their triggers, people / props and effects made as the towns' (FfiMaps.WorldObject:
+   ev_e_0025's FFI asset 199 had stopped the world map from loading); its 14 other scripts are remapped.
+   Tested: no flags -> ev_e_0005; S1:6, S1:7 -> the bridge puppet, then ev_e_0007; a new game's opening still ends
+   outside Corneria. Not shown: ev_e_0025's rising-airship prop and sand clouds (no map-object asset for them).
 1. Garland (Chaos Shrine) → the princess returns → the king builds the bridge.
 2. Pravoka's pirates → ship.
 3. Elfheim / Matoya / Western Keep (Crown, Crystal Eye, Jolt Tonic, Mystic Key).
@@ -166,5 +171,5 @@ Saves (7.1), minimap icons revealed by flags (3.2), playthrough checks (7.2).
 | 2 Map entry scripts | DONE (2026-12-12) |
 | 3 People and plain events | DONE (2026-12-12) |
 | 4 Vehicles | DONE (2026-12-12) |
-| 5 Story chain | PLANNED |
+| 5 Story chain | IN PROGRESS (step 0 done) |
 | 6 Ending | PLANNED |

@@ -294,6 +294,16 @@ internal static class FfiMaps
         return true;
     }
 
+    // FFI's world entity sets (WorldMap): its triggers, people / props and effects the way the towns' are made;
+    // false = drop the object
+    internal static bool WorldObject(JsonNode obj, int type)
+    {
+        if (type == Trigger) { ScriptOf(obj); return true; }
+        if (type == Person || type == Shopkeeper) return PersonEntity(obj);
+        if (type == Animated || type == Effect) return EffectEntity(obj);
+        return true;
+    }
+
     private static string TrimEntities(string json, string mapName, out int dropped, bool sellers = true)
     {
         var root = JsonNode.Parse(json)!;
