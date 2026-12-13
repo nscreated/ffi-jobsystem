@@ -271,6 +271,11 @@ The system calls still missing (stand-ins that log and move on) are built in the
   (スタッフロール読み込み / 読み込み待ち / テキスト生成 / メッセージ, エンディング：謝辞, キー入力待ち; S1:42, 43).
 - FFI's ending and staff-roll system calls, using the extractor's `endroll` cache.
 - Back to the title.
+- **DONE** (2026-12-13): Chaos' map -> sc_e_0044_1 -> Map_40003, the epilogue (MSG_EPL_01..19, a paragraph
+  at a time, long ones wrapped; watched by the user) -> Map_40004, FFI's staff roll (its 13 parts through
+  EndRollManager.GetAsset; FFV's 480 s pace, the same length as FFV's roll; watched by the user, "working
+  good"). Not yet seen in a run: what follows the roll (キー入力待ち, the save window, GoToTitle), all FFV's own
+  instructions; a test now rolls in 30 s to reach them.
 
 ### Out of scope here
 Saves (7.1), minimap icons revealed by flags (3.2), playthrough checks (7.2).
@@ -283,4 +288,4 @@ Saves (7.1), minimap icons revealed by flags (3.2), playthrough checks (7.2).
 | 3 People and plain events | DONE (2026-12-12) |
 | 4 Vehicles | DONE (2026-12-12) |
 | 5 Story chain | DONE (2026-12-13) |
-| 6 Ending | IN PROGRESS |
+| 6 Ending | DONE (2026-12-13; the steps after the roll unwatched) |

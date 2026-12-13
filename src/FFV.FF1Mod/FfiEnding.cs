@@ -44,8 +44,11 @@ internal static class FfiEnding
 
     internal static int Message(MainCore mc)
     {
+        // FFV's three parts' times together (480 s): FFI's roll is as long as FFV's (1947 vs 1953 entries).
+        // A test (AutoTest on) rolls in 30 s, to reach what follows.
         float time = SC.kStaffRollScrollTimeFirst + SC.kStaffRollScrollTimeSecond
                      + SC.kStaffRollScrollTimeThird;
+        if (AutoTest.On) time = 30f;
         if (_msgCalls == 0)
             Plugin.L.LogInfo($"[ENDING] FFV's scroll times {SC.kStaffRollScrollTimeFirst} / "
                              + $"{SC.kStaffRollScrollTimeSecond} / {SC.kStaffRollScrollTimeThird}: FFI's roll {time} s");
