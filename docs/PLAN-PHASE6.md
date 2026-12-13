@@ -111,16 +111,14 @@ Done so far (FfiVehicles): the world's transportation layers are FFI's in FFV's 
 are new rows 1004 / 1003 (copies of FFV's 2 / 7 with FFI's landing groups 1002 / 1001 and release flags 923 /
 922); 船の入手 / 飛行船の入手 become SetVehicle at FFI's spots (Pravoka's pier (203, 146); the desert (212, 230));
 the canoe and submarine calls are no-ops. Tested: the pirate event in Pravoka places the ship in the pier.
-Open: boarding. Walking into the ship (even FFV's own ship 2) or pressing Action does nothing: the engine never
-makes the vehicle an interactive target on FFI's world map (BoardingTransportationAction returns false). Forcing
-it (party onto the ship's tile + ChangeTransportation) sails on the ship layer, but the party is still drawn
-walking (FieldPlayer.GetOn did not change it). Next: find what makes FFV's vehicles interactive (compare a
-FFV-mode world with a vehicle), then landing at docks and FFI's world collision objects' transport ids.
-- Recon FFV's transportation data (ship, airship, chocobo, submarine) and how FFV's scripts grant vehicles.
-- FFI's ship → FFV's ship; airship → airship; canoe → the nearest FFV vehicle that crosses rivers (decide
-  from recon); submarine dive at Onrac.
-- The get-ship / canoe / airship system calls grant them.
-- Test: board and sail the ship from Pravoka.
+Boarding (fixed): SetVehicle stores a vehicle at the z of the layer the party is on when it runs (z 249 in
+Pravoka); on the world map the party walks at z 149, and FFV's interactive-target search only offers vehicles on
+the party's layer. A postfix on FFV's SetVehicle instruction moves FFI's vehicles on map 1001 to z 149. The ship
+row also had FFV's start_takeoff script 64 (sc_e_0024, an FFV event FFI mode does not serve): boarding hung at
+transport -1; FFI's rows have no takeoff / landing scripts, so 1003 / 1004 have none either. FieldSprites stands
+aside while the party rides (it painted FFI's walking sprite over the ship). Tested: the pirate event, then the
+party walks down Pravoka's dock onto the ship, boards and sails out of the pier (also steered by hand).
+Next: landing at docks, the airship, the canoe layer, FFI's world collision objects' transport ids.
 
 ### Stage 5: story chain (6.4), in FFI's order, each segment tested with a start-map test
 1. Garland (Chaos Shrine) → the princess returns → the king builds the bridge.
@@ -148,6 +146,6 @@ Saves (7.1), minimap icons revealed by flags (3.2), playthrough checks (7.2).
 | 1 Flag block, translator core | DONE (2026-12-12) |
 | 2 Map entry scripts | DONE (2026-12-12) |
 | 3 People and plain events | DONE (2026-12-12) |
-| 4 Vehicles | IN PROGRESS (ship placed; boarding open) |
+| 4 Vehicles | IN PROGRESS (ship boards and sails) |
 | 5 Story chain | PLANNED |
 | 6 Ending | PLANNED |

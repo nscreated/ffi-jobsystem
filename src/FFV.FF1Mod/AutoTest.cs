@@ -78,7 +78,7 @@ internal sealed class AutoTest : MonoBehaviour
         Cast = cfg.Bind("AutoTest", "Cast", "", "Test only: with Battle, comma-separated ability ids the party casts instead of Fight, one per act (SpellTest). Tokens: L<n> casters' level, HURT, STRONG (allies level 50, 9999 HP), ST<n> (allies start with condition n).");
         RunScript = cfg.Bind("AutoTest", "RunScript", "", "Test only: run this script of the start map 4 s after it loads (FfiMaps).");
         RunPress = cfg.Bind("AutoTest", "RunPress", 0f, "Test only: with RunScript, press Action every 0.8 s for this many seconds after the script starts (messages, battles).");
-        Vehicle = cfg.Bind("AutoTest", "Vehicle", "", "Test only: id:x:y (tiles) puts that vehicle on the start map once it loads, e.g. 1004:208:144 (FfiVehicles).");
+        Vehicle = cfg.Bind("AutoTest", "Vehicle", "", "Test only: id:x:y (tiles) puts that vehicle on the world map once the start map loads, e.g. 1004:203:146 (FfiVehicles).");
         Flags = cfg.Bind("AutoTest", "Flags", "", "Test only: FFI flags to set after the map loads, e.g. S1:7,S4:143,T2:244 (FfiFlags).");
         FirstJob = cfg.Bind("AutoTest", "FirstJob", 0, "Test only: after the map loads, switch the first party member to this job id (0 = leave; JobSystem).");
         Items = cfg.Bind("AutoTest", "Items", "", "Test only: after the map loads, all = one of every FFI weapon, armor piece and new item in the bag (FfiItems).");
@@ -95,6 +95,7 @@ internal sealed class AutoTest : MonoBehaviour
         bool scripted = RunScript.Value.Length > 0;              // a script's own battle (FfiMaps.TestScript)
         if (Battle.Value > 0 || Walk.Value || scripted) BattleLog.Patch();
         if (scripted || Vehicle.Value.Length > 0) ScriptTrace.Patch();
+        if (Vehicle.Value.Length > 0) XrefRecon.Run();
         if ((Battle.Value > 0 || scripted) && Cast.Value.Length > 0) SpellTest.Patch(Cast.Value);
         if (OpenMap.Value) PatchGps();
         PatchNoSave();

@@ -85,7 +85,7 @@ internal static class FfiMaps
         FfiMapObjects.Tick();
         FfiSysCalls.Ensure();
         if (_rows) Messages();
-        if (AutoTest.On) { TestChests(); FfiFlags.TestLog(); TestScript(); FfiVehicles.TestRide(); }
+        if (AutoTest.On) { TestChests(); FfiFlags.TestLog(); TestScript(); FfiVehicles.TestTick(); }
     }
 
     // test only: AutoTest Flags (set once the map is in) and RunScript (4 s after the start map loads)
@@ -112,6 +112,7 @@ internal static class FfiMaps
         int map;
         try { map = UserDataManager.Instance().CurrentMapId; } catch { return; }
         if (map < 1001 || UnityEngine.Object.FindObjectOfType<FieldMap>() == null) return;
+        if (_seenMap < 0 && AutoTest.StartMap > 0 && map != AutoTest.StartMap) return;      // the start map first
         if (_seenMap < 0) { _seenMap = Time.unscaledTime; FfiFlags.TestSet(AutoTest.Flags?.Value ?? ""); FfiVehicles.TestPut(AutoTest.Vehicle?.Value ?? "", map); }
         string name = AutoTest.RunScript?.Value ?? "";
         if (name.Length == 0) { _ran = true; return; }

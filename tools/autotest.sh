@@ -22,7 +22,7 @@
 # RUNSCRIPT=sc_npc_20020_6  run this script of the start map 4 s after it loads (FfiMaps; FFI's script names).
 # RUNPRESS=60  with RUNSCRIPT: press Action every 0.8 s for that long after it starts (messages, its battle;
 #   STRONG / CAST apply to a script's battle too).
-# VEHICLE=1004:208:144  put that vehicle on the start map at tile (x, y) once it loads (FfiVehicles).
+# VEHICLE=1004:203:146  put that vehicle on the world map at tile (x, y) once the start map loads (FfiVehicles).
 # FLAGS=S1:7,S4:143,T2:244  set FFI flags (FFI's category and index, FfiFlags) after the map loads.
 # FIRSTJOB=5  switch the first party member to that job after loading (menus open on the first member).
 # STRONG=1  with BATTLE: the party is level 50, 9999 HP, high defense for the battle (adds STRONG to CAST).

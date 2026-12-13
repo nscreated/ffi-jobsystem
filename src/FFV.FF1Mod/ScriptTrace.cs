@@ -34,13 +34,18 @@ internal static class ScriptTrace
         {
             if (!(m.Name.Contains("Transport") || m.Name.Contains("Boarding") || m.Name.Contains("Land") || m.Name.Contains("Vehicle"))) continue;
             if (m.Name.StartsWith("get_") || m.Name.StartsWith("set_") || m.IsGenericMethod) continue;
+            // Il2Cpp Nullable arguments break Harmony's native->managed trampoline (TransportationEnabled)
+            if (m.GetParameters().Any(q => q.ParameterType.IsGenericType && q.ParameterType.Name.StartsWith("Nullable"))) continue;
             try { h.Patch(m, postfix: new HarmonyMethod(typeof(ScriptTrace), nameof(Field))); f++; } catch { }
         }
         foreach (var m in typeof(Last.Map.InteractiveTargetObserver).GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly))
         {
-            if (m.Name.StartsWith("get_") || m.Name.StartsWith("set_") || m.IsGenericMethod || m.Name == "SearchInteractiveArea") continue;
+            if (m.Name.StartsWith("get_") || m.Name.StartsWith("set_") || m.IsGenericMethod) continue;
             try { h.Patch(m, postfix: new HarmonyMethod(typeof(ScriptTrace), nameof(Field))); f++; } catch { }
         }
+        h.Patch(AccessTools.Method(typeof(Last.Map.InteractiveTargetObserver), "IsExistLockInteractiveTarget"), postfix: new HarmonyMethod(typeof(ScriptTrace), nameof(Lock)));
+        foreach (var bn in new[] { "CanPlayerInteractToEntityPosition", "IsMovingDestPositionSymbol", "IsAcceptActionDirection", "IsFront" })
+            h.Patch(AccessTools.Method(typeof(Last.Map.InteractiveTargetObserver), bn), postfix: new HarmonyMethod(typeof(ScriptTrace), nameof(BoolResult)));
         Plugin.L.LogInfo($"[SCRIPTS] trace: {f} field vehicle methods");
         var rs = AccessTools.Method(typeof(Integrator), "ReserveScript");
         if (rs != null) h.Patch(rs, prefix: new HarmonyMethod(typeof(ScriptTrace), nameof(Reserve)));
@@ -55,6 +60,22 @@ internal static class ScriptTrace
 
     private static float _fieldAt;
     private static string _fieldLast = "";
+    private static bool _lockLast;
+    private static void Lock(bool __result)
+    {
+        if (__result == _lockLast) return;
+        _lockLast = __result;
+        Plugin.L.LogInfo($"[SCRIPTS] field: IsExistLockInteractiveTarget -> {__result}");
+    }
+
+    private static readonly System.Collections.Generic.Dictionary<string, bool> _boolLast = new();
+    private static void BoolResult(System.Reflection.MethodBase __originalMethod, bool __result)
+    {
+        if (_boolLast.TryGetValue(__originalMethod.Name, out bool was) && was == __result) return;
+        _boolLast[__originalMethod.Name] = __result;
+        Plugin.L.LogInfo($"[SCRIPTS] field: {__originalMethod.Name} -> {__result}");
+    }
+
     private static void Field(System.Reflection.MethodBase __originalMethod, object[] __args)
     {
         string line = __originalMethod.Name + "(" + string.Join(",", __args ?? Array.Empty<object>()) + ")";

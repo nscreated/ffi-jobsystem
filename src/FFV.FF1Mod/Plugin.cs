@@ -136,7 +136,7 @@ public class Plugin : BasePlugin
         FfiItems.Bind(cfg);
         WorldMap.Start(cfg);
         FfiMaps.Start(cfg);
-        if (FfiMaps.On) FfiScripts.Patch();
+        if (FfiMaps.On) { FfiScripts.Patch(); FfiVehicles.Patch(); }
         OpeningGate.Patch();
         FfiMonsters.Start(cfg);
         AutoTest.Start(cfg);

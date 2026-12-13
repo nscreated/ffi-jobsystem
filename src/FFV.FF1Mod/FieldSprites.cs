@@ -54,6 +54,7 @@ internal sealed class FieldSprites : MonoBehaviour
 
             bool ours = cur.name.StartsWith(Tag);
             StandIn();
+            if (Riding(_fc)) return;                                 // a vehicle's sprite: FFV's own (ship, airship)
 
             var (status, job) = Shown(_fc);
             string key = $"{status}:{job}:{NewCharacters.Promoted}";
@@ -89,6 +90,14 @@ internal sealed class FieldSprites : MonoBehaviour
             if (r == null || r.sprite == null || r.sprite.name.StartsWith(Tag)) continue;
             if (Apply(e, _group)) Plugin.L.LogInfo($"[FIELDSPR] f{Time.frameCount} stand-in {e.gameObject.name} -> {_group} (was showing '{r.sprite.name}')");
         }
+    }
+
+    // In a vehicle (or boarding: -1) the player shows the vehicle's sprite; walking is transportation 1. Back on foot
+    // the renderer shows FFV's walking sprite again, not ours, and the watcher re-applies.
+    private static bool Riding(Last.Map.FieldController fc)
+    {
+        try { var t = fc?.Last_Map_IEntityAccessor_GetCurrentTransportation(); return t != null && t.id != 1; }
+        catch { return false; }
     }
 
     // The party member FFV shows (L1/R1 cycles it): FieldController.GetPickupCharacterCorpsId() = party slot

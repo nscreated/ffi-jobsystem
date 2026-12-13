@@ -18,20 +18,61 @@ internal static class FfiVehicles
 {
     // FFI's ship and airship: copies of FFV's ship (2) and airship (7) rows with FFI's landing groups (the ship
     // lands only on a dock, attribute 1 or 10; the airship only on plains, 4) and release flags of their own
-    // (kTreasureFlag1 922, 923; FFV's vehicles use 900-919)
+    // (kTreasureFlag1 922, 923; FFV's vehicles use 900-919). No takeoff / landing scripts, as in FFI's rows: FFV's
+    // are its own events (ship start_takeoff 64 = sc_e_0024, airship end_landing 1131 = sc_airship_to_ship), which
+    // FFI mode does not serve; the ship stuck at transport -1 when boarding with 64)
     internal const int Ship = 1004, Airship = 1003;
     private const int CanoeFlag = 22;                          // FFI ScenarioFlag1
     private static readonly string[] TransportRows =
     {
         //id, group, landing, asset, release_flag, bgm, se, type, encounter, message, start_takeoff, end_landing, start_landing, transition_inboard, up_script, down_script, confirm_landing_foot_id
-        "1003,6,1001,14,922,45,941,3,0,MSG_MAP_NAME_02,0,1131,0,0,0,0,16",
-        "1004,2,1002,6,923,0,0,2,1,MSG_MAP_NAME_13,64,0,0,0,0,0,0",
+        "1003,6,1001,14,922,45,941,3,0,MSG_MAP_NAME_02,0,0,0,0,0,0,16",
+        "1004,2,1002,6,923,0,0,2,1,MSG_MAP_NAME_13,0,0,0,0,0,0,0",
     };
     private static readonly string[] LandingRows =                  // FFI's landing_group 1 and 2
     {
         "1001,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
         "1002,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
     };
+
+    // The world's walking layer: the party walks at z 149 (Unity layer 11, UpperLayer) on FFI's world map, as on
+    // FFV's. SetVehicle stores the vehicle at the z of the layer the party is on when it runs: FFI grants its ship in
+    // Pravoka (z 249 there), and on the world map the ship then stands on a layer the party is not on, where the
+    // interactive-target search never offers it (no boarding). Seen with [AutoTest] Vehicle: z 249 -> not
+    // searched, z 149 -> searched.
+    private const float WorldZ = 149f;
+
+    internal static void Patch()
+    {
+        var h = new HarmonyLib.Harmony(Plugin.Guid + ".vehicles");
+        var m = HarmonyLib.AccessTools.Method(typeof(Last.Interpreter.Instructions.External.Vehicle), "SetVehicle");
+        if (m == null) { Plugin.L.LogWarning("[VEHICLES] SetVehicle instruction not found: vehicles keep the script's layer"); return; }
+        h.Patch(m, postfix: new HarmonyLib.HarmonyMethod(typeof(FfiVehicles), nameof(SetVehiclePost)));
+    }
+
+    private static void SetVehiclePost() => OnWorldLayer();
+
+    // FFI's vehicles on the world map: onto the walking layer; on the world map itself the vehicle entities reload
+    internal static void OnWorldLayer()
+    {
+        try
+        {
+            var ud = Last.Management.UserDataManager.Instance();
+            bool moved = false;
+            foreach (var v in ud.OwnedTransportationList)
+            {
+                if (v == null || (v.Id != Ship && v.Id != Airship) || v.MapId != WorldMap.MapId) continue;
+                var p = v.Position;
+                if (p.z == WorldZ) continue;
+                v.Position = new UnityEngine.Vector3(p.x, p.y, WorldZ);
+                moved = true;
+                Plugin.L.LogInfo($"[VEHICLES] vehicle {v.Id} at ({p.x}, {p.y}): z {p.z} -> {WorldZ} (the world's walking layer)");
+            }
+            if (moved && ud.CurrentMapId == WorldMap.MapId)
+                UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController?.TransportationDownloadData(false);
+        }
+        catch (System.Exception e) { Plugin.L.LogWarning($"[VEHICLES] layer: {e.Message}"); }
+    }
 
     internal static void AddRows()
     {
@@ -87,44 +128,35 @@ internal static class FfiVehicles
         return root.ToJsonString();
     }
 
-    // test (AutoTest Vehicle "id:x:y"): that vehicle on this map at tile (x, y), then the field reloads its vehicles
-    private static int _rideId, _rideX, _rideY;
-    private static float _rideWait;
+    // test (AutoTest Vehicle "id:x:y"): that vehicle on the world map at tile (x, y), on the walking layer; the
+    // field reloads its vehicles (FfiMaps' test tick, once the start map is up)
     internal static void TestPut(string spec, int map)
     {
         var p = spec.Split(':');
-        if (p.Length == 4 && p[3] == "ride") { int.TryParse(p[0], out _rideId); int.TryParse(p[1], out _rideX); int.TryParse(p[2], out _rideY); p = p[..3]; }
         if (p.Length != 3 || !int.TryParse(p[0], out int id) || !int.TryParse(p[1], out int x) || !int.TryParse(p[2], out int y)) return;
         var ud = Last.Management.UserDataManager.Instance();
         Last.Data.User.OwnedTransportationData? v = null;
         foreach (var t in ud.OwnedTransportationList) if (t != null && t.Id == id) v = t;
         if (v == null) { Plugin.L.LogWarning($"[VEHICLES] test: no owned-vehicle entry {id}"); return; }
-        map = WorldMap.MapId;                                     // vehicles live on the world map
-        v.MapId = map; v.Position = new UnityEngine.Vector3(x, y, 0); v.SetDataStorageFlag(true);
-        var fc = UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController;
-        fc?.TransportationDownloadData(false);
-        Plugin.L.LogInfo($"[VEHICLES] test: vehicle {id} put at ({x}, {y}) on map {map}");
+        v.MapId = WorldMap.MapId; v.Position = new UnityEngine.Vector3(x, y, WorldZ); v.SetDataStorageFlag(true);
+        UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController?.TransportationDownloadData(false);
+        Plugin.L.LogInfo($"[VEHICLES] test: vehicle {id} put at ({x}, {y}) on map {WorldMap.MapId}");
     }
 
-    // test: with "id:x:y:ride", once the party stands west of the vehicle on the world map, board it through
-    // FieldController.ChangeTransportation (FfiMaps' test tick)
-    internal static void TestRide()
+    // test: on each arrival on the world map, the vehicle entities there (position with z, the observer's filter)
+    private static int _lastMap = -1;
+    private static float _dumpAt;
+    internal static void TestTick()
     {
-        if (_rideId == 0) return;
-        var player = UnityEngine.Object.FindObjectOfType<Last.Entity.Field.FieldPlayer>();
-        var fc = UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController;
-        if (player == null || fc == null || Last.Management.UserDataManager.Instance().CurrentMapId != WorldMap.MapId) return;
-        var pos = player.GetEntityPosition();
-        int tx = (int)System.Math.Floor((pos.x + 2048) / 16), ty = (int)System.Math.Floor((2048 - (pos.y + 6)) / 16);
-        if (tx != _rideX - 1 || ty != _rideY) return;
-        if (_rideWait == 0) { _rideWait = UnityEngine.Time.unscaledTime + 0.5f; return; }   // facing it, still
-        if (UnityEngine.Time.unscaledTime < _rideWait) return;
-        int id = _rideId; _rideId = 0;
-        var tp = player.transform.localPosition;
-        player.transform.localPosition = new UnityEngine.Vector3(tp.x + 16, tp.y, tp.z);      // onto the ship's tile
-        fc.ChangeTransportation(id, true, false, Last.Map.ViewType.Normal);
-        var cur = fc.Last_Map_IEntityAccessor_GetCurrentTransportation();
-        if (cur != null) player.GetOn(cur.type, 1f, false);
-        Plugin.L.LogInfo($"[VEHICLES] test: moved to ({tx + 1}, {ty}), ChangeTransportation({id}); current transport id {cur?.id}; player at {player.GetEntityPosition()}");
+        int cm = -1; try { cm = Last.Management.UserDataManager.Instance().CurrentMapId; } catch { }
+        if (cm != _lastMap) { _lastMap = cm; if (cm == WorldMap.MapId) _dumpAt = UnityEngine.Time.unscaledTime + 2f; }
+        if (_dumpAt == 0 || UnityEngine.Time.unscaledTime < _dumpAt) return;
+        _dumpAt = 0;
+        foreach (var e in UnityEngine.Object.FindObjectsOfType<Last.Entity.Field.FieldEntity>())
+        {
+            var tr = e?.Property?.TryCast<Last.Map.PropertyTransportation>();
+            if (tr == null || !e!.gameObject.name.StartsWith("Resident") || e.transform.localPosition.x > 10000) continue;
+            Plugin.L.LogInfo($"[VEHICLES] test: vehicle entity at {e.transform.localPosition}, walking can board {tr.IsTalkTargetTransportation(1)}");
+        }
     }
 }
