@@ -215,16 +215,24 @@ The system calls still missing (stand-ins that log and move on) are built in the
    the desert sc_e_0025 -> Map_20180 sc_e_0025_1 -> world 0025_2 -> Map_20180 0025_3 -> world 0025_4 -> airship
    (1003) parked in the desert, S1:25 (four map changes in one run). The Ice Cavern's pitfalls (sc_hol_*) drop
    the party as in FFI (seen when a test walked onto one).
-7. **Citadel of Trials → Bahamut.** Map_30091 sc_e_0026 (Rat's Tail, S1:26); Map_20121 sc_e_0048 (S1:46,
-   **new call** クラスチェンジ: sets the Bahamut milestone, which promotes the sprites and lifts the job cap
-   (JobSystem, NewCharacters.Promote), and gives Bahamut).
+7. **Citadel of Trials → Bahamut.** Map_30071_1 sc_e_0046 (the old man's warp, S1:44), Map_30071_3 sc_e_0047
+   (the Rat's Tail chest, S1:45); Map_20121 sc_e_0048 (S1:46, **new call** クラスチェンジ: sets the Bahamut
+   milestone, which promotes the sprites and lifts the job cap (JobSystem, NewCharacters.Promote), and gives
+   Bahamut). (sc_e_0026 in Map_30091 is the robot's Warp Cube: segment 9.)
+   **DONE** (2026-12-13). Tested untraced, by walking and pressing Action as a player would: the old man (map 1093,
+   from 23:22 Upper) warps the party to the statue hall, S1:44; the Rat's Tail chest (map 1095, from 27:30) ->
+   Rat's Tail in the bag, S1:45; the class change sc_e_0048 -> Bahamut, summon 442, sprites promoted, S1:46.
+   Found: a scene's own animation that ends on a frame of FFV's sheet (sc_e_0046's "\rbow", played once) left
+   the player drawn as Bartz; FieldSprites now swaps such a held frame by name when a re-apply doesn't replace
+   it. The early finish of a script test also waits for the party stand-ins to go and the player to show (the
+   class change handed back the Player state at 1.4 s, mid-scene).
 8. **Onrac → Sunken Shrine → Kraken.** Map_20130 sc_e_0030 / 0031 / 0032_1 (submarine, calls already no-ops);
    Map_30081 sc_e_0031_1 (S4:134), 0032, 0033 (chest, S1:31), sc_e_0036 (battle 343, Kraken), 0036_2 (S1:34,
    青色クリスタル点灯: Water, Leviathan); the mermaids' Syldra (Map_30081 people). Map_20141 sc_e_0027 (**new
    calls** 妖精の瓶ショップ / キャラバンショップ: the Caravan as an FFV shop of our own product group, the Bottled
    Faerie sale included).
 9. **Gaia / Waterfall / Lufenia / Mirage Tower / Flying Fortress → Tiamat.** Map_20150 sc_e_0028 / 0029
-   (S1:28, 29), Map_20160 sc_e_0035 (S1:33), Map_20090 sc_e_0034 (S1:32), Map_30071 sc_e_0046 / 0047 (S1:44, 45),
+   (S1:28, 29), Map_20160 sc_e_0035 (S1:33), Map_20090 sc_e_0034 (S1:32), Map_30091 sc_e_0026 (the robot's Warp Cube),
    Map_30111 sc_e_0050 / 0050_2 / 0051 (S1:47), Map_40002 sc_e_0050_1 (**new call** 展望台を覗く, the observatory
    view: the nearest FFV thing is to show the world map), sc_e_0037 (battle 342, Tiamat), 0037_2 (S1:35,
    緑色クリスタル点灯: Wind, Phoenix).

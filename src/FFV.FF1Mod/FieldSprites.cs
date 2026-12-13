@@ -81,6 +81,10 @@ internal sealed class FieldSprites : MonoBehaviour
             bool canoe = InCanoe(_player);
             string key = $"{status}:{job}:{NewCharacters.Promoted}:{canoe}";
             if (key == _applied && (ours || _keepFfv)) return;
+            // applied, yet FFV's frame shows: a scene's own animation holds a frame of FFV's sheet (sc_e_0046's
+            // "\rbow" ends on Default_01, played once): Apply cannot replace a held frame: when
+            // FFV's frame is still there right after an Apply, swap frames by name instead (until the next one is ours)
+            if (key == _applied && _shown != null && Time.frameCount - _appliedAt <= 3) { foreach (var r in _parts) Swap(r, _shown); _appliedAt = Time.frameCount; return; }
             _applied = key;
             _keepFfv = true;                                         // FFV's own sprite for this member / job
             _shown = null;
@@ -88,6 +92,7 @@ internal sealed class FieldSprites : MonoBehaviour
             if (group == null) return;
             if (!Apply(_player, group)) { _applied = null; return; }  // not ready yet: retry
             _keepFfv = false;
+            _appliedAt = Time.frameCount;
             _shown = group;
             if (!canoe) _group = group;
             Plugin.L.LogInfo($"[FIELDSPR] f{Time.frameCount} shown s{status} j{job} -> {group} (was showing '{cur.name}')");
@@ -152,6 +157,7 @@ internal sealed class FieldSprites : MonoBehaviour
     }
 
     private int _standInCount = -1;
+    private int _appliedAt = -100;                                    // the frame of the player's last Apply
     private IntPtr _residentList;                                   // the map's residentPartyEntityList (a new map: a new list)
     private readonly HashSet<IntPtr> _standInApplied = new();
 
