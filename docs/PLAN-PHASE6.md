@@ -201,6 +201,14 @@ The system calls still missing (stand-ins that log and move on) are built in the
 5. **Canal, canoe, Gulg → Marilith.** World sc_e_0015_1 (canal opens), Map_20051 sc_e_0015 / 0015_2 (Nitro Powder,
    S1:15); Map_20110 sc_e_0022 (canoe, S1:22: done in stage 4); Map_30051 sc_e_0023 (battle 344, Marilith),
    0023_2 (S1:23, 赤色クリスタル点灯: Fire, Carbuncle).
+   **DONE** (2026-12-13). Tested untraced: Nerrick sc_e_0015 -> the world's canal scene sc_e_0015_1 -> back in the
+   Dwarf Cave sc_e_0015_2 -> S1:15; the ship sails through the canal cell (95,157) with S1:15 and stops at it
+   without (FFV's own type-19 collision objects: land-only before, sea-only after); Marilith sc_e_0023 -> battle 344
+   -> sc_e_0023_2 -> Fire, Carbuncle, S1:23 (screenshot burst: the members look left, raise their hands, walk into
+   the leader). Found: FFI's scenes play FFI's party animations (front_stop, right_hand_up, banzai, look_down,
+   crystal_revival...; 16 scripts), which FFV's party asset lacks, and a PlayAnim on a missing name stops the scene
+   untraced. FieldSprites gives the party and the stand-ins a copy of their animation asset with FFI's animations
+   added (from the group's anim_info.json): not as custom anims, which a scene's script replaces with its own list.
 6. **Ice Cavern → airship.** Map_30061 sc_e_0024 (battle 312), 0024_2 (Levistone, S1:24); world sc_e_0025_*
    (airship rises, S1:25; 飛行船の入手 is SetVehicle already); Map_20180 sc_e_0025_1 / 0025_3.
 7. **Citadel of Trials → Bahamut.** Map_30091 sc_e_0026 (Rat's Tail, S1:26); Map_20121 sc_e_0048 (S1:46,

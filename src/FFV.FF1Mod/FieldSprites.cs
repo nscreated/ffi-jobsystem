@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.Json.Nodes;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using BepInEx.Unity.IL2CPP;
 using Last.Entity.Field;
 using Last.Management;
@@ -11,7 +13,7 @@ namespace FFV.FF1Mod;
 // Field (walking) sprite of the party member FFV shows (the leader; L1/R1 cycles it) when that member is a
 // new character (status 7..11): its job's FFI / FFIII field sprite from ff1-cache (NewCharacters.FieldGroup). Route (recon,
 // docs/ENGINE-NOTES.md section 7): FieldPlayer.SpriteAnimLastField.SetupSpritesAnim(Dictionary<string, Sprite>,
-// its AnimAssetDatas, no custom anims) with every pose name of FFV's atlas mapped to a cache sprite; FFV's
+// its AnimAssetDatas, FFI's animations it lacks as custom anims) with every pose name of FFV's atlas mapped to a cache sprite; FFV's
 // atlas and files are untouched. FFV rebuilds the player on map loads, so a watcher re-applies whenever the
 // renderer shows a sprite that is not ours, or the shown member / its job changed. Active with Roster = New.
 internal sealed class FieldSprites : MonoBehaviour
@@ -305,9 +307,75 @@ internal sealed class FieldSprites : MonoBehaviour
             if (s != null) dic.Add(k, s);
         }
         if (dic.Count == 0) return false;
-        an.SetupSpritesAnim(dic, an.animAsset, new Il2CppSystem.Collections.Generic.List<AnimAssetData>());
+        an.SetupSpritesAnim(dic, WithFfiAnims(an.animAsset, dir, dic), new Il2CppSystem.Collections.Generic.List<AnimAssetData>());
         p.UpdateSprite(true);
         return true;
+    }
+
+    // FFI's own party animations that FFV's asset lacks (front_stop, right_hand_up, banzai, look_down,
+    // crystal_revival...: FFI's scenes play them, and a PlayAnim on a name the entity does not have stops the
+    // scene: Marilith's ended after the crystal) -> a copy of the entity's AnimAssetDatas with them added, from the
+    // group's anim_info.json, their frames' sprites added to the sprite dictionary under FFI's names. Not as
+    // custom anims: a scene's script replaces those with its own Animations list when it starts.
+    private static AnimAssetDatas WithFfiAnims(AnimAssetDatas asset, string dir,
+        Il2CppSystem.Collections.Generic.Dictionary<string, Sprite> dic)
+    {
+        if (asset?.animation == null) return asset;
+        var extra = CustomAnims(asset, dir, dic);
+        if (extra.Count == 0) return asset;
+        var all = new Il2CppReferenceArray<AnimAssetData>(asset.animation.Length + extra.Count);
+        for (int i = 0; i < asset.animation.Length; i++) all[i] = asset.animation[i];
+        for (int i = 0; i < extra.Count; i++) all[asset.animation.Length + i] = extra[i];
+        return new AnimAssetDatas { animation = all, shader_type = asset.shader_type };
+    }
+
+    private static readonly Dictionary<string, JsonArray> _animInfo = new();
+    private static Il2CppSystem.Collections.Generic.List<AnimAssetData> CustomAnims(AnimAssetDatas asset, string dir,
+        Il2CppSystem.Collections.Generic.Dictionary<string, Sprite> dic)
+    {
+        var list = new Il2CppSystem.Collections.Generic.List<AnimAssetData>();
+        try
+        {
+            if (!_animInfo.TryGetValue(dir, out var anims))
+            {
+                var f = Path.Combine(dir, "anim_info.json");
+                anims = File.Exists(f) ? JsonNode.Parse(File.ReadAllText(f))?["animation"] as JsonArray ?? new JsonArray() : new JsonArray();
+                _animInfo[dir] = anims;
+            }
+            var have = new HashSet<string>();
+            if (asset?.animation != null) foreach (var a in asset.animation) if (a != null) have.Add(a.name);
+            foreach (var node in anims)
+            {
+                var name = (string?)node?["name"];
+                if (name == null || have.Contains(name) || node!["frames"] is not JsonArray frames || frames.Count == 0) continue;
+                var arr = new Il2CppReferenceArray<AnimAssetFrameData>(frames.Count);
+                for (int i = 0; i < frames.Count; i++)
+                {
+                    var fr = frames[i]!;
+                    var sn = (string?)fr["sprite_name"] ?? "Default_00";
+                    if (!dic.ContainsKey(sn)) { var sp = Pose(dir, sn); if (sp != null) dic.Add(sn, sp); }
+                    arr[i] = new AnimAssetFrameData
+                    {
+                        sprite_name = sn,
+                        offsetx = (float?)fr["offsetx"] ?? 0f,
+                        offsety = (float?)fr["offsety"] ?? 0f,
+                        alpha = (float?)fr["alpha"] ?? 1f,
+                        rgb = Color.white,
+                        flip = (bool?)fr["flip"] ?? false,
+                    };
+                }
+                list.Add(new AnimAssetData
+                {
+                    name = name,
+                    frames = arr,
+                    play_speed = (float?)node["play_speed"] ?? 0.4f,
+                    play_mode = (int?)node["play_mode"] ?? 1,
+                    is_reverse = (bool?)node["is_reverse"] ?? false,
+                });
+            }
+        }
+        catch (Exception e) { Plugin.L.LogWarning("[FIELDSPR] custom anims: " + e.Message); }
+        return list;
     }
 
     // FFV pose name -> the cache sprite: same name, else an alias, else a walk / standing pose that faces
