@@ -237,6 +237,12 @@ The system calls still missing (stand-ins that log and move on) are built in the
    the shop closed, ScenarioFlag1 27 on (set by FFI's native shop, so by ours), T3:2 by the script; with S1:27 the
    next talk opens the tonics. Found: FFV's shop keeps purchase limits against normal items only, and
    OwnedItemClient.HasItem / HasImportantItem said false for our key item: the bag is counted directly.
+   Segment 8 **DONE** (2026-12-13). Tested untraced by talking / pressing Action as a player: the Onrac woman
+   sc_e_0030 -> S1:30; the barrel submarine sc_e_0031 -> dive -> Sunken Shrine (map 1098) sc_e_0031_1, S4:134;
+   back up sc_e_0032 -> Onrac; the Slab chest sc_e_0033 -> Rosetta Stone, S1:31; Kraken's orb sc_e_0036 ->
+   battle 343 -> sc_e_0036_2 -> Water, Leviathan, S1:34. Found: the Sunken Shrine's rooms were black with the
+   party inside: its tileset has 2048 tiles, so its roof copies sit 1024 on, not 512 (FfiRoofs now takes the
+   offsets from half the tileset; the Mirage Tower, Map_30111, also has 2048-tile roofs now: check in segment 9).
 9. **Gaia / Waterfall / Lufenia / Mirage Tower / Flying Fortress → Tiamat.** Map_20150 sc_e_0028 / 0029
    (S1:28, 29), Map_20160 sc_e_0035 (S1:33), Map_20090 sc_e_0034 (S1:32), Map_30091 sc_e_0026 (the robot's Warp Cube),
    Map_30111 sc_e_0050 / 0050_2 / 0051 (S1:47), Map_40002 sc_e_0050_1 (**new call** 展望台を覗く, the observatory

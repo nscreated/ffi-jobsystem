@@ -23,13 +23,18 @@ internal static class FfiRoofs
     private static readonly Dictionary<string, List<string>> Roofs = new();
     private static Dictionary<int, string>? _names;
 
-    // a roof copy's tiles: a visible layer's tile + one of these (the tileset's second half, its rows shifted)
-    private static readonly HashSet<int> RoofOffsets = new() { 496, 508, 510, 511, 512, 528 };
+    // a roof copy's tiles: a visible layer's tile + half the tileset + one of these (the tileset's second half,
+    // a little shifted): 496..528 with FFI's 1024-tile sets, 1008..1040 with the 2048-tile ones (map_chip_04_00:
+    // the Sunken Shrine, whose roofs a fixed 512 missed: its rooms stayed black with the party inside)
+    private static readonly int[] RoofShifts = { -16, -4, -2, -1, 0, 16 };
     private const double RoofShare = 0.6;
+    // the 2048-tile sets (the Sunken Shrine): Upper copies only the rooms, 0.56..0.59 of its tiles; the town
+    // interiors that must keep their Ceil (0.571) are 1024-tile sets, the nearest 2048 layer that is no roof 0.468
+    private const double BigSetShare = 0.5;
 
     /// <summary>Serving a tilemap (FfiMaps): its roof layers, Upper / Ceil when hidden in the Tiled data or when at
-    /// least RoofShare of their tiles are a Bottom / Ground tile + a RoofOffsets shift (the Earth Cave's B5 keeps
-    /// them visible). A real upper level (the Sunken Shrine, the Mirage Tower: about 0) is not a roof.</summary>
+    /// least RoofShare of their tiles are a Bottom / Ground tile + a RoofShifts shift from half the tileset (the Earth Cave's
+    /// B5 keeps them visible). A real upper level (the Mirage Tower: about 0) is not a roof.</summary>
     internal static void Note(string mapName, string tilemap)
     {
         var tiles = new Dictionary<string, (JsonArray data, bool hidden)>();
@@ -44,7 +49,16 @@ internal static class FfiRoofs
                 Scan(l["layers"] as JsonArray);
             }
         }
-        try { Scan(JsonNode.Parse(tilemap)?["layers"] as JsonArray); } catch { return; }
+        int half = 512;
+        try
+        {
+            var root = JsonNode.Parse(tilemap);
+            Scan(root?["layers"] as JsonArray);
+            if (root?["tilesets"] is JsonArray ts && ts.Count > 0 && (int?)ts[0]?["tilecount"] is int tc && tc >= 2) half = tc / 2;
+        }
+        catch { return; }
+        var offsets = new HashSet<int>();
+        foreach (var d in RoofShifts) offsets.Add(half + d);
         var roof = new List<string>();
         var why = new List<string>();
         foreach (var name in RoofLayers)
@@ -52,15 +66,15 @@ internal static class FfiRoofs
             if (!tiles.TryGetValue(name, out var t)) continue;
             double share = 0;
             foreach (var src in new[] { "BottomLayer", "GroundLayer" })
-                if (tiles.TryGetValue(src, out var b)) share = Math.Max(share, Share(t.data, b.data));
-            if (t.hidden || share >= RoofShare) { roof.Add(name); why.Add($"{name} {(t.hidden ? "hidden" : "")} {share:0.00}"); }
+                if (tiles.TryGetValue(src, out var b)) share = Math.Max(share, Share(t.data, b.data, offsets));
+            if (t.hidden || share >= (half >= 1024 ? BigSetShare : RoofShare)) { roof.Add(name); why.Add($"{name} {(t.hidden ? "hidden" : "")} {share:0.00}"); }
         }
         if (roof.Count > 0) { Roofs[mapName] = roof; _why[mapName] = string.Join(", ", why); }
     }
 
     private static readonly Dictionary<string, string> _why = new();
 
-    private static double Share(JsonArray roof, JsonArray under)
+    private static double Share(JsonArray roof, JsonArray under, HashSet<int> offsets)
     {
         int n = 0, copy = 0;
         for (int i = 0; i < roof.Count && i < under.Count; i++)
@@ -68,7 +82,7 @@ internal static class FfiRoofs
             int a = (int?)roof[i] ?? 0, b = (int?)under[i] ?? 0;
             if (a <= 1) continue;
             n++;
-            if (RoofOffsets.Contains(a - b)) copy++;
+            if (offsets.Contains(a - b)) copy++;
         }
         return n == 0 ? 0 : (double)copy / n;
     }
