@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Text.Json.Nodes;
 
@@ -91,8 +92,29 @@ internal static class FfiVehicles
             for (int i = 0; i < data.Count; i++)
                 if ((int)data[i]! == 1) { data[i] = Dock; n++; }
         }
+        if (root["layers"]![0]?["data"] is JsonArray first && root["layers"]![0]?["width"] is JsonNode w)
+        {
+            _width = (int)w;
+            _cells = new int[first.Count];
+            for (int i = 0; i < _cells.Length; i++) _cells[i] = (int)first[i]!;
+        }
         Plugin.L.LogInfo($"[VEHICLES] world attributes: {n} dock cells 1 -> {Dock}");
         return root.ToJsonString();
+    }
+
+    // FFI's world attributes as served (rows top-down), for OnRiver
+    private static int[] _cells;
+    private static int _width;
+
+    // true when a world-map position (the player's localPosition) is on one of FFI's river cells (attributes
+    // 10-12: FFI's canoe group, transportation_group 2): the party is in the canoe there (FieldSprites)
+    internal static bool OnRiver(UnityEngine.Vector3 pos)
+    {
+        if (_cells == null || _width <= 0) return false;
+        int x = (int)Math.Floor((pos.x + 2048f) / 16f), y = (int)Math.Floor((2048f - (pos.y + 6f)) / 16f);
+        if (x < 0 || y < 0 || x >= _width) return false;
+        int i = y * _width + x;
+        return i < _cells.Length && _cells[i] >= 10 && _cells[i] <= 12;
     }
 
     // FFI's vehicle ids in its world objects (target_transportation_ids: who a collision or event object applies to;

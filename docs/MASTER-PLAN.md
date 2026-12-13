@@ -181,7 +181,7 @@ coexistence rules in section 2.
   **DONE** (FfiVehicles; docs/PLAN-PHASE6.md stage 4)
 - Mapping onto FFV vehicle types, and boarding / landing rules. **DONE**: ship 1004 (FFV group 2, sails FFI's
   ship layer, boards and lands only at docks), airship 1003 (group 6, flies everywhere, lands only on plains), canoe
-  = FFI's rivers added to the walk layer once FFI's canoe flag is set (no canoe sprite). Submarine calls are
+  = FFI's rivers added to the walk layer once FFI's canoe flag is set (on a river cell FieldSprites shows FFI's canoe, mo_ff1_v102_c00). Submarine calls are
   visual only.
 
 **3.5 World encounters**

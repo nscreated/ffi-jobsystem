@@ -23,6 +23,10 @@ internal sealed class FieldSprites : MonoBehaviour
     private bool _keepFfv;               // that member keeps FFV's sprite
     private Last.Map.FieldController _fc;
     private string _group;               // the FFI sprite set the player got (null: FFV's own)
+    private string _shown;               // the set the player shows now (_group, or the canoe's)
+    private readonly List<SpriteRenderer> _standIns = new();   // the stand-ins' body / head renderers
+    private readonly List<SpriteRenderer> _parts = new();      // the player's (VisualInstanceBody / Head)
+    private string _standInGroup;
 
     internal static void Start()
     {
@@ -38,6 +42,8 @@ internal sealed class FieldSprites : MonoBehaviour
         {
             if (_player == null)
             {
+                StandIn();                                           // in an event after a map load the player is hidden
+                Swap();
                 if (Time.frameCount % 15 != 0) return;
                 _player = UnityEngine.Object.FindObjectOfType<FieldPlayer>();
                 _renderer = null;
@@ -45,28 +51,36 @@ internal sealed class FieldSprites : MonoBehaviour
                 _keepFfv = false;
                 _fc = null;
                 _group = null;
+                _shown = null;
                 if (_player == null) return;
             }
-            if (_renderer == null) _renderer = _player.GetComponentInChildren<SpriteRenderer>();
+            if (_renderer == null)
+            {
+                _renderer = _player.GetComponentInChildren<SpriteRenderer>();
+                Parts(_player, _parts);
+            }
             if (_fc == null) _fc = UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController;
             var cur = _renderer != null ? _renderer.sprite : null;
             if (cur == null) return;
 
             bool ours = cur.name.StartsWith(Tag);
             StandIn();
+            Swap();
             if (Riding(_fc)) return;                                 // a vehicle's sprite: FFV's own (ship, airship)
 
             var (status, job) = Shown(_fc);
-            string key = $"{status}:{job}:{NewCharacters.Promoted}";
+            bool canoe = InCanoe(_player);
+            string key = $"{status}:{job}:{NewCharacters.Promoted}:{canoe}";
             if (key == _applied && (ours || _keepFfv)) return;
             _applied = key;
             _keepFfv = true;                                         // FFV's own sprite for this member / job
-            if (status < NewCharacters.FirstStatus) return;
-            var group = NewCharacters.FieldGroup(job);
+            _shown = null;
+            var group = canoe ? CanoeGroup : status < NewCharacters.FirstStatus ? null : NewCharacters.FieldGroup(job);
             if (group == null) return;
             if (!Apply(_player, group)) { _applied = null; return; }  // not ready yet: retry
             _keepFfv = false;
-            _group = group;
+            _shown = group;
+            if (!canoe) _group = group;
             Plugin.L.LogInfo($"[FIELDSPR] f{Time.frameCount} shown s{status} j{job} -> {group} (was showing '{cur.name}')");
         }
         catch (Exception e)
@@ -79,17 +93,72 @@ internal sealed class FieldSprites : MonoBehaviour
     // While an event script runs (FFI's opening ends with one), FFV hides the player and shows a stand-in,
     // a ResidentPartyEntity at the player's position (the script's entity -1001), with FFV's default sprite:
     // it gets the player's FFI sprite too (checked every frame around the opening's end, else every 15).
+    // After a battle or map load inside an event (FFI's pirates: sc_e_0009_2) the player is hidden, so FindObjectOfType
+    // does not find it and _group is unknown: the stand-in then gets the shown member's sprite directly.
     private void StandIn()
     {
         int every = Opening.Playing || Opening.EndedAgo() < 5f ? 1 : 15;   // every frame around the opening's end
-        if (_group == null || _keepFfv || Time.frameCount % every != 0) return;
+        if (Time.frameCount % every != 0) return;
+        var group = _group;
+        if (_player == null)
+        {
+            var fc = UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController;
+            var (status, job) = Shown(fc);
+            group = status < NewCharacters.FirstStatus ? null : NewCharacters.FieldGroup(job);
+        }
+        else if (_keepFfv) return;
+        if (group == null) return;
+        _standIns.Clear();
+        _standInGroup = group;
         foreach (var e in UnityEngine.Object.FindObjectsOfType<FieldNonPlayer>())
         {
             if (e == null || !e.gameObject.activeInHierarchy || !e.gameObject.name.StartsWith("ResidentPartyEntity")) continue;
             var r = e.GetComponentInChildren<SpriteRenderer>();
+            var parts = new List<SpriteRenderer>();
+            Parts(e, parts);
+            _standIns.AddRange(parts);
             if (r == null || r.sprite == null || r.sprite.name.StartsWith(Tag)) continue;
-            if (Apply(e, _group)) Plugin.L.LogInfo($"[FIELDSPR] f{Time.frameCount} stand-in {e.gameObject.name} -> {_group} (was showing '{r.sprite.name}')");
+            if (Apply(e, group)) Plugin.L.LogInfo($"[FIELDSPR] f{Time.frameCount} stand-in {e.gameObject.name} -> {group} (was showing '{r.sprite.name}'{(_player == null ? ", player hidden" : "")})");
         }
+    }
+
+    // FFV's own event animations (the fanfare's celebration: RightHandUp / LookDown / Default_01 on the stand-in)
+    // put FFV's sprites back on the renderer between our re-applies: every frame, after FFV's update, a sprite
+    // that is not ours becomes our sprite of the same pose (cached by file, so a lookup)
+    private void Swap()
+    {
+        if (_shown != null && !Riding(_fc)) foreach (var r in _parts) Swap(r, _shown);
+        if (_standInGroup == null) return;
+        foreach (var r in _standIns) Swap(r, _standInGroup);
+    }
+
+    // An entity draws with two renderers, VisualInstanceBody and VisualInstanceHead (FFV's fanfare shows Bartz's
+    // head on the second when only the first is replaced); the shadow is left alone
+    private static void Parts(Component e, List<SpriteRenderer> into)
+    {
+        into.Clear();
+        foreach (var r in e.GetComponentsInChildren<SpriteRenderer>(true))
+            if (r != null && r.gameObject.name.StartsWith("VisualInstance")) into.Add(r);
+    }
+
+    private static void Swap(SpriteRenderer r, string group)
+    {
+        if (r == null || r.sprite == null || !r.gameObject.activeInHierarchy) return;
+        var name = r.sprite.name;
+        if (name.StartsWith(Tag)) return;
+        if (name.EndsWith("(Clone)")) name = name.Substring(0, name.Length - 7);
+        var s = Pose(Path.Combine(CacheSprites.CacheRoot, "chara", group.Substring(3, 3), group), name);
+        if (s != null) r.sprite = s;
+    }
+
+    // FFI's canoe (mo_ff1_v102_c00, FFI's transportation 2 asset 14): FFI's rivers are walkable with the canoe
+    // (FfiVehicles.Transport), so on a river cell of FFI's world map the party shows the canoe instead
+    private const string CanoeGroup = "mo_ff1_v102_c00";
+    private static bool InCanoe(FieldPlayer p)
+    {
+        if (!FfiMaps.On) return false;
+        try { return UserDataManager.Instance().CurrentMapId == WorldMap.MapId && FfiVehicles.OnRiver(p.transform.localPosition); }
+        catch { return false; }
     }
 
     // In a vehicle (or boarding: -1) the player shows the vehicle's sprite; walking is transportation 1. Back on foot
