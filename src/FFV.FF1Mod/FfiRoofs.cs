@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text.Json.Nodes;
 using UnityEngine;
@@ -6,9 +7,9 @@ using Last.Management;
 namespace FFV.FF1Mod;
 
 /// <summary>
-/// FFI's roofs (MapEntryRoofControl). 24 of FFI's maps (Castle Cornelia, the Western Keep, the Chaos Shrine, the
-/// Earth Cave...) carry a roof copy of their tiles: UpperLayer / CeilLayer, hidden in the Tiled data
-/// (visible false), the same tiles from the tileset's second half, where a room's inside is drawn black. FFI shows
+/// FFI's roofs (MapEntryRoofControl). Many of FFI's maps (Castle Cornelia, the Western Keep, the Chaos Shrine, the
+/// Earth Cave...) carry a roof copy of their tiles: UpperLayer / CeilLayer, the same tiles from the tileset's
+/// second half, where a room's inside is drawn black (hidden in the Tiled data on 24 maps, visible on others). FFI shows
 /// them while the party walks outside the rooms (on the upper level: object layer 2, ToUpper) and hides them inside
 /// (ToBottom, layer 0). FFV draws every tile layer of a map as its own renderer at a fixed depth (Bottom z 350,
 /// Ground 250, Upper 150, Ceil 50) and the party's level as its z (349 on Bottom, 149 on Upper): so the roof
@@ -22,24 +23,54 @@ internal static class FfiRoofs
     private static readonly Dictionary<string, List<string>> Roofs = new();
     private static Dictionary<int, string>? _names;
 
-    /// <summary>Serving a tilemap (FfiMaps): its hidden roof layers.</summary>
+    // a roof copy's tiles: a visible layer's tile + one of these (the tileset's second half, its rows shifted)
+    private static readonly HashSet<int> RoofOffsets = new() { 496, 508, 510, 511, 512, 528 };
+    private const double RoofShare = 0.6;
+
+    /// <summary>Serving a tilemap (FfiMaps): its roof layers, Upper / Ceil when hidden in the Tiled data or when at
+    /// least RoofShare of their tiles are a Bottom / Ground tile + a RoofOffsets shift (the Earth Cave's B5 keeps
+    /// them visible). A real upper level (the Sunken Shrine, the Mirage Tower: about 0) is not a roof.</summary>
     internal static void Note(string mapName, string tilemap)
     {
-        var hidden = new List<string>();
+        var tiles = new Dictionary<string, (JsonArray data, bool hidden)>();
         void Scan(JsonArray? layers)
         {
             if (layers == null) return;
             foreach (var l in layers)
             {
                 if (l == null) continue;
-                if ((string?)l["type"] == "tilelayer" && RoofLayers.Contains((string?)l["name"] ?? "")
-                    && l["visible"] is JsonValue v && v.TryGetValue<bool>(out bool vis) && !vis)
-                    hidden.Add((string)l["name"]!);
+                if ((string?)l["type"] == "tilelayer" && l["data"] is JsonArray d)
+                    tiles[(string?)l["name"] ?? ""] = (d, l["visible"] is JsonValue v && v.TryGetValue<bool>(out bool vis) && !vis);
                 Scan(l["layers"] as JsonArray);
             }
         }
         try { Scan(JsonNode.Parse(tilemap)?["layers"] as JsonArray); } catch { return; }
-        if (hidden.Count > 0) Roofs[mapName] = hidden;
+        var roof = new List<string>();
+        var why = new List<string>();
+        foreach (var name in RoofLayers)
+        {
+            if (!tiles.TryGetValue(name, out var t)) continue;
+            double share = 0;
+            foreach (var src in new[] { "BottomLayer", "GroundLayer" })
+                if (tiles.TryGetValue(src, out var b)) share = Math.Max(share, Share(t.data, b.data));
+            if (t.hidden || share >= RoofShare) { roof.Add(name); why.Add($"{name} {(t.hidden ? "hidden" : "")} {share:0.00}"); }
+        }
+        if (roof.Count > 0) { Roofs[mapName] = roof; _why[mapName] = string.Join(", ", why); }
+    }
+
+    private static readonly Dictionary<string, string> _why = new();
+
+    private static double Share(JsonArray roof, JsonArray under)
+    {
+        int n = 0, copy = 0;
+        for (int i = 0; i < roof.Count && i < under.Count; i++)
+        {
+            int a = (int?)roof[i] ?? 0, b = (int?)under[i] ?? 0;
+            if (a <= 1) continue;
+            n++;
+            if (RoofOffsets.Contains(a - b)) copy++;
+        }
+        return n == 0 ? 0 : (double)copy / n;
     }
 
     private static int _map = -1;
@@ -71,9 +102,9 @@ internal static class FfiRoofs
             }
             if (_roof.Count == 0) return;
             _shown = null;
-            Plugin.L.LogInfo($"[ROOFS] map {map} ({Name(map)}): roof layers {string.Join(", ", layers)} ({_roof.Count} renderers)");
+            Plugin.L.LogInfo($"[ROOFS] map {map} ({Name(map)}): roof layers {_why.GetValueOrDefault(Name(map))} ({_roof.Count} renderers)");
         }
-        if (_player == null) _player = Object.FindObjectOfType<Last.Entity.Field.FieldPlayer>();
+        if (_player == null) _player = UnityEngine.Object.FindObjectOfType<Last.Entity.Field.FieldPlayer>();
         var pl = _player;
         if (pl == null) return;
         bool outside = pl.transform.position.z < 200f;

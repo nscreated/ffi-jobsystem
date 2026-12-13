@@ -186,6 +186,13 @@ The system calls still missing (stand-ins that log and move on) are built in the
    0020 (S1:20), sc_e_0021 (battle 345, Lich), 0021_2 (S1:21, 黄色クリスタル点灯). Map_30041 sc_e_0018 (Sage, S1:18),
    Map_20101 sc_e_0019 (S1:19). **New call:** the crystal lighting calls set the milestone (JobSystem.Milestone)
    and give the summon (decision 6), with FFI's crystal message; Earth -> Odin.
+   **In progress** (2026-12-13): FfiCrystals does the four crystal calls (Earth -> Odin 439, Fire -> Carbuncle 437,
+   Water -> Leviathan 441, Wind -> Phoenix 440) and クラスチェンジ (Bahamut milestone, Bahamut 442): milestone, summon
+   (AddOwnedMagic), a "Learned <summon>!" notice (MSG_SYSTEM_057) for 3 s. Tested: Lich sc_e_0021 traced and
+   untraced -> S1:21, milestone Earth, Odin, the tier-1 jobs released. Found on the way: B5 keeps its roof copy
+   visible (FfiRoofs now also detects a roof copy by its tiles: 60% are a lower layer's tile + 496..528); a scene's
+   party stand-ins each get their own member's sprite (they all got the leader's), checked every frame through
+   residentPartyEntityList; RUNAT places the party through FieldEntity.Init (cell and level, not just the transform).
 5. **Canal, canoe, Gulg → Marilith.** World sc_e_0015_1 (canal opens), Map_20051 sc_e_0015 / 0015_2 (Nitro Powder,
    S1:15); Map_20110 sc_e_0022 (canoe, S1:22: done in stage 4); Map_30051 sc_e_0023 (battle 344, Marilith),
    0023_2 (S1:23, 赤色クリスタル点灯: Fire, Carbuncle).

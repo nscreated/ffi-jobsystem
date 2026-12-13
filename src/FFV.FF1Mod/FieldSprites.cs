@@ -24,9 +24,8 @@ internal sealed class FieldSprites : MonoBehaviour
     private Last.Map.FieldController _fc;
     private string _group;               // the FFI sprite set the player got (null: FFV's own)
     private string _shown;               // the set the player shows now (_group, or the canoe's)
-    private readonly List<SpriteRenderer> _standIns = new();   // the stand-ins' body / head renderers
+    private readonly List<(SpriteRenderer r, string group)> _standIns = new();   // the stand-ins' body / head renderers, each with its member's group
     private readonly List<SpriteRenderer> _parts = new();      // the player's (VisualInstanceBody / Head)
-    private string _standInGroup;
 
     internal static void Start()
     {
@@ -105,29 +104,66 @@ internal sealed class FieldSprites : MonoBehaviour
     // does not find it and _group is unknown: the stand-in then gets the shown member's sprite directly.
     private void StandIn()
     {
-        int every = Opening.Playing || Opening.EndedAgo() < 5f ? 1 : 15;   // every frame around the opening's end
-        if (Time.frameCount % every != 0) return;
-        var group = _group;
-        if (_player == null)
+        if (_player != null && _keepFfv) return;
+        var fc = _fc ?? UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController;
+        var resident = fc?.residentPartyEntityList;
+        if (resident == null) return;
+        if (resident.Pointer != _residentList) { _residentList = resident.Pointer; _standInApplied.Clear(); _standInCount = -1; }
+        // every frame, through FieldController's own list (cheap): a member who appears and walks out of the
+        // leader (the party forming up) gets its sprite on its first frame, not at the next scan
+        bool changed = false;
+        int active = 0;
+        for (int i = 0; i < resident.Count; i++)
         {
-            var fc = UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController;
-            var (status, job) = Shown(fc);
-            group = status < NewCharacters.FirstStatus ? null : NewCharacters.FieldGroup(job);
-        }
-        else if (_keepFfv) return;
-        if (group == null) return;
-        _standIns.Clear();
-        _standInGroup = group;
-        foreach (var e in UnityEngine.Object.FindObjectsOfType<FieldNonPlayer>())
-        {
-            if (e == null || !e.gameObject.activeInHierarchy || !e.gameObject.name.StartsWith("ResidentPartyEntity")) continue;
+            var e = resident[i];
+            if (e == null || !e.gameObject.activeInHierarchy) continue;
+            active++;
             var r = e.GetComponentInChildren<SpriteRenderer>();
+            // once per stand-in: afterwards FFV's own poses (the fanfare's RightHandUp) are Swap's job, per frame
+            if (_standInApplied.Contains(e.Pointer)) continue;
+            if (r == null || r.sprite == null || r.sprite.name.StartsWith(Tag)) continue;
+            // the stand-in of party member i (the script's entity -1001 - i): residentPartyEntityList is in party order
+            var (status, job) = Member(i);
+            var group = status < NewCharacters.FirstStatus ? null : NewCharacters.FieldGroup(job);
+            if (group == null) continue;
+            if (Apply(e, group))
+            {
+                changed = true;
+                _standInApplied.Add(e.Pointer);
+                Plugin.L.LogInfo($"[FIELDSPR] f{Time.frameCount} stand-in {e.gameObject.name} (member {i + 1}) -> {group} (was showing '{r.sprite.name}'{(_player == null ? ", player hidden" : "")})");
+            }
+        }
+        if (!changed && active == _standInCount) return;
+        _standInCount = active;
+        _standIns.Clear();
+        for (int i = 0; i < resident.Count; i++)
+        {
+            var e = resident[i];
+            if (e == null || !e.gameObject.activeInHierarchy) continue;
+            var (status, job) = Member(i);
+            var group = status < NewCharacters.FirstStatus ? null : NewCharacters.FieldGroup(job);
+            if (group == null) continue;
             var parts = new List<SpriteRenderer>();
             Parts(e, parts);
-            _standIns.AddRange(parts);
-            if (r == null || r.sprite == null || r.sprite.name.StartsWith(Tag)) continue;
-            if (Apply(e, group)) Plugin.L.LogInfo($"[FIELDSPR] f{Time.frameCount} stand-in {e.gameObject.name} -> {group} (was showing '{r.sprite.name}'{(_player == null ? ", player hidden" : "")})");
+            foreach (var p in parts) _standIns.Add((p, group));
         }
+    }
+
+    private int _standInCount = -1;
+    private IntPtr _residentList;                                   // the map's residentPartyEntityList (a new map: a new list)
+    private readonly HashSet<IntPtr> _standInApplied = new();
+
+    // party member slot (corpsList order) -> that owned character's status and job
+    private static (int status, int job) Member(int slot)
+    {
+        var u = UserDataManager.Instance();
+        var corps = u?.corpsList;
+        var list = u?.OwnedCharacterList;
+        if (corps == null || list == null || slot < 0 || slot >= corps.Count) return (0, 0);
+        int id = corps[slot].CharacterId;
+        for (int i = 0; i < list.Count; i++)
+            if (list[i] != null && list[i].Id == id) return (list[i].characterStatusId, list[i].JobId);
+        return (0, 0);
     }
 
     // FFV's own event animations (the fanfare's celebration: RightHandUp / LookDown / Default_01 on the stand-in)
@@ -136,8 +172,7 @@ internal sealed class FieldSprites : MonoBehaviour
     private void Swap()
     {
         if (_shown != null && !Riding(_fc)) foreach (var r in _parts) Swap(r, _shown);
-        if (_standInGroup == null) return;
-        foreach (var r in _standIns) Swap(r, _standInGroup);
+        foreach (var (r, g) in _standIns) Swap(r, g);
     }
 
     // An entity draws with two renderers, VisualInstanceBody and VisualInstanceHead (FFV's fanfare shows Bartz's
