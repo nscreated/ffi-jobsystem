@@ -1,0 +1,119 @@
+# Phase 6 plan: flags, events, story chain, ending
+
+Detailed plan for MASTER-PLAN Phase 6 (written 2026-12-12). Each stage ends with a build, an autotest and a push.
+The status of each stage is kept here and mirrored in MASTER-PLAN.
+
+## What the recon found (2026-12-12)
+
+- **Scripts.** FFI has 556 event scripts in its map packages, and they use FFV's script format.
+  - By kind: map 135, e 96 (story events), t 86 (treasure), npc 84, g 50 (gimmicks), enc 32 (forced battles),
+    war 29 (warps), hol 20 (holes / teleports), sty 7 (inns), itm 6, chu 6, and five one-offs.
+  - The vocabulary is small. The common mnemonics are SetPuppet, PlayAnim, Call, Move, Wait, Msg, Hide, Branch,
+    SetPos, SysCall, Show, PlaySE, Fade, SetEntities, Orient, SetFlag, MoveTo, ChangeMap, Encount and TreasureBox.
+  - FFV's interpreter is shared across the Pixel Remasters and already runs FFI's opening, inns and churches.
+- **Ids inside scripts that must become ours:**
+  - Flags:
+    - ScenarioFlag1 0–49 (50 flags);
+    - ScenarioFlag4 133–159 (27);
+    - in SetFlag only: TreasureFlag1 0–20, TreasureFlag2 244–508, TreasureFlag3 1–8.
+  - Branch tests ScenarioFlag1, MapLocalVariable or MessageSelection.
+  - Items: GetItem, UseItem and TreasureBox name FFI content ids (key items 45–59, Excalibur 92). They become
+    ours through FfiItemRows.ContentMap.
+  - Battles: Encount and EncountBoss name an FFI monster party, which becomes 1000 + id. The script to continue
+    with is named in sValues and keeps FFI's name.
+  - Already remapped by FfiScripts: maps, sounds, music, text and gil tags.
+- **System calls (SysCall).** FFI-only ones:
+  - MapEntryRoofControl (155 uses) and "roof open" (23): FFI's roofs;
+  - vehicles: get ship, canoe, airship; submarine dive / rise;
+  - the four crystals lighting;
+  - class change; the Caravan and Bottled Faerie shops; the observatory view;
+  - the opening and ending messages and the staff roll.
+- **Who appears is decided by scripts.** Entity properties carry no flag conditions. Each map's `sc_map_*`
+  entry script shows, hides or swaps entity sets (SetEntities `ev_e_*`) by flags. FfiMaps drops the `ev_e_*`
+  sets and every script except inns and churches today.
+- **Text** is done: all of FFI's story and system text loads as `MSG_FF1_*` (FfiMaps.Messages).
+
+## Decisions (from the plan's rules)
+
+1. **FFI's story, events and text as they are**, translated id by id (rule 1: add, never overwrite). FFV's
+   pacing is not imposed. This closes the open decision "How closely to follow FFI's story text".
+2. **FFI flag block.** FFI's flags move into a block of our own, never FFV's indices. Size and place come from a
+   runtime probe (stage 1). The first choice is ScenarioFlag4 above FFV's use. The milestones (224–228) stay
+   where they are and are set by the crystal events.
+3. **One translator.** `FfiScripts.Remap` handles every id-bearing operand. A script runs once its kind is
+   allowed. Kinds are enabled one at a time, each with a test.
+4. **FFI-only system calls** are added to FFV's SystemCallTable under FFI's names (as the opening's are). Each one
+   does the nearest FFV thing (vehicles through FFV's transportation data, crystals by setting the milestone).
+5. **FFV's party scripts** (JoinButz…, SaveCorps / RestoreCorps) never run on the FFI party. FFI's scripts don't
+   contain them; a guard logs and skips them if one is reached in FFI mode.
+6. **Summon story rewards** (ITEMS.md decision 7), given with the crystal or boss event's message:
+   - Lich (Earth) → Odin (Lv4);
+   - Marilith (Fire) → Carbuncle (Lv4);
+   - the Sunken Shrine's mermaids → Syldra (Lv4);
+   - Bahamut's class change → Bahamut;
+   - Kraken (Water) → Leviathan (Lv5);
+   - Tiamat (Wind) → Phoenix (Lv5).
+
+## Stages
+
+### Stage 1: flag block and translator core (6.2)
+- Probe: the size of each DataStorage category, and which ScenarioFlag indices FFV's own scripts use (scan
+  FFV's map packages at runtime, log only).
+- Registry: FFI ScenarioFlag1 n and ScenarioFlag4 n each map to a fixed offset in our block. FFI's
+  script-set TreasureFlags map into kTreasureFlag2 / 3 above FFV's use, or into our treasure block (300+). The
+  mapping goes in MASTER-PLAN section 5.
+- `FfiScripts.Remap`:
+  - SetFlag / Branch flag categories and indices;
+  - GetItem / UseItem / TreasureBox content;
+  - Encount / EncountBoss party.
+- Test: the Remap of every FFI script runs offline without unknown ids. Run it as a generator-side check
+  (python mirror) that lists anything not mapped.
+
+### Stage 2: map entry scripts and entity sets (6.3)
+- Keep the `ev_e_*` entity sets: their people go through PersonEntity, their scripts are remapped.
+- Allow `sc_map_*`. MapEntryRoofControl and "roof open" become system calls: the nearest FFV roof behaviour,
+  or a no-op that lets the script continue.
+- Test: Corneria and Castle Cornelia load, with the right people and no hang.
+
+### Stage 3: people and plain events (6.3)
+- Allow `sc_npc_*`, `sc_t_*` (treasure guarded by a battle), `sc_g_*`, `sc_war_*`, `sc_hol_*`, `sc_enc_*`,
+  `sc_itm_*`, `sc_dwa_*`, `sc_tp_*`, `sc_telepor_cache`.
+- Forced battles (object type 2) and FFI's warp tiles kept.
+- Test: a scripted person talks; a guarded chest fights, then gives its item; a warp tile works.
+
+### Stage 4: vehicles (3.4, needed by the story)
+- Recon FFV's transportation data (ship, airship, chocobo, submarine) and how FFV's scripts grant vehicles.
+- FFI's ship → FFV's ship; airship → airship; canoe → the nearest FFV vehicle that crosses rivers (decide
+  from recon); submarine dive at Onrac.
+- The get-ship / canoe / airship system calls grant them.
+- Test: board and sail the ship from Pravoka.
+
+### Stage 5: story chain (6.4), in FFI's order, each segment tested with a start-map test
+1. Garland (Chaos Shrine) → the princess returns → the king builds the bridge.
+2. Pravoka's pirates → ship.
+3. Elfheim / Matoya / Western Keep (Crown, Crystal Eye, Jolt Tonic, Mystic Key).
+4. Melmond / Sage's Cave / Cavern of Earth → Lich, Earth crystal (milestone Earth, Odin).
+5. Nitro Powder → canal; Crescent Lake → canoe; Mount Gulg → Marilith (Fire, Carbuncle).
+6. Ice Cavern → Levistone → airship.
+7. Citadel of Trials → Rat's Tail → Bahamut's class change (milestone Bahamut, Bahamut).
+8. Onrac → Oxyale, submarine → Sunken Shrine (Syldra) → Kraken (Water, Leviathan).
+9. Gaia / Waterfall / Lufenia / Mirage Tower / Flying Fortress → Tiamat (Wind, Phoenix).
+10. Chaos Shrine 2000 years ago → Chaos.
+- Crystal system calls set the milestones (JobSystem), so the job unlocks follow the story.
+
+### Stage 6: ending and credits (6.5)
+- FFI's ending and staff-roll system calls, using the extractor's `endroll` cache.
+- Back to the title.
+
+### Out of scope here
+Saves (7.1), minimap icons revealed by flags (3.2), playthrough checks (7.2).
+
+## Status
+| Stage | Status |
+|---|---|
+| 1 Flag block, translator core | NEXT |
+| 2 Map entry scripts | PLANNED |
+| 3 People and plain events | PLANNED |
+| 4 Vehicles | PLANNED |
+| 5 Story chain | PLANNED |
+| 6 Ending | PLANNED |

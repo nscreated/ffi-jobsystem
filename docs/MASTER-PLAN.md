@@ -323,7 +323,7 @@ coexistence rules in section 2.
   (`FfiMapRows.Encounters`), applied with `[Monsters] Ffi = On`; towns have none. **DONE** (2026-12-12; tested:
   Marsh Cave, Ghouls and Zombies on FFI's own background).
 
-### Phase 6 — Items, story and progression (PLANNED)
+### Phase 6 — Items, story and progression (NEXT; detailed plan: docs/PLAN-PHASE6.md)
 
 **6.1 Items and equipment** — moved to 5.0.
 
