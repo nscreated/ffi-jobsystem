@@ -100,7 +100,7 @@ internal sealed class AutoTest : MonoBehaviour
         if (Battle.Value > 0 || Walk.Value || scripted) BattleLog.Patch();
         if ((scripted || Vehicle.Value.Length > 0) && Trace.Value) ScriptTrace.Patch();
         if (Vehicle.Value.Length > 0) XrefRecon.Run();
-        if ((Battle.Value > 0 || scripted) && Cast.Value.Length > 0) SpellTest.Patch(Cast.Value);
+        if ((Battle.Value > 0 || scripted || PathEntry.Value.Length > 0) && Cast.Value.Length > 0) SpellTest.Patch(Cast.Value);   // a walk can meet a scene's battle
         if (OpenMap.Value) PatchGps();
         PatchNoSave();
         try { IL2CPPChainloader.AddUnityComponent<AutoTest>(); }
