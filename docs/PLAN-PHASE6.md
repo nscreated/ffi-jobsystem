@@ -255,6 +255,8 @@ The system calls still missing (stand-ins that log and move on) are built in the
    never finished loading: its near layer's scope mask (map_near_sc_e_0050) is now ported with the far groups;
    展望台を覗く (FfiObservatory) waits for a key while the map shows FFI's world through the scope. Tests gained
    GIVE (contents into the bag).
+   **DONE** (2026-12-13): Tiamat's orb sc_e_0037 (map 1112, talked to) -> battle 342 -> sc_e_0037_2 -> Wind,
+   Phoenix, S1:35; the crystal room draws right (the 2048-tile roof rule, segment 8).
 10. **Chaos.** Map_30011 sc_e_0038 (S1:36, into the past); Map_30121 sc_e_0039 (S1:37), the four fiends again
     (sc_e_0040..0043, battles 338..341, S1:38..41), sc_e_0044 (battle 346, Chaos) -> stage 6.
 - Guard: FFV's party scripts (JoinButz..., SaveCorps / RestoreCorps) are skipped with a log in FFI mode (decision 5),
