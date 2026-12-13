@@ -59,10 +59,45 @@ internal static class FfiScripts
                 case "PlaySE": case "SyncSE":
                     if (_se.Contains(I(0))) iv[0] = IdBase + I(0);
                     break;
+                case "SetFlag":                                    // (index) [category]
+                    Flag(m, iv, 0, 0, name);
+                    break;
+                case "Branch":                                     // (index, value, target) [category, op, imm | category]
+                    Flag(m, iv, 0, 0, name);
+                    if ((string?)m["operands"]!["sValues"]![2] is { } rhs && rhs.Contains("Flag")) Flag(m, iv, 1, 2, name);
+                    break;
+                case "GetItem": case "UseItem":                    // (content, count): FFI's content -> ours
+                    if (Content(I(0)) is int c) iv[0] = c;
+                    else Unmapped(name, $"{m["mnemonic"]} content {I(0)}");
+                    break;
+                case "Encount": case "EncountBoss":                // (party, ...): FFI's monster party -> 1000 + id
+                    iv[0] = IdBase + I(0);
+                    break;
             }
         }
         return js.ToJsonString();
     }
+
+    // a flag operand: the category in sValues[cat], the index in iValues[idx], both to FFI's block (FfiFlags)
+    private static void Flag(JsonNode m, JsonArray iv, int idx, int cat, string name)
+    {
+        var sv = m["operands"]!["sValues"]!.AsArray();
+        string c = (string?)sv[cat] ?? "";
+        if (!c.Contains("Flag")) return;
+        var to = FfiFlags.Map(c, (int)iv[idx]!);
+        if (to == null) { Unmapped(name, $"{m["mnemonic"]} {c} {(int)iv[idx]!}"); return; }
+        sv[cat] = to.Value.Category;
+        iv[idx] = to.Value.Index;
+    }
+
+    private static Dictionary<int, int>? _content;
+    private static int? Content(int ffi)
+    {
+        if (_content == null) { _content = new(); foreach (var (f, o) in FfiItemRows.ContentMap) _content[f] = o; }
+        return _content.TryGetValue(ffi, out var c) ? c : null;
+    }
+
+    private static void Unmapped(string script, string what) => Plugin.L.LogWarning($"[SCRIPTS] {script}: {what} has no mapping (left as FFI's)");
 
     // a church's script, rebuilt on FFI's: the greeting with the price (SetGilTag: FFI's group, remapped by
     // Remap like an inn's), Yes -> pay -> a hint; No -> a blessing; too little gil -> FFI's inn line

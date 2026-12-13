@@ -56,7 +56,14 @@ The status of each stage is kept here and mirrored in MASTER-PLAN.
 
 ## Stages
 
-### Stage 1: flag block and translator core (6.2)
+### Stage 1: flag block and translator core (6.2) — DONE
+Result: scenario flags are one 1024-bit space (ScenarioFlag1 n = bit n, ScenarioFlag2 n = bit 256 + n ...).
+FFV's 2630 map scripts use bits 0–448, ScenarioFlag3 0–15 and ScenarioFlag4 126–233, so the milestones (which
+were in ScenarioFlag4 224–228, bits FFV uses) moved to ScenarioFlag3 224–228, and FFI's flags went to
+ScenarioFlag3 64–255 (FfiFlags). `TreasureBox` takes the chest's entity id (no remap); EncountBoss takes
+(party, cell x, cell y). An offline audit of all 556 scripts finds no unmapped flag; every GetItem / UseItem
+content is in ContentMap.
+
 - Probe: the size of each DataStorage category, and which ScenarioFlag indices FFV's own scripts use (scan
   FFV's map packages at runtime, log only).
 - Registry: FFI ScenarioFlag1 n and ScenarioFlag4 n each map to a fixed offset in our block. FFI's
@@ -111,8 +118,8 @@ Saves (7.1), minimap icons revealed by flags (3.2), playthrough checks (7.2).
 ## Status
 | Stage | Status |
 |---|---|
-| 1 Flag block, translator core | NEXT |
-| 2 Map entry scripts | PLANNED |
+| 1 Flag block, translator core | DONE (2026-12-12) |
+| 2 Map entry scripts | NEXT |
 | 3 People and plain events | PLANNED |
 | 4 Vehicles | PLANNED |
 | 5 Story chain | PLANNED |

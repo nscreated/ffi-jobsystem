@@ -328,8 +328,9 @@ coexistence rules in section 2.
 **6.1 Items and equipment** — moved to 5.0.
 
 **6.2 Flags and text**
-- An FFI flag block in the registry. **PLANNED**
-- FFI dialogue and system text as `MSG_FF1_*` keys. **PLANNED**
+- An FFI flag block in the registry: ScenarioFlag3 64–255 (FfiFlags; scenario flags share one 1024-bit space, so
+  FFV's own use was scanned from its 2630 map scripts). **DONE** (2026-12-12)
+- FFI dialogue and system text as `MSG_FF1_*` keys. **DONE** (FfiMaps.Messages, since 5.1)
 
 **6.3 Event scripts**
 - Recon: FFI's and FFV's script formats. **DONE**: the formats are the same; FFV ran FFI's opening script with only
@@ -404,7 +405,8 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | attribute group, condition group | 3001+ (rows 10001+) | |
 | species group | 101+ (rows 1001+) | |
 | game flag | `[Game] Current = FFI` | GameContext: FFI presentation (music, backgrounds, spell effects, jobs) |
-| story flags | ScenarioFlag4 224–228 | FFI milestones Earth, Bahamut, Fire, Water, Wind (JobSystem); FFI flag block = ScenarioFlag4 192–255 |
+| story flags | ScenarioFlag3 64–255 | FFI ScenarioFlag1 n → ScenarioFlag3 64 + n, FFI ScenarioFlag4 n (133–159) → ScenarioFlag3 n, milestones Earth, Bahamut, Fire, Water, Wind → 224–228 (JobSystem; ScenarioFlag4 224–228 before 2026-12-12, moved on load). FFV's scripts use scenario bits 0–448, ScenarioFlag3 0–15, ScenarioFlag4 126–233 (FfiFlags) |
+| script treasure flags | kTreasureFlag1 300–812, 900–950 | FFI's scripted chests keep their chest flag (300 + n); key-item marks 900–911 (FFI TreasureFlag2 244–255), 920+ (TreasureFlag3), 950 (TreasureFlag1 0) |
 | learning / exp_table | 1001 | Knight's 7th ability: White Magic Lv. 3 at 990 ABP |
 | content (job abilities) | 7001+ | 7001 Knight's White Magic Lv. 3 (copy of 926) |
 | ability / content (spells) | 7101–7131, blanks 7181–7200 | FFI spells of the magic plan (docs/MAGIC.md); blank list cells |

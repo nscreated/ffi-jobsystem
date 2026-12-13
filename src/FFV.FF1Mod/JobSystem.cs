@@ -12,7 +12,7 @@ namespace FFV.FF1Mod;
 // FFI job progression (docs/JOB-PROGRESSION-SPEC.md) for the new characters (status 7..11) while the game is FFI.
 // [Jobs] Progression = FFI | Off (default FFI).
 //   Milestones  Earth (Lich), Bahamut, Fire (Marilith), Water (Kraken), Wind (Tiamat): FFI flag block, story
-//               flags ScenarioFlag4 224..228 (saved with the game). Set by FFI's story events later (6.3);
+//               flags ScenarioFlag3 224..228 (saved with the game; FfiFlags; ScenarioFlag4 224..228 before 2026-12-12, moved by Upkeep). Set by FFI's story events later (6.3);
 //               tests set them with [AutoTest] Milestones.
 //   Released    the six starting jobs; Earth adds the 12 tier-1 jobs, Fire Geomancer and Dancer, Water
 //               Freelancer, Wind Mime (FFV's own release list, global). FFV's initial Freelancer is withdrawn
@@ -26,7 +26,7 @@ internal sealed class JobSystem : MonoBehaviour
     internal static bool Active => On && GameContext.Ffi && FfiGame();
 
     [Flags] internal enum Milestone { None = 0, Earth = 1, Bahamut = 2, Fire = 4, Water = 8, Wind = 16 }
-    private const int FlagBase = 224;   // ScenarioFlag4 bits 224..228 = the five milestones (FFI flag block, MASTER-PLAN 5)
+    private const int FlagBase = FfiFlags.Milestones;   // ScenarioFlag3 224..228 = the five milestones (FFI flag block, FfiFlags)
 
     // FFV job ids
     internal const int Freelancer = 1, Thief = 2, Monk = 3, RedMage = 4, WhiteMage = 5, BlackMage = 6, Knight = 7, Ninja = 8,
@@ -96,7 +96,7 @@ internal sealed class JobSystem : MonoBehaviour
         if (ds == null) return Milestone.None;
         var m = Milestone.None;
         for (int i = 0; i < 5; i++)
-            if (ds.Get(Last.Interpreter.DataStorage.Category.kScenarioFlag4, FlagBase + i) != 0) m |= (Milestone)(1 << i);
+            if (ds.Get(Last.Interpreter.DataStorage.Category.kScenarioFlag3, FlagBase + i) != 0) m |= (Milestone)(1 << i);
         return m;
     }
     internal static bool Has(Milestone m) => (Milestones() & m) == m;
@@ -106,7 +106,7 @@ internal sealed class JobSystem : MonoBehaviour
         var ds = Last.Interpreter.DataStorage.instance;
         if (ds == null) return;
         for (int i = 0; i < 5; i++)
-            if (((int)m & (1 << i)) != 0) ds.Set(Last.Interpreter.DataStorage.Category.kScenarioFlag4, FlagBase + i, on ? 1 : 0);
+            if (((int)m & (1 << i)) != 0) ds.Set(Last.Interpreter.DataStorage.Category.kScenarioFlag3, FlagBase + i, on ? 1 : 0);
         L($"milestone {m} = {on} -> {Milestones()}");
     }
 
@@ -216,6 +216,17 @@ internal sealed class JobSystem : MonoBehaviour
 
     private static void Upkeep(UserDataManager u)
     {
+        // milestones saved before 2026-12-12 sat in ScenarioFlag4 224..228, bits FFV's own scripts use: move them
+        // (an FFI game only, where FFV's scripts never run)
+        var ds = Last.Interpreter.DataStorage.instance;
+        if (ds != null && GameContext.Ffi)
+            for (int i = 0; i < 5; i++)
+                if (ds.Get(Last.Interpreter.DataStorage.Category.kScenarioFlag4, 224 + i) != 0)
+                {
+                    ds.Set(Last.Interpreter.DataStorage.Category.kScenarioFlag3, FlagBase + i, 1);
+                    ds.Set(Last.Interpreter.DataStorage.Category.kScenarioFlag4, 224 + i, 0);
+                    L($"milestone {(Milestone)(1 << i)} moved to ScenarioFlag3 {FlagBase + i}");
+                }
         CapAll(u);
         NewCharacters.Promote(Has(Milestone.Bahamut));
         var m = Milestones();
