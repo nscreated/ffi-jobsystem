@@ -316,6 +316,7 @@ internal sealed class WorldMap : MonoBehaviour
             if (name == "tilemap") text = FarToOwnGroup(FinalFrames(RenameTileset(text), bridge, "bridge"));
             if (name == "transportation") { _transport = text; text = FfiMaps.On ? FfiVehicles.Transport(text, false) : PadTransportation(text); }
             if (name == "encount_grid") text = EncounterCells(text);
+            if (name == "attribute" && FfiMaps.On) text = FfiVehicles.Attributes(text);
             AddText($"{Root}Map_10010/Map_10010/{name}", text);
         }
 

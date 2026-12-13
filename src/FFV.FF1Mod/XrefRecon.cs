@@ -11,7 +11,9 @@ internal static class XrefRecon
 {
     private static readonly (System.Type t, string m)[] Targets =
     {
-        (typeof(Last.Interpreter.Instructions.External.Vehicle), "SetVehicle"),
+        (typeof(Last.Map.FieldController), "CanLand"),
+        (typeof(Last.Map.FieldController), "UpdateStateSwitchLandable"),
+        (typeof(Last.Map.FieldController), "TransportationLanding"),
         (typeof(Last.Map.FieldController), "BoardingTransportationAction"),
         (typeof(Last.Map.FieldController), "SetupTransportationMapObject"),
         (typeof(Last.Map.FieldController), "TransportationDownloadData"),

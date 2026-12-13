@@ -17,7 +17,7 @@ namespace FFV.FF1Mod;
 internal static class FfiVehicles
 {
     // FFI's ship and airship: copies of FFV's ship (2) and airship (7) rows with FFI's landing groups (the ship
-    // lands only on a dock, attribute 1 or 10; the airship only on plains, 4) and release flags of their own
+    // lands only on a dock, attribute 1 (served as Dock) or 10; the airship only on plains, 4) and release flags of their own
     // (kTreasureFlag1 922, 923; FFV's vehicles use 900-919). No takeoff / landing scripts, as in FFI's rows: FFV's
     // are its own events (ship start_takeoff 64 = sc_e_0024, airship end_landing 1131 = sc_airship_to_ship), which
     // FFI mode does not serve; the ship stuck at transport -1 when boarding with 64)
@@ -32,7 +32,7 @@ internal static class FfiVehicles
     private static readonly string[] LandingRows =                  // FFI's landing_group 1 and 2
     {
         "1001,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
-        "1002,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
+        "1002,1,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",   // + Dock (6)
     };
 
     // The world's walking layer: the party walks at z 149 (Unity layer 11, UpperLayer) on FFI's world map, as on
@@ -72,6 +72,26 @@ internal static class FfiVehicles
                 UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController?.TransportationDownloadData(false);
         }
         catch (System.Exception e) { Plugin.L.LogWarning($"[VEHICLES] layer: {e.Message}"); }
+    }
+
+    // FFI's docks (world attribute 1) as attribute 6. Leaving the ship is a step onto a cell the walker may stand
+    // on by FFV's transportation_group 1, which has no attribute 1 (FFI's walk group has); 6 is walkable there,
+    // not sailable (group 2), unused on FFI's world, and FFV's foot_information gives it what 1 had (5 steps,
+    // background 1). Landing group 1002 lists 6 with FFI's 1 and 10; FFV's rows stay as they are. Without it the
+    // ship could not land at a dock (tested: with 1 walkable it lands and the party walks into Pravoka).
+    internal const int Dock = 6;
+    internal static string Attributes(string json)
+    {
+        var root = JsonNode.Parse(json)!.AsObject();
+        int n = 0;
+        foreach (var layer in root["layers"]!.AsArray())
+        {
+            if (layer?["data"] is not JsonArray data) continue;
+            for (int i = 0; i < data.Count; i++)
+                if ((int)data[i]! == 1) { data[i] = Dock; n++; }
+        }
+        Plugin.L.LogInfo($"[VEHICLES] world attributes: {n} dock cells 1 -> {Dock}");
+        return root.ToJsonString();
     }
 
     internal static void AddRows()

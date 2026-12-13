@@ -118,7 +118,12 @@ row also had FFV's start_takeoff script 64 (sc_e_0024, an FFV event FFI mode doe
 transport -1; FFI's rows have no takeoff / landing scripts, so 1003 / 1004 have none either. FieldSprites stands
 aside while the party rides (it painted FFI's walking sprite over the ship). Tested: the pirate event, then the
 party walks down Pravoka's dock onto the ship, boards and sails out of the pier (also steered by hand).
-Next: landing at docks, the airship, the canoe layer, FFI's world collision objects' transport ids.
+Landing: leaving the ship is a step onto a cell FFV's walk group (transportation_group 1) allows, and that group
+has no FFI dock attribute (1); boarding likewise needs the party's cell in the ship's landing group. Decision: no
+FFV row changes; FFI's world is served with its 54 dock cells as attribute 6 (walkable in group 1, not sailable,
+unused on FFI's world, same foot_information as 1 had), and landing group 1002 lists 6. Tested: board at Pravoka's
+dock, sail out and back, land on the dock, walk into Pravoka; a plain shore (3) refuses the ship.
+Next: the airship, the canoe layer, FFI's world collision objects' transport ids.
 
 ### Stage 5: story chain (6.4), in FFI's order, each segment tested with a start-map test
 1. Garland (Chaos Shrine) → the princess returns → the king builds the bridge.
@@ -146,6 +151,6 @@ Saves (7.1), minimap icons revealed by flags (3.2), playthrough checks (7.2).
 | 1 Flag block, translator core | DONE (2026-12-12) |
 | 2 Map entry scripts | DONE (2026-12-12) |
 | 3 People and plain events | DONE (2026-12-12) |
-| 4 Vehicles | IN PROGRESS (ship boards and sails) |
+| 4 Vehicles | IN PROGRESS (ship done) |
 | 5 Story chain | PLANNED |
 | 6 Ending | PLANNED |

@@ -44,6 +44,11 @@ internal static class ScriptTrace
             try { h.Patch(m, postfix: new HarmonyMethod(typeof(ScriptTrace), nameof(Field))); f++; } catch { }
         }
         h.Patch(AccessTools.Method(typeof(Last.Map.InteractiveTargetObserver), "IsExistLockInteractiveTarget"), postfix: new HarmonyMethod(typeof(ScriptTrace), nameof(Lock)));
+        foreach (var cl in typeof(Last.Map.FieldController).GetMethods(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+            if ((cl.Name == "CanLand" || cl.Name == "BoardingTransportationAction" || cl.Name == "IsDuplicateCollisionEntityForLanding") && cl.ReturnType == typeof(bool))
+                try { h.Patch(cl, postfix: new HarmonyMethod(typeof(ScriptTrace), nameof(BoolResult))); } catch { }
+        var cal = AccessTools.Method(typeof(Last.Map.MapAttribute), "GetCellAttribute");
+        if (cal != null) try { h.Patch(cal, postfix: new HarmonyMethod(typeof(ScriptTrace), nameof(CellAttr))); } catch { }
         foreach (var bn in new[] { "CanPlayerInteractToEntityPosition", "IsMovingDestPositionSymbol", "IsAcceptActionDirection", "IsFront" })
             h.Patch(AccessTools.Method(typeof(Last.Map.InteractiveTargetObserver), bn), postfix: new HarmonyMethod(typeof(ScriptTrace), nameof(BoolResult)));
         Plugin.L.LogInfo($"[SCRIPTS] trace: {f} field vehicle methods");
@@ -71,9 +76,24 @@ internal static class ScriptTrace
     private static readonly System.Collections.Generic.Dictionary<string, bool> _boolLast = new();
     private static void BoolResult(System.Reflection.MethodBase __originalMethod, bool __result)
     {
+        if (__originalMethod.Name == "CanLand" || __originalMethod.Name == "BoardingTransportationAction")
+        {
+            string line = $"{__originalMethod.Name} -> {__result} (last cell read: {_attrLast})";
+            if (line != _landLast) { _landLast = line; Plugin.L.LogInfo($"[SCRIPTS] field: {line}"); }
+            return;
+        }
         if (_boolLast.TryGetValue(__originalMethod.Name, out bool was) && was == __result) return;
         _boolLast[__originalMethod.Name] = __result;
         Plugin.L.LogInfo($"[SCRIPTS] field: {__originalMethod.Name} -> {__result}");
+    }
+
+    private static string _attrLast = "", _landLast = "";
+    private static void CellAttr(UnityEngine.Vector3 cellPos, int __result)
+    {
+        string line = $"GetCellAttribute({cellPos.x}, {cellPos.y}) -> {__result}";
+        if (line == _attrLast) return;
+        _attrLast = line;
+        Plugin.L.LogInfo($"[SCRIPTS] field: {line}");
     }
 
     private static void Field(System.Reflection.MethodBase __originalMethod, object[] __args)
