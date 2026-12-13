@@ -42,11 +42,11 @@ for r in table("ffi", "map"):
     row["id"] = 1000 + int(r["id"])
     row["asset_name"] = r["asset_name"] + "_ff1"
     row["map_title"] = key(r["map_title"])
-    # FFI's map scripts (sc_map_*) need event translation (Phase 6.3): rows written, not referenced yet
+    # FFI's map entry scripts (sc_map_*): map_script 1000 + FFI's, run with our ids (FfiScripts, Phase 6 stage 2)
     if r["script_id"] != "0":
         sid = 1000 + int(r["script_id"])
         scripts.append(f'{sid},{fscript[r["script_id"]]["script_name"]}')
-    row["script_id"] = 0
+        row["script_id"] = sid
     if r["bgm_id"] != "0":
         bgms.add(int(r["bgm_id"])); row["bgm_id"] = 1000 + int(r["bgm_id"])
     if r["area_id"] != "0":

@@ -81,8 +81,9 @@ internal static class FfiMaps
         if (!_built) { _built = true; FfiMapObjects.Load(pm); Build(pm, cacheDir); }
         if (!_rows) _rows = AddRows();
         FfiMapObjects.Tick();
+        FfiSysCalls.Ensure();
         if (_rows) Messages();
-        if (AutoTest.On) TestChests();
+        if (AutoTest.On) { TestChests(); FfiFlags.TestLog(); }
     }
 
     // test only: once per map, the chests FFV built (content, count, flag as FFV read them from the entity)
@@ -154,14 +155,27 @@ internal static class FfiMaps
             foreach (var m in pkg["map"]!.AsArray())
             {
                 var map = m!.AsObject();
-                map["entity"] = new JsonArray();
-                // scripts: only those FfiScripts runs (inns), with our ids
+                // entity sets (ev_e_*, shown by the map's entry script by flags): trimmed as the default entities
+                var sets = new JsonArray();
+                foreach (var es in map["entity"]!.AsArray())
+                {
+                    string ename = (string)es!["name"]!, easset = (string)es["asset"]!;
+                    string epath = Path.Combine(dir, easset + ".json");
+                    if (!File.Exists(epath)) continue;
+                    Put(easset, Text(easset, TrimEntities(File.ReadAllText(epath), (string)map["name"]!, out _, sellers: false)));
+                    sets.Add(new JsonObject { ["name"] = ename, ["asset"] = easset });
+                }
+                map["entity"] = sets;
+                // scripts: those FfiScripts runs (FfiScripts.Allowed), with our ids
                 var scripts = new JsonArray();
                 foreach (var sc in map["script"]!.AsArray())
                 {
                     string name = (string)sc!["name"]!, asset = (string)sc["asset"]!;
                     if (!FfiScripts.Allowed(name)) continue;
-                    Put(asset, Text(asset, FfiScripts.Remap(File.ReadAllText(Path.Combine(dir, asset + ".json")), name)));
+                    string remapped;
+                    try { remapped = FfiScripts.Remap(File.ReadAllText(Path.Combine(dir, asset + ".json")), name); }
+                    catch (Exception e) { Plugin.L.LogWarning($"[SCRIPTS] {package}: {name} left out ({e.Message})"); continue; }
+                    Put(asset, Text(asset, remapped));
                     scripts.Add(new JsonObject { ["name"] = name, ["asset"] = asset });
                 }
                 map["script"] = scripts;
@@ -217,6 +231,14 @@ internal static class FfiMaps
             if (!areas.ContainsKey(id)) areas[id] = new Area(line);
         }
         FfiScripts.AddRows();
+        var ms = mm.GetList<MapScript>();
+        int nms = 0;
+        foreach (var line in FfiMapRows.MapScript)
+        {
+            int id = int.Parse(line.Substring(0, line.IndexOf(',')));
+            if (!ms.ContainsKey(id)) { ms[id] = new MapScript(line); nms++; }
+        }
+        Plugin.L.LogInfo($"[MAPS] {nms} map_script rows (1000 + FFI's)");
         var dict = MessageManager.Instance?.GetMessageDictionary();
         if (dict != null) foreach (var (k, v) in FfiMapRows.Messages) if (!dict.ContainsKey(k)) dict[k] = v;
         var c = maps[1002];
@@ -225,7 +247,7 @@ internal static class FfiMaps
         return true;
     }
 
-    private static string TrimEntities(string json, string mapName, out int dropped)
+    private static string TrimEntities(string json, string mapName, out int dropped, bool sellers = true)
     {
         var root = JsonNode.Parse(json)!;
         int gone = 0;
@@ -250,7 +272,7 @@ internal static class FfiMaps
                 }
             }
         }
-        if (root["layers"] is JsonArray top) { Walk(top); Sellers(top, mapName); }
+        if (root["layers"] is JsonArray top) { Walk(top); if (sellers) Sellers(top, mapName); }
         dropped = gone;
         return root.ToJsonString();
     }
@@ -260,6 +282,7 @@ internal static class FfiMaps
     // church. tools/maps/gen.py places them and writes each as a shopkeeper object (FfiMapRows.Sellers); here they
     // get object and entity ids after the map's highest, next to the map's people. Left out when their sprite
     // did not load.
+    private const int SellerIds = 9000;
     private static void Sellers(JsonArray layers, string mapName)
     {
         var mine = FfiMapRows.Sellers.Where(s => s.Map == mapName).ToList();
@@ -282,6 +305,8 @@ internal static class FfiMaps
             }
         }
         Scan(layers);
+        // ids far above the map's, so the entity sets (ev_e_*, which add their own ids) never meet them
+        maxId = Math.Max(maxId, SellerIds); maxEntity = Math.Max(maxEntity, SellerIds);
         foreach (var s in mine)
         {
             var o = JsonNode.Parse(s.Json)!;

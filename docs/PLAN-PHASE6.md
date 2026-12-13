@@ -76,7 +76,14 @@ content is in ContentMap.
 - Test: the Remap of every FFI script runs offline without unknown ids. Run it as a generator-side check
   (python mirror) that lists anything not mapped.
 
-### Stage 2: map entry scripts and entity sets (6.3)
+### Stage 2: map entry scripts and entity sets (6.3) — DONE
+Result: map rows name map_script 1000 + FFI's (the rows are added by FfiMaps), `sc_map_*` run through Remap, the
+entity sets are kept (trimmed like the default entities), MapEntryRoofControl and 屋根(開く) are no-ops
+(FfiSysCalls). The sellers take ids from 9000 so the entity sets never meet them. The test log `[FLAGS]` shows FFI's
+flags as they change. Tested: Castle Cornelia (1002, 1003), Corneria (1004, its people from the entity set) and
+the Marsh Cave (1073) load; their entry scripts set FFI's visit flags (ScenarioFlag4 143, 144, 153). The
+key-item marks moved to treasure bits 960–1000, because FFV's engine sets bit 900 itself.
+
 - Keep the `ev_e_*` entity sets: their people go through PersonEntity, their scripts are remapped.
 - Allow `sc_map_*`. MapEntryRoofControl and "roof open" become system calls: the nearest FFV roof behaviour,
   or a no-op that lets the script continue.
@@ -119,8 +126,8 @@ Saves (7.1), minimap icons revealed by flags (3.2), playthrough checks (7.2).
 | Stage | Status |
 |---|---|
 | 1 Flag block, translator core | DONE (2026-12-12) |
-| 2 Map entry scripts | NEXT |
-| 3 People and plain events | PLANNED |
+| 2 Map entry scripts | DONE (2026-12-12) |
+| 3 People and plain events | NEXT |
 | 4 Vehicles | PLANNED |
 | 5 Story chain | PLANNED |
 | 6 Ending | PLANNED |

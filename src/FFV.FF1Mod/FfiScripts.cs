@@ -27,7 +27,8 @@ internal static class FfiScripts
         l => int.Parse(l.Substring(0, l.IndexOf(','))) - IdBase, l => l.Substring(l.IndexOf(',') + 1));
     private static HashSet<int> _se;
 
-    internal static bool Allowed(string name) => name.StartsWith("sc_sty_") || name.StartsWith("sc_chu_");
+    // the kinds that run (docs/PLAN-PHASE6.md): inns, churches, map entry scripts (stage 2)
+    internal static bool Allowed(string name) => name.StartsWith("sc_sty_") || name.StartsWith("sc_chu_") || name.StartsWith("sc_map_");
 
     // a person's FFI script id -> our row, or 0 (silent until 6.3)
     internal static int Row(int ffiId) => _names.TryGetValue(ffiId, out var n) && Allowed(n) ? IdBase + ffiId : 0;
@@ -39,7 +40,7 @@ internal static class FfiScripts
         var js = JsonNode.Parse(text)!;
         foreach (var m in js["Mnemonics"]!.AsArray())
         {
-            var iv = m!["operands"]!["iValues"]!.AsArray();
+            if (m?["operands"]?["iValues"] is not JsonArray iv) continue;          // Nop / Exit carry no operands
             int I(int k) => (int)iv[k]!;
             switch ((string)m["mnemonic"]!)
             {
@@ -53,7 +54,7 @@ internal static class FfiScripts
                     iv[0] = IdBase + I(0); iv[2] = IdBase + I(2);
                     break;
                 case "Msg": case "MsgFunfare":
-                    var sv = m["operands"]!["sValues"]!.AsArray();
+                    if (m["operands"]!["sValues"] is not JsonArray sv || sv.Count == 0) break;
                     if ((string)sv[0]! is { Length: > 0 } key) sv[0] = FfiMaps.TextKey(key);
                     break;
                 case "PlaySE": case "SyncSE":
@@ -64,7 +65,7 @@ internal static class FfiScripts
                     break;
                 case "Branch":                                     // (index, value, target) [category, op, imm | category]
                     Flag(m, iv, 0, 0, name);
-                    if ((string?)m["operands"]!["sValues"]![2] is { } rhs && rhs.Contains("Flag")) Flag(m, iv, 1, 2, name);
+                    if (m["operands"]!["sValues"] is JsonArray bs && bs.Count > 2 && (string?)bs[2] is { } rhs && rhs.Contains("Flag")) Flag(m, iv, 1, 2, name);
                     break;
                 case "GetItem": case "UseItem":                    // (content, count): FFI's content -> ours
                     if (Content(I(0)) is int c) iv[0] = c;
@@ -81,7 +82,7 @@ internal static class FfiScripts
     // a flag operand: the category in sValues[cat], the index in iValues[idx], both to FFI's block (FfiFlags)
     private static void Flag(JsonNode m, JsonArray iv, int idx, int cat, string name)
     {
-        var sv = m["operands"]!["sValues"]!.AsArray();
+        if (m["operands"]!["sValues"] is not JsonArray sv || sv.Count <= cat) return;
         string c = (string?)sv[cat] ?? "";
         if (!c.Contains("Flag")) return;
         var to = FfiFlags.Map(c, (int)iv[idx]!);

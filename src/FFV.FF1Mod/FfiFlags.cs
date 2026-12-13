@@ -12,9 +12,10 @@ namespace FFV.FF1Mod;
 /// FFI's scripts also set treasure flags. Most are chest flags, matching the flag of a scripted chest (FfiMaps
 /// moves FFI's chest flag n to kTreasureFlag1 300 + n); the rest mark key items received:
 ///   TreasureFlag1 n >= 1, TreasureFlag2 n >= 500  -> TreasureFlag1 300 + n (the chest's own flag)
-///   TreasureFlag2 244-255                          -> TreasureFlag1 900 + (n - 244)
-///   TreasureFlag3 n                                -> TreasureFlag1 920 + n
-///   TreasureFlag1 0                                -> TreasureFlag1 950
+///   TreasureFlag2 244-255                          -> TreasureFlag1 960 + (n - 244)
+///   TreasureFlag3 n (0-19)                         -> TreasureFlag1 980 + n
+///   TreasureFlag1 0                                -> TreasureFlag1 1000
+/// (FFV's engine sets treasure bit 900 itself after a map loads, so the marks stay above it.)
 /// </summary>
 internal static class FfiFlags
 {
@@ -27,11 +28,36 @@ internal static class FfiFlags
     {
         "ScenarioFlag1" when n >= 0 && n < 64 => ("ScenarioFlag3", ScenarioBase + n),
         "ScenarioFlag4" when n >= 128 && n < 192 => ("ScenarioFlag3", n),
-        "TreasureFlag1" when n == 0 => ("TreasureFlag1", 950),
+        "TreasureFlag1" when n == 0 => ("TreasureFlag1", 1000),
         "TreasureFlag1" when n > 0 && n < 513 => ("TreasureFlag1", TreasureBase + n),
-        "TreasureFlag2" when n >= 244 && n < 256 => ("TreasureFlag1", 900 + n - 244),
+        "TreasureFlag2" when n >= 244 && n < 256 => ("TreasureFlag1", 960 + n - 244),
         "TreasureFlag2" when n >= 500 && n < 513 => ("TreasureFlag1", TreasureBase + n),
-        "TreasureFlag3" when n >= 0 && n < 30 => ("TreasureFlag1", 920 + n),
+        "TreasureFlag3" when n >= 0 && n < 20 => ("TreasureFlag1", 980 + n),
         _ => null,
     };
+
+    // test log (AutoTest): FFI's flags that are on, in FFI's terms, when they change (once a second)
+    private static string _last = "";
+    private static float _next;
+    internal static void TestLog()
+    {
+        if (UnityEngine.Time.unscaledTime < _next) return;
+        _next = UnityEngine.Time.unscaledTime + 1f;
+        var ds = Last.Interpreter.DataStorage.instance;
+        if (ds == null) return;
+        var sb = new System.Text.StringBuilder();
+        try
+        {
+            for (int i = 64; i < 256; i++)
+                if (ds.Get(Last.Interpreter.DataStorage.Category.kScenarioFlag3, i) != 0)
+                    sb.Append(i < 128 ? $" S1:{i - ScenarioBase}" : i >= Milestones && i < Milestones + 5 ? $" M{i - Milestones}" : $" S4:{i}");
+            for (int i = 960; i < 1001; i++)
+                if (ds.Get(Last.Interpreter.DataStorage.Category.kTreasureFlag1, i) != 0) sb.Append($" T:{i}");
+        }
+        catch { return; }
+        string s = sb.ToString();
+        if (s == _last) return;
+        _last = s;
+        Plugin.L.LogInfo($"[FLAGS] test: FFI flags on:{(s.Length > 0 ? s : " none")}");
+    }
 }
