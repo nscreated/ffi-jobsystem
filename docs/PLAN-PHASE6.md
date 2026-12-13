@@ -182,17 +182,22 @@ The system calls still missing (stand-ins that log and move on) are built in the
    Plan as written: Map_20031 sc_e_0007 (S1:8), sc_e_0012 (Jolt Tonic -> Mystic Key, S1:12);
    Map_20081 sc_e_0011 (battle 348, Astos), 0011_2 (Crystal Eye, S1:11); Map_30021 sc_e_0010 (battle 88),
    0010_1 (chest, S1:10); Map_20071 sc_e_0013 (S1:13).
-4. **Melmond / Earth → Lich.** Map_30031 sc_e_0016 (battle 347, Vampire), 0016_2 (S1:16), 0017 (chest, S1:17),
+4. **Melmond / Earth → Lich.** **DONE** (2026-12-13). Map_30031 sc_e_0016 (battle 347, Vampire), 0016_2 (S1:16), 0017 (chest, S1:17),
    0020 (S1:20), sc_e_0021 (battle 345, Lich), 0021_2 (S1:21, 黄色クリスタル点灯). Map_30041 sc_e_0018 (Sage, S1:18),
    Map_20101 sc_e_0019 (S1:19). **New call:** the crystal lighting calls set the milestone (JobSystem.Milestone)
    and give the summon (decision 6), with FFI's crystal message; Earth -> Odin.
-   **In progress** (2026-12-13): FfiCrystals does the four crystal calls (Earth -> Odin 439, Fire -> Carbuncle 437,
+   FfiCrystals does the four crystal calls (Earth -> Odin 439, Fire -> Carbuncle 437,
    Water -> Leviathan 441, Wind -> Phoenix 440) and クラスチェンジ (Bahamut milestone, Bahamut 442): milestone, summon
    (AddOwnedMagic), a "Learned <summon>!" notice (MSG_SYSTEM_057) for 3 s. Tested: Lich sc_e_0021 traced and
    untraced -> S1:21, milestone Earth, Odin, the tier-1 jobs released. Found on the way: B5 keeps its roof copy
    visible (FfiRoofs now also detects a roof copy by its tiles: 60% are a lower layer's tile + 496..528); a scene's
    party stand-ins each get their own member's sprite (they all got the leader's), checked every frame through
    residentPartyEntityList; RUNAT places the party through FieldEntity.Init (cell and level, not just the transform).
+   Tested (untraced): Vampire sc_e_0016 -> battle 347 -> sc_e_0016_2 -> S1:16; Star Ruby sc_e_0017 -> S1:17; the
+   giant sc_e_0018 (Titan's Tunnel 1081) -> S1:18; Sarda sc_e_0019 (1040) -> Earth Rod, S1:19; the tablet sc_e_0020 by
+   talking to it (B3's entry script sets ev_e_0020 at S1:19) -> S1:20; Lich -> S1:21. The Titan's Tunnel's copy
+   layer is a dimmed cave with the treasure room drawn in, not a roof with black rooms; its passages are dark in the
+   base tiles too, so the roof rule (copy on while the party is on the upper level) is left as it is.
 5. **Canal, canoe, Gulg → Marilith.** World sc_e_0015_1 (canal opens), Map_20051 sc_e_0015 / 0015_2 (Nitro Powder,
    S1:15); Map_20110 sc_e_0022 (canoe, S1:22: done in stage 4); Map_30051 sc_e_0023 (battle 344, Marilith),
    0023_2 (S1:23, 赤色クリスタル点灯: Fire, Carbuncle).

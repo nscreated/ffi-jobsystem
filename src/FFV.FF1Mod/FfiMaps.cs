@@ -117,11 +117,11 @@ internal static class FfiMaps
         if (fc == null || pl == null) { Plugin.L.LogWarning("[MAPS] test: RunAt: no field / player"); return; }
         var cell = fc.ConvertWorldPositionToCellPosition(pl.transform.position);
         var to = fc.ConvertCellPositionToWorldPosition(new Vector3(x, y, cell.z));
-        Plugin.L.LogInfo($"[MAPS] test: RunAt {x}:{y}: player cell {cell} world {pl.transform.position} -> {to}");
         // through the entity's own Init (cell, level and Unity layer together: a bare transform move leaves the
         // entity's cell behind, so the triggers it walks over and a script's Route act on the old one)
         float zz = z ?? pl.transform.position.z;
         var layer = zz > 300f ? LayerSetting.Layers.BottomLayer : zz > 200f ? LayerSetting.Layers.GroundLayer : LayerSetting.Layers.UpperLayer;
+        Plugin.L.LogInfo($"[MAPS] test: RunAt {x}:{y}: player cell {cell} world {pl.transform.position} -> ({to.x}, {to.y}, {zz}) {layer}");
         pl.Init(new Vector3(to.x, to.y, zz), layer, 0);
     }
 
