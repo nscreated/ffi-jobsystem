@@ -18,6 +18,7 @@ namespace FFV.FF1Mod;
 ///   水面固定 / 水面固定解除 (water surface fixed / released, the bridge cutscene on map 1121): nothing yet.
 ///   黄色 / 赤色 / 青色 / 緑色クリスタル点灯 (a crystal lights), クラスチェンジ (class change): FfiCrystals (milestone,
 ///                        summon, FFV's "Learned ...!").
+///   展望台を覗く (look through the observatory): FfiObservatory (waits while the map shows the view).
 ///   妖精の瓶ショップ / キャラバンショップ (the Caravan's bottle / tonics shops): FfiCaravan (FFV's shop).
 /// 船の入手 and 飛行船の入手 (ship, airship) never get here: Remap makes them FFV's SetVehicle (FfiVehicles).
 /// A call returns Core.Next to move on (Core.Blank would run it again next step).
@@ -44,6 +45,7 @@ internal static class FfiSysCalls
         ["クラスチェンジ"] = FfiCrystals.ClassChange,
         ["妖精の瓶ショップ"] = FfiCaravan.Bottle,
         ["キャラバンショップ"] = FfiCaravan.Tonics,
+        ["展望台を覗く"] = FfiObservatory.Call,
     };
 
     private static readonly List<External.Instruction> Keep = new();   // our delegates stay alive

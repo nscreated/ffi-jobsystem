@@ -162,6 +162,18 @@ internal static class FfiMaps
         catch (Exception e) { Plugin.L.LogWarning("[MAPS] test gil: " + e.Message); }
     }
 
+    // GIVE=6059,6052: those contents into the bag (a scene that uses a key item)
+    private static void TestGive()
+    {
+        string list = AutoTest.Give?.Value ?? "";
+        if (list.Length == 0) return;
+        var items = new Last.Management.OwnedItemClient();
+        foreach (var part in list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            if (int.TryParse(part, out int id))
+                try { items.AddOwnedItem(id, 1); Plugin.L.LogInfo($"[MAPS] test: gave content {id}"); }
+                catch (Exception e) { Plugin.L.LogWarning($"[MAPS] test give {id}: {e.Message}"); }
+    }
+
     private static bool _placed;
     // RunAt x:y: the party onto that cell (FieldController's cell <-> world conversion, as FFV's landing does)
     private static void TestPlace(string spec)
@@ -191,7 +203,7 @@ internal static class FfiMaps
         try { map = UserDataManager.Instance().CurrentMapId; } catch { return; }
         if (map < 1001 || UnityEngine.Object.FindObjectOfType<FieldMap>() == null) return;
         if (_seenMap < 0 && AutoTest.StartMap > 0 && map != AutoTest.StartMap) return;      // the start map first
-        if (_seenMap < 0) { _seenMap = Time.unscaledTime; FfiFlags.TestSet(AutoTest.Flags?.Value ?? ""); TestGil(); FfiVehicles.TestPut(AutoTest.Vehicle?.Value ?? "", map); }
+        if (_seenMap < 0) { _seenMap = Time.unscaledTime; FfiFlags.TestSet(AutoTest.Flags?.Value ?? ""); TestGil(); TestGive(); FfiVehicles.TestPut(AutoTest.Vehicle?.Value ?? "", map); }
         string name = AutoTest.RunScript?.Value ?? "", at = AutoTest.RunAt?.Value ?? "";
         if (!_placed && Time.unscaledTime - _seenMap >= 2f) { _placed = true; TestPlace(at); }
         if (name.Length == 0) { if (at.Length == 0 || _placed) _ran = true; return; }
@@ -332,7 +344,8 @@ internal static class FfiMaps
     // FFI's far backgrounds (a tilemap image layer: tex_asset_group, textures / image paths) in groups of our own,
     // <group>_ff1, from ff1-cache/map/Map_Far/<group> (the extractor): the prologue's and ending's backdrops
     // (map_far_map_40001 / 40003, without which the map never finishes loading), the observatory's world view
-    // (map_far_sc_e_0050) and the sky of FFI's high places (map_far_background, whose FFV group has other
+    // (map_far_sc_e_0050, and its near layer's scope mask map_near_sc_e_0050 from Map_Near: without it the
+    // observatory map never finished loading either) and the sky of FFI's high places (map_far_background, whose FFV group has other
     // images). Keys as FFV's far groups: the file name -> .../Map_Far/<group>/<name>, as Sprites. The groups FFV
     // shares textures through (map_far_world: WorldMap; map_near_common) stay as they are.
     private static readonly HashSet<string> FarKept = new() { "", "map_far_world", "map_near_common" };
@@ -348,7 +361,7 @@ internal static class FfiMaps
             {
                 if (o["properties"] is JsonArray props)
                     foreach (var p in props)
-                        if ((string?)p?["name"] == "tex_asset_group" && (string?)p!["value"] is string g && !FarKept.Contains(g)) groups.Add(g);
+                        if ((string?)p?["name"] is "tex_asset_group" or "mask_asset_group" && (string?)p!["value"] is string g && !FarKept.Contains(g)) groups.Add(g);
                 foreach (var (_, v) in o) Find(v);
             }
             else if (x is JsonArray a) foreach (var v in a) Find(v);
@@ -358,12 +371,15 @@ internal static class FfiMaps
         foreach (var g in groups)
         {
             if (!FarDone.Add(g)) continue;
-            string dir = Path.Combine(cacheDir, "Map_Far", g), own = g + "_ff1";
+            string kind = g.StartsWith("map_near") ? "Map_Near" : "Map_Far";   // a near layer's mask (the scope)
+            string dir = Path.Combine(cacheDir, kind, g), own = g + "_ff1";
+            if (kind == "Map_Near" && pm.ContainsKey("map_near_common"))
+                foreach (var kv in pm["map_near_common"]) { Plugin.L.LogInfo($"[MAPS] FFV's map_near_common: {kv.Key} = {kv.Value}"); break; }
             if (!Directory.Exists(dir)) { Plugin.L.LogWarning($"[MAPS] far background {g}: missing {dir}"); continue; }
             var table = new Il2CppSystem.Collections.Generic.Dictionary<string, string>();
             foreach (var png in Directory.GetFiles(dir, "*.png"))
             {
-                string name = Path.GetFileNameWithoutExtension(png), address = $"{Root}Map_Far/{own}/{name}";
+                string name = Path.GetFileNameWithoutExtension(png), address = $"{Root}{kind}/{own}/{name}";
                 var tex = Texture(png, name);
                 if (tex == null) continue;
                 var sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);

@@ -31,6 +31,7 @@
 #   STRONG / CAST apply to a script's battle too).
 # VEHICLE=1004:203:146  put that vehicle on the world map at tile (x, y) once the start map loads (FfiVehicles).
 # GIL=50000  the party's gil after the map loads (shops).
+# GIVE=6059,6052  put these contents (our ids; key items too) in the bag after the map loads.
 # FLAGS=S1:7,S4:143,T2:244  set FFI flags (FFI's category and index, FfiFlags) after the map loads.
 # FIRSTJOB=5  switch the first party member to that job after loading (menus open on the first member).
 # STRONG=1  with BATTLE: the party is level 50, 9999 HP, high defense for the battle (adds STRONG to CAST).
@@ -84,6 +85,7 @@ python3 tools/setcfg.py AutoTest RunDelay "${RUNDELAY:-4}" >/dev/null
 python3 tools/setcfg.py AutoTest Trace "${TRACE:-true}" >/dev/null
 python3 tools/setcfg.py AutoTest Flags "${FLAGS:-}" >/dev/null
 python3 tools/setcfg.py AutoTest Gil "${GIL:-0}" >/dev/null
+python3 tools/setcfg.py AutoTest Give "${GIVE:-}" >/dev/null
 CASTV="${CAST:-}"; [ -n "${STRONG:-}" ] && CASTV="STRONG${CASTV:+,$CASTV}"
 python3 tools/setcfg.py AutoTest Cast "$CASTV" >/dev/null
 python3 tools/setcfg.py AutoTest BattleWatchSeconds "${WATCH:-25}" >/dev/null
@@ -129,6 +131,7 @@ python3 tools/setcfg.py AutoTest Milestones "" >/dev/null
 python3 tools/setcfg.py AutoTest JobLevels "" >/dev/null
 python3 tools/setcfg.py AutoTest RunScript "" >/dev/null
 python3 tools/setcfg.py AutoTest Gil 0 >/dev/null
+python3 tools/setcfg.py AutoTest Give "" >/dev/null
 python3 tools/setcfg.py AutoTest Vehicle "" >/dev/null
 python3 tools/setcfg.py AutoTest RunAt "" >/dev/null
 python3 tools/setcfg.py AutoTest RunDelay 4 >/dev/null

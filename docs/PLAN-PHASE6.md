@@ -248,6 +248,13 @@ The system calls still missing (stand-ins that log and move on) are built in the
    Map_30111 sc_e_0050 / 0050_2 / 0051 (S1:47), Map_40002 sc_e_0050_1 (**new call** 展望台を覗く, the observatory
    view: the nearest FFV thing is to show the world map), sc_e_0037 (battle 342, Tiamat), 0037_2 (S1:35,
    緑色クリスタル点灯: Wind, Phoenix).
+   Progress (2026-12-13), untraced, by talking / walking where a player would: Gaia's spring sc_e_0028 (the
+   bottle used, S1:28); the faerie sc_e_0029 (Oxyale, S1:29); Unne sc_e_0034 (the Slab used, S1:32); Lufenia
+   sc_e_0035 (Chime, S1:33); the robot sc_e_0026 (Warp Cube, S1:26: RunScript, since the robot wanders); Adamantite
+   sc_e_0051 (S1:47); the observatory sc_e_0050 -> Map_40002 sc_e_0050_1 -> back (sc_e_0050_2). Found: Map_40002
+   never finished loading: its near layer's scope mask (map_near_sc_e_0050) is now ported with the far groups;
+   展望台を覗く (FfiObservatory) waits for a key while the map shows FFI's world through the scope. Tests gained
+   GIVE (contents into the bag).
 10. **Chaos.** Map_30011 sc_e_0038 (S1:36, into the past); Map_30121 sc_e_0039 (S1:37), the four fiends again
     (sc_e_0040..0043, battles 338..341, S1:38..41), sc_e_0044 (battle 346, Chaos) -> stage 6.
 - Guard: FFV's party scripts (JoinButz..., SaveCorps / RestoreCorps) are skipped with a log in FFI mode (decision 5),
