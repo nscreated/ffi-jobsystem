@@ -21,18 +21,23 @@ internal static class FfiPrologue
     private static GameObject _go;
     private static Text _text;
 
-    internal static int Call(MainCore mc)
+    internal static int Call(MainCore mc) => Run("PROLOGUE", () =>
+        (MessageManager.Instance?.GetMessage("MSG_FF1_PRL_01") ?? "").Split(new[] { "\n\n" }, StringSplitOptions.RemoveEmptyEntries));
+
+    // shared with the epilogue (FfiEnding): paragraphs one at a time, the script waiting until the last is gone
+    private static string _tag;
+    internal static int Run(string tag, Func<string[]> parts)
     {
         if (_part < 0)
         {
-            string all = MessageManager.Instance?.GetMessage("MSG_FF1_PRL_01") ?? "";
-            _parts = all.Split(new[] { "\n\n" }, StringSplitOptions.RemoveEmptyEntries);
-            if (_parts.Length == 0) { Plugin.L.LogWarning("[PROLOGUE] MSG_FF1_PRL_01 missing: skipped"); return Core.Next; }
+            _tag = tag;
+            _parts = parts();
+            if (_parts.Length == 0) { Plugin.L.LogWarning($"[{tag}] no text: skipped"); return Core.Next; }
             Show();
             _part = 0;
             _start = Time.unscaledTime;
             _text.text = _parts[0];
-            Plugin.L.LogInfo($"[PROLOGUE] {_parts.Length} paragraphs");
+            Plugin.L.LogInfo($"[{tag}] {_parts.Length} paragraphs");
         }
         float t = Time.unscaledTime - _start;
         float a = t < FadeIn ? t / FadeIn : t < FadeIn + Hold ? 1f : Mathf.Clamp01(1f - (t - FadeIn - Hold) / FadeOut);
@@ -43,12 +48,13 @@ internal static class FfiPrologue
         {
             _start = Time.unscaledTime;
             _text.text = _parts[_part];
+            Plugin.L.LogInfo($"[{_tag}] paragraph {_part + 1}/{_parts.Length}");
             Alpha(0f);
             return Core.Blank;
         }
         Hide();
         _part = -1;
-        Plugin.L.LogInfo("[PROLOGUE] done");
+        Plugin.L.LogInfo($"[{_tag}] done");
         return Core.Next;
     }
 
@@ -61,6 +67,8 @@ internal static class FfiPrologue
         var bg = _go.transform.Find("black");
         if (bg != null) UnityEngine.Object.Destroy(bg.gameObject);   // the map's backdrop shows through
         _text = MenuUi.Label(root, "", 210, 390, 1500, 300, 51, MenuUi.White, TextAnchor.MiddleCenter);
+        _text.horizontalOverflow = HorizontalWrapMode.Wrap;    // a long paragraph (MSG_EPL_08) breaks into lines
+                                                                // inside the box instead of running off the screen
         Alpha(0f);
     }
 

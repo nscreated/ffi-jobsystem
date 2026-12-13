@@ -36,6 +36,7 @@ public class FfiItems : MonoBehaviour
             FfiItemEffects.Patch(h);
             FfiWeaponData.Patch(h);
             FfiCaravan.Patch(h);
+            FfiEnding.Patch(h);
         }
         catch (Exception e) { Plugin.L.LogError("[ITEMS] could not start: " + e); }
     }

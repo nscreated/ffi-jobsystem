@@ -27,6 +27,8 @@
 # RUNDELAY=12  with RUNSCRIPT: start it this many seconds after the start map loads (default 4), e.g. after a PATH_KEYS walk.
 # TRACE=false  with RUNSCRIPT: no instruction trace. The trace's Harmony trampolines swallow an exception the game
 #              would throw (it ends the script there), so check a finished scene untraced too.
+# STALL=90  end the run (with a screenshot under SHOT=1) when the game log has been silent this long: a stalled
+#           or idle game state. 0 = off; raise it for a test that is legitimately quiet (a long Wait).
 # RUNPRESS=60  with RUNSCRIPT: press Action every 0.8 s for that long after it starts (messages, its battle;
 #   STRONG / CAST apply to a script's battle too).
 # VEHICLE=1004:203:146  put that vehicle on the world map at tile (x, y) once the start map loads (FfiVehicles).
@@ -95,14 +97,27 @@ steam steam://rungameid/1173810 >/dev/null 2>&1 & disown
 timeout 20 tail -f /dev/null
 start=$(date +%s)
 result=""
+# watchdog: the log silent for STALL s (default 90; 0 = off) means a stalled or idle game (a map that never
+# loads, a script waiting on nothing): report it, screenshot it, end the run instead of sitting out the limit
+STALL=${STALL:-90}
+stalled() {
+  [ "$STALL" = 0 ] && return 1
+  local age=$(( $(date +%s) - $(stat -c %Y "$LOG" 2>/dev/null || date +%s) ))
+  [ "$age" -lt "$STALL" ] && return 1
+  echo "STALL: no log activity for ${age} s ($(( $(date +%s) - start )) s into the run); last lines:"
+  grep -v "^\s*$" "$LOG" | tail -4 | cut -c1-200 | sed 's/^/  /'
+  return 0
+}
 while [ $(( $(date +%s) - start )) -lt "$LIMIT" ]; do
   result=$(grep -m1 "\[AUTOTEST\] RESULT" "$LOG" 2>/dev/null)
   [ -n "$result" ] && break
+  if stalled; then result="STALL"; break; fi
   timeout 2 tail -f /dev/null
 done
 # a script test keeps the game up while it presses through the script: wait for its own finish (the bag line)
 if [ -n "$result" ] && [ -n "${RUNSCRIPT:-}" ] && [ -z "${SHOTDELAY:-}" ]; then
   while [ $(( $(date +%s) - start )) -lt "$(( LIMIT + ${RUNPRESS:-0} + 20 ))" ] && ! grep -q "after the script:" "$LOG"; do
+    stalled && break
     timeout 2 tail -f /dev/null
   done
   [ "${SHOT:-0}" = 1 ] && SHOTDELAY=0

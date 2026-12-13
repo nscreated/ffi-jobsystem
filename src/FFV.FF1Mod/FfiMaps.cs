@@ -93,9 +93,11 @@ internal static class FfiMaps
     private static float _seenMap = -1f;
     private static bool _ran;
     // AutoTest.Update (runs during events too, unlike this class's tick): RunPress
+    private static (Last.Map.PropertyEvent Prop, int Id, float At)? _lent;
     internal static void TestPress()
     {
         float t = Time.unscaledTime;
+        if (_lent is { } l && t >= l.At) { try { l.Prop.ScriptId = l.Id; } catch { } _lent = null; }
         TestIdleTick(t);
         if (!_ran || _ranAt <= 0 || t - _ranAt >= (AutoTest.RunPress?.Value ?? 0f) || _early || t < _press) return;
         _press = t + 0.8f;
@@ -216,6 +218,18 @@ internal static class FfiMaps
         Last.Entity.Field.FieldEntity? who = null;
         foreach (var e in UnityEngine.Object.FindObjectsOfType<Last.Entity.Field.FieldEntity>())
             if (e?.Property?.TryCast<Last.Map.PropertyEvent>()?.ScriptId == row) { who = e; break; }
+        // an arrival script (a ChangeMap's, e.g. sc_e_0044_1) is on no entity: lend it to one of the map's event
+        // entities for the talk, and give that one its own back a few seconds later (TestIdleTick)
+        if (who == null && row > 0)
+            foreach (var e in UnityEngine.Object.FindObjectsOfType<Last.Entity.Field.FieldEntity>())
+                if (e?.Property?.TryCast<Last.Map.PropertyEvent>() is { } pe)
+                {
+                    _lent = (pe, pe.ScriptId, Time.unscaledTime + 3f);
+                    pe.ScriptId = row;
+                    who = e;
+                    Plugin.L.LogInfo($"[MAPS] test: {name} is on no entity (an arrival script): lent to {e.name}");
+                    break;
+                }
         var proc = UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController?.eventHandle?.TryCast<Last.Map.EventProcedure>();
         // (an entity must carry it: EventProcedure.ExecuteScriptFromTimer by name falls back to sc_e_0001, the opening)
         if (who == null || proc == null) { Plugin.L.LogWarning($"[MAPS] test: RunScript {name} (row {row}): entity {(who == null ? "not found" : "ok")}, event procedure {(proc == null ? "missing" : "ok")}"); return; }

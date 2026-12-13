@@ -19,6 +19,7 @@ namespace FFV.FF1Mod;
 ///   黄色 / 赤色 / 青色 / 緑色クリスタル点灯 (a crystal lights), クラスチェンジ (class change): FfiCrystals (milestone,
 ///                        summon, FFV's "Learned ...!").
 ///   展望台を覗く (look through the observatory): FfiObservatory (waits while the map shows the view).
+///   エンディングメッセージ, スタッフロールテキスト生成 / メッセージ (the epilogue, the staff roll): FfiEnding.
 ///   妖精の瓶ショップ / キャラバンショップ (the Caravan's bottle / tonics shops): FfiCaravan (FFV's shop).
 /// 船の入手 and 飛行船の入手 (ship, airship) never get here: Remap makes them FFV's SetVehicle (FfiVehicles).
 /// A call returns Core.Next to move on (Core.Blank would run it again next step).
@@ -46,6 +47,9 @@ internal static class FfiSysCalls
         ["妖精の瓶ショップ"] = FfiCaravan.Bottle,
         ["キャラバンショップ"] = FfiCaravan.Tonics,
         ["展望台を覗く"] = FfiObservatory.Call,
+        ["エンディングメッセージ"] = FfiEnding.Epilogue,
+        ["スタッフロールテキスト生成"] = FfiEnding.CreateText,
+        ["スタッフロールメッセージ"] = FfiEnding.Message,
     };
 
     private static readonly List<External.Instruction> Keep = new();   // our delegates stay alive
