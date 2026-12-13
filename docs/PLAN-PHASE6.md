@@ -128,7 +128,7 @@ the dock, shore, sea, forest), re-boards with Action. Vehicles play FFI's music 
 1004 / 1076, FfiMusic). Tested with VEHICLE=1003:203:144 outside Pravoka.
 Canoe: with FFI's ScenarioFlag1 22 the served world layer adds the rivers to walking; the world map in memory
 keeps the layer it loaded, which matches the game (the canoe is given in Crescent Lake: walking out reloads the
-world). On a river cell (FFI attributes 10-12) FieldSprites shows FFI's canoe sprite (mo_ff1_v102_c00); the ship and airship show FFI's sprites too (mo_ff1_v008_c00, mo_ff1_v001_c00: ridden, and parked, matched to the owned-vehicle list by tile), swapped by pose name; the flying shadow is FFV's. Tested: flag set in Crescent Lake, out of town, through the
+world). On a river cell (FFI attributes 10-12) FieldSprites shows FFI's canoe sprite (mo_ff1_v102_c00); the ship and airship show FFI's sprites too (mo_ff1_v008_c00, mo_ff1_v001_c00: ridden, and parked, matched to the owned-vehicle list by tile), swapped by pose name, and the flying shadow (BirdView/AirShipShadowSprite) shows FFI's Shadow_00..02. Tested: flag set in Crescent Lake, out of town, through the
 river south of it; without the flag the party stops at the bank.
 World objects: FFI's vehicle ids in target / talk_target_transportation_ids become ours (2 canoe -> 1,
 3 -> 1003, 4 -> 1004): 27 lists in entity_default; Castle Cornelia still enterable.
@@ -145,19 +145,53 @@ Result: stage 4 DONE.
    ev_e_0025's FFI asset 199 had stopped the world map from loading); its 14 other scripts are remapped.
    Tested: no flags -> ev_e_0005; S1:6, S1:7 -> the bridge puppet, then ev_e_0007; a new game's opening still ends
    outside Corneria. Not shown: ev_e_0025's rising-airship prop and sand clouds (no map-object asset for them).
-1. Garland (Chaos Shrine) → the princess returns → the king builds the bridge.
-2. Pravoka's pirates → ship.
-3. Elfheim / Matoya / Western Keep (Crown, Crystal Eye, Jolt Tonic, Mystic Key).
-4. Melmond / Sage's Cave / Cavern of Earth → Lich, Earth crystal (milestone Earth, Odin).
-5. Nitro Powder → canal; Crescent Lake → canoe; Mount Gulg → Marilith (Fire, Carbuncle).
-6. Ice Cavern → Levistone → airship.
-7. Citadel of Trials → Rat's Tail → Bahamut's class change (milestone Bahamut, Bahamut).
-8. Onrac → Oxyale, submarine → Sunken Shrine (Syldra) → Kraken (Water, Leviathan).
-9. Gaia / Waterfall / Lufenia / Mirage Tower / Flying Fortress → Tiamat (Wind, Phoenix).
-10. Chaos Shrine 2000 years ago → Chaos.
-- Crystal system calls set the milestones (JobSystem), so the job unlocks follow the story.
+Recon (2026-12-13): FFI has 96 sc_e_* story scripts. Every sc_* script already runs (FfiScripts.Allowed), so each
+segment is played from a start-map test (RUNSCRIPT / PATH_KEYS with FLAGS for the state before it). For each one
+the test checks that the flags it sets are set (FfiFlags), the items are given, the battle starts and comes back,
+and no "[SCRIPTS] FFI system call ... not done yet" warning or exception appears. A segment is DONE when that holds.
+The system calls still missing (stand-ins that log and move on) are built in the segment that first needs them.
+
+1. **Garland → princess → bridge.** Chaos Shrine (Map_30011): sc_e_0003 (battle 350, Garland), sc_e_0003_2
+   (S1:2). Castle Cornelia (Map_20011): sc_e_0002 / 0002_1 (princess returns, S1:1), 0003_3 (S1:2, 3),
+   0004_1 / 0004_2 (Lute, item 45, S1:5), 0005_3 / 0005_7 (S1:4, 6), 0014 (chest, S1:14). The bridge cutscene:
+   Map_20170 sc_e_0005_2 / 0005_6 (991 instructions; new calls 水面固定 / 水面固定解除, water surface lock: no-op
+   unless the look needs them), then the world's 0005_1 / 0005_5 and the prologue (Map_40001 sc_e_0006_1,
+   プロローグメッセージ: FFI's title crawl after the bridge, built like the opening's messages).
+2. **Pravoka's pirates → ship.** Map_20040 sc_e_0009 / 0009_2 (battle 349, S1:9, ship). Already played
+   (stage 4); then the world's sc_e_0006 / 0006_3 (S1:7).
+3. **Elfheim / Matoya / Western Keep.** Map_20031 sc_e_0007 (S1:8), sc_e_0012 (Jolt Tonic -> Mystic Key, S1:12);
+   Map_20081 sc_e_0011 (battle 348, Astos), 0011_2 (Crystal Eye, S1:11); Map_30021 sc_e_0010 (battle 88),
+   0010_1 (chest, S1:10); Map_20071 sc_e_0013 (S1:13).
+4. **Melmond / Earth → Lich.** Map_30031 sc_e_0016 (battle 347, Vampire), 0016_2 (S1:16), 0017 (chest, S1:17),
+   0020 (S1:20), sc_e_0021 (battle 345, Lich), 0021_2 (S1:21, 黄色クリスタル点灯). Map_30041 sc_e_0018 (Sage, S1:18),
+   Map_20101 sc_e_0019 (S1:19). **New call:** the crystal lighting calls set the milestone (JobSystem.Milestone)
+   and give the summon (decision 6), with FFI's crystal message; Earth -> Odin.
+5. **Canal, canoe, Gulg → Marilith.** World sc_e_0015_1 (canal opens), Map_20051 sc_e_0015 / 0015_2 (Nitro Powder,
+   S1:15); Map_20110 sc_e_0022 (canoe, S1:22: done in stage 4); Map_30051 sc_e_0023 (battle 344, Marilith),
+   0023_2 (S1:23, 赤色クリスタル点灯: Fire, Carbuncle).
+6. **Ice Cavern → airship.** Map_30061 sc_e_0024 (battle 312), 0024_2 (Levistone, S1:24); world sc_e_0025_*
+   (airship rises, S1:25; 飛行船の入手 is SetVehicle already); Map_20180 sc_e_0025_1 / 0025_3.
+7. **Citadel of Trials → Bahamut.** Map_30091 sc_e_0026 (Rat's Tail, S1:26); Map_20121 sc_e_0048 (S1:46,
+   **new call** クラスチェンジ: sets the Bahamut milestone, which promotes the sprites and lifts the job cap
+   (JobSystem, NewCharacters.Promote), and gives Bahamut).
+8. **Onrac → Sunken Shrine → Kraken.** Map_20130 sc_e_0030 / 0031 / 0032_1 (submarine, calls already no-ops);
+   Map_30081 sc_e_0031_1 (S4:134), 0032, 0033 (chest, S1:31), sc_e_0036 (battle 343, Kraken), 0036_2 (S1:34,
+   青色クリスタル点灯: Water, Leviathan); the mermaids' Syldra (Map_30081 people). Map_20141 sc_e_0027 (**new
+   calls** 妖精の瓶ショップ / キャラバンショップ: the Caravan as an FFV shop of our own product group, the Bottled
+   Faerie sale included).
+9. **Gaia / Waterfall / Lufenia / Mirage Tower / Flying Fortress → Tiamat.** Map_20150 sc_e_0028 / 0029
+   (S1:28, 29), Map_20160 sc_e_0035 (S1:33), Map_20090 sc_e_0034 (S1:32), Map_30071 sc_e_0046 / 0047 (S1:44, 45),
+   Map_30111 sc_e_0050 / 0050_2 / 0051 (S1:47), Map_40002 sc_e_0050_1 (**new call** 展望台を覗く, the observatory
+   view: the nearest FFV thing is to show the world map), sc_e_0037 (battle 342, Tiamat), 0037_2 (S1:35,
+   緑色クリスタル点灯: Wind, Phoenix).
+10. **Chaos.** Map_30011 sc_e_0038 (S1:36, into the past); Map_30121 sc_e_0039 (S1:37), the four fiends again
+    (sc_e_0040..0043, battles 338..341, S1:38..41), sc_e_0044 (battle 346, Chaos) -> stage 6.
+- Guard: FFV's party scripts (JoinButz..., SaveCorps / RestoreCorps) are skipped with a log in FFI mode (decision 5),
+  built with the first segment that would reach one (none of FFI's scripts name them).
 
 ### Stage 6: ending and credits (6.5)
+- Map_30121 sc_e_0044_1 -> Map_40003 sc_e_0044_2 (エンディングメッセージ) -> Map_40004 sc_e_0044_3 / 0044_4
+  (スタッフロール読み込み / 読み込み待ち / テキスト生成 / メッセージ, エンディング：謝辞, キー入力待ち; S1:42, 43).
 - FFI's ending and staff-roll system calls, using the extractor's `endroll` cache.
 - Back to the title.
 

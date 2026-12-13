@@ -48,8 +48,11 @@ carries it through FFV's event path, presses Action for `RUNPRESS` seconds (mess
 wins it), logs every instruction (`[SCRIPTS] trace`) and the bag at the end; `FLAGS=S1:7,S4:143` sets FFI flags
 first. The header of the script lists them all.
 Vehicles: `VEHICLE=1004:203:146` puts FFI's ship (1004; airship 1003) on the world map at that tile; with
-`STARTMAP=1001 STARTPOINT=5` the party starts outside Pravoka (a world-map point skips the opening). The log
-lists the vehicle entities on each world-map arrival, and the trace logs the field's vehicle calls.
+`STARTMAP=1001 STARTPOINT=5` the party starts outside Pravoka (a world-map point skips the opening). Started on
+the world map, the vehicle is put 3 s after arrival (after the world's entry script sets its entities), so begin
+PATH_KEYS with a wait such as `Action:4`; `VEHICLE=1003:203:143` puts the airship on the party's own tile there,
+and Action boards it. The log lists the vehicle entities on each world-map arrival, and the trace logs the field's
+vehicle calls.
 
 - Tests never save: `SaveSlotManager.Save` / `SaveSlot` are refused under AutoTest.
 - Stuck processes after a crash: `pgrep -af "FINAL FANTASY V"`, `pkill -f "FINAL FANTASY V"`.

@@ -223,7 +223,21 @@ internal static class FfiVehicles
 
     // test (AutoTest Vehicle "id:x:y"): that vehicle on the world map at tile (x, y), on the walking layer; the
     // field reloads its vehicles (FfiMaps' test tick, once the start map is up)
+    // On the world map the vehicle is put 3 s after arrival (TestTick): the world's entry script (sc_map_10010) sets
+    // its entity set after the map loads and that drops a vehicle registered earlier. Both ways set the owned-vehicle
+    // entry and reload the field's vehicles, as leaving a town does.
+    private static string _putSpec;
+    private static float _putAt;
     internal static void TestPut(string spec, int map)
+    {
+        if (spec.Length == 0) return;
+        bool world = false;
+        try { world = Last.Management.UserDataManager.Instance().CurrentMapId == WorldMap.MapId; } catch { }
+        if (world) { _putSpec = spec; _putAt = UnityEngine.Time.unscaledTime + 3f; return; }
+        Put(spec);
+    }
+
+    private static void Put(string spec)
     {
         var p = spec.Split(':');
         if (p.Length != 3 || !int.TryParse(p[0], out int id) || !int.TryParse(p[1], out int x) || !int.TryParse(p[2], out int y)) return;
@@ -231,19 +245,8 @@ internal static class FfiVehicles
         Last.Data.User.OwnedTransportationData? v = null;
         foreach (var t in ud.OwnedTransportationList) if (t != null && t.Id == id) v = t;
         if (v == null) { Plugin.L.LogWarning($"[VEHICLES] test: no owned-vehicle entry {id}"); return; }
-        var fc = UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController;
-        var pl = UnityEngine.Object.FindObjectOfType<Last.Entity.Field.FieldPlayer>();
-        if (ud.CurrentMapId == WorldMap.MapId && fc != null && pl != null)
-        {   // on the world map: SetVehicle's own path (it registers the vehicle with the field), then the walking layer
-            fc.TransportationEnabled(id, true, WorldMap.MapId, new Il2CppSystem.Nullable<UnityEngine.Vector2>(new UnityEngine.Vector2(x, y)),
-                new Il2CppSystem.Nullable<LayerSetting.Layers>((LayerSetting.Layers)pl.gameObject.layer), new Il2CppSystem.Nullable<int>(2), true);
-            OnWorldLayer();
-        }
-        else
-        {
-            v.MapId = WorldMap.MapId; v.Position = new UnityEngine.Vector3(x, y, WorldZ); v.SetDataStorageFlag(true);
-            fc?.TransportationDownloadData(false);
-        }
+        v.MapId = WorldMap.MapId; v.Position = new UnityEngine.Vector3(x, y, WorldZ); v.SetDataStorageFlag(true);
+        UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController?.TransportationDownloadData(false);
         Plugin.L.LogInfo($"[VEHICLES] test: vehicle {id} put at ({x}, {y}) on map {WorldMap.MapId}");
     }
 
@@ -252,6 +255,7 @@ internal static class FfiVehicles
     private static float _dumpAt;
     internal static void TestTick()
     {
+        if (_putSpec != null && UnityEngine.Time.unscaledTime >= _putAt) { var sp = _putSpec; _putSpec = null; Put(sp); }
         int cm = -1; try { cm = Last.Management.UserDataManager.Instance().CurrentMapId; } catch { }
         if (cm != _lastMap) { _lastMap = cm; if (cm == WorldMap.MapId) _dumpAt = UnityEngine.Time.unscaledTime + 2f; }
         if (_dumpAt == 0 || UnityEngine.Time.unscaledTime < _dumpAt) return;

@@ -72,6 +72,7 @@ internal sealed class FieldSprites : MonoBehaviour
             {
                 var vg = VehicleGroup(ride);
                 if (vg != null) foreach (var r in _parts) Swap(r, vg);
+                if (ride == FfiVehicles.Airship && vg != null) AirshipShadow(vg);
                 return;
             }
 
@@ -183,6 +184,29 @@ internal sealed class FieldSprites : MonoBehaviour
     private const string ShipGroup = "mo_ff1_v008_c00", AirshipGroup = "mo_ff1_v001_c00";
     private static string VehicleGroup(int id) =>
         !FfiMaps.On ? null : id == FfiVehicles.Ship ? ShipGroup : id == FfiVehicles.Airship ? AirshipGroup : null;
+
+    // Flying, FFV draws the airship's shadow on the ground with a separate entity of the bird's-eye camera rig
+    // (BirdView/AirShipShadowSprite: its renderer VisualInstance shows Shadow_00..02 of the airship's set): FFI's
+    // airship set has the same three frames
+    private readonly List<SpriteRenderer> _shadow = new();
+    private void AirshipShadow(string group)
+    {
+        if (_shadow.Count == 0 || Time.frameCount % 30 == 0)
+        {
+            var go = GameObject.Find("AirShipShadowSprite");
+            if (go != null) Parts(go.transform, _shadow); else _shadow.Clear();
+        }
+        foreach (var r in _shadow)
+        {
+            Swap(r, group);
+            if (!_shadowLogged && r != null && r.sprite != null && r.sprite.name.StartsWith(Tag))
+            {
+                _shadowLogged = true;
+                Plugin.L.LogInfo($"[FIELDSPR] airship shadow -> {group} {r.sprite.name}");
+            }
+        }
+    }
+    private static bool _shadowLogged;
 
     private readonly List<(SpriteRenderer r, string group)> _parked = new();
     private readonly HashSet<int> _parkedSeen = new();
