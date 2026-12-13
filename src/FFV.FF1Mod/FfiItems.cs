@@ -35,6 +35,7 @@ public class FfiItems : MonoBehaviour
             var h = new HarmonyLib.Harmony(Plugin.Guid + ".items");
             FfiItemEffects.Patch(h);
             FfiWeaponData.Patch(h);
+            FfiCaravan.Patch(h);
         }
         catch (Exception e) { Plugin.L.LogError("[ITEMS] could not start: " + e); }
     }

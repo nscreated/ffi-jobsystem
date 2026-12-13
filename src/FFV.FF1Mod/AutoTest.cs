@@ -40,6 +40,7 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<string> MainMenuKeys, Milestones, JobLevels, Magic, Items, Cast, BattleKeys;
     internal static ConfigEntry<int> FirstJob;
     internal static ConfigEntry<string> RunScript, Flags, Vehicle, RunAt;
+    internal static ConfigEntry<int> Gil;
     internal static ConfigEntry<float> RunPress, RunDelay;
     internal static ConfigEntry<bool> Trace;
     internal static ConfigEntry<int> OpeningFrom;
@@ -84,6 +85,7 @@ internal sealed class AutoTest : MonoBehaviour
         RunPress = cfg.Bind("AutoTest", "RunPress", 0f, "Test only: with RunScript, press Action every 0.8 s for this many seconds after the script starts (messages, battles).");
         Vehicle = cfg.Bind("AutoTest", "Vehicle", "", "Test only: id:x:y (tiles) puts that vehicle on the world map once the start map loads, e.g. 1004:203:146 (FfiVehicles).");
         Flags = cfg.Bind("AutoTest", "Flags", "", "Test only: FFI flags to set after the map loads, e.g. S1:7,S4:143,T2:244 (FfiFlags).");
+        Gil = cfg.Bind("AutoTest", "Gil", 0, "Test only: when above 0, the party's gil after the map loads (shops).");
         FirstJob = cfg.Bind("AutoTest", "FirstJob", 0, "Test only: after the map loads, switch the first party member to this job id (0 = leave; JobSystem).");
         Items = cfg.Bind("AutoTest", "Items", "", "Test only: after the map loads, all = one of every FFI weapon, armor piece and new item in the bag (FfiItems).");
         Magic = cfg.Bind("AutoTest", "Magic", "", "Test only: after the map loads, give the party spells: all = every FFV spell and the new FFI ones, new = only the new ones (FfiMagic).");
@@ -480,11 +482,12 @@ internal sealed class AutoTest : MonoBehaviour
         {
             var kv = parts[_pathAt++].Split(':');
             float secs = kv.Length > 1 && float.TryParse(kv[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var s) ? s : 1f;
-            var key = GameInput.ByName(kv[0].Trim());
-            if (key == null) { Result($"path: unknown key {kv[0]}"); return; }
+            bool wait = kv[0].Trim() == "Wait";                // Wait:s = no key for s seconds (menus, shops)
+            var key = wait ? null : GameInput.ByName(kv[0].Trim());
+            if (key == null && !wait) { Result($"path: unknown key {kv[0]}"); return; }
             string at = $"map {CurMap()} pos {(_player != null ? _player.GetEntityPosition().ToString() : "-")}";
             _pathLog += $" | {at}, then {kv[0]} {secs}s";
-            GameInput.Hold(key, kv[0], secs);
+            if (!wait) GameInput.Hold(key, kv[0], secs);
             _pathNext = Time.unscaledTime + secs + 0.3f;
             return;
         }

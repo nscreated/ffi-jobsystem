@@ -873,6 +873,7 @@ TOWNS = [  # town, FFV level, weapon, armor, item, [white], [black]
     ("Lufenia", 6, None, None, None, [35], [36]),
 ]
 SPELL_PRICE = [150, 300, 600, 3000, 6000, 10000]   # by FFV level (docs/MAGIC.md)
+CARAVAN = (37, 38)                         # FFI's Caravan product groups (Bottled Faerie, tonics)
 SECRET_BASE = 1300                         # Time Magic seller of town i: product group 1301 + i
 BLADE_BASE, SONG_BASE, SUMMON_BASE = 1400, 1500, 1600   # Spellblade / song / summon sellers of town i: + 1 + i
 SELLERS = []                               # (kind, where, FFI group there (shop group, church price group), our group)
@@ -1036,6 +1037,19 @@ def shops():
             names[g] = "None"
             # churches no longer revive: the priest sells a hint for 10 gil (docs/MASTER-PLAN.md 5.3)
             INN_PRICES.append((g, price(int(r["coefficient"])) if g < 1200 else CHURCH_PRICE))
+    # FFI's Caravan (decision: stays as in FFI): group 37 the Bottled Faerie (FFI's purchase limit 1), 38 the
+    # tonics; opened by FFI's system calls 妖精の瓶ショップ / キャラバンショップ (FfiCaravan)
+    limit = {}
+    for fg in CARAVAN:
+        g = 1000 + fg
+        names[g] = ff1_key(fgname[fg]); MESSAGES[names[g]] = TF.get(fgname[fg], "")
+        groups.setdefault(g, [])
+        for r in F["product"]:
+            if int(r["group_id"]) != fg: continue
+            c = CONTENT_MAP.get(int(r["content_id"]))
+            if c is None: print(f"  ! caravan {fg}: FFI content {r['content_id']} has no row"); continue
+            add(g, c)
+            if int(r["purchase_limit"]): limit[(g, c)] = int(r["purchase_limit"])
     pid = 1000
     for g in sorted(groups):
         ROWS["product_group"].append(f"{g},{names[g]}")
@@ -1048,8 +1062,8 @@ def shops():
         for c in groups[g]:
             pid += 1
             coef = SPELL_PRICE[blade_lv[c] - 1] if c in blade_lv else SONG_PRICE.get(c, 0)
-            ROWS["product"].append(f"{pid},{c},{g},{coef},0")
-        town = next((t[0] for i, t in enumerate(TOWNS) if g in (SECRET_BASE + 1 + i, BLADE_BASE + 1 + i, SONG_BASE + 1 + i, SUMMON_BASE + 1 + i)
+            ROWS["product"].append(f"{pid},{c},{g},{coef},{limit.get((g, c), 0)}")
+        town = "Caravan" if g - 1000 in CARAVAN else next((t[0] for i, t in enumerate(TOWNS) if g in (SECRET_BASE + 1 + i, BLADE_BASE + 1 + i, SONG_BASE + 1 + i, SUMMON_BASE + 1 + i)
                      or g - 1000 in [t[2], t[3], t[4]] + t[5] + t[6]), "?")
         kind = ("Summons (church)" if g > SUMMON_BASE else "Songs (White Magic shop)" if g > SONG_BASE else
                 "Spellblade (weapon shop)" if g > BLADE_BASE else "Time Magic (Black Magic shop)" if g > SECRET_BASE

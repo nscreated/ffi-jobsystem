@@ -511,6 +511,8 @@ never sold are in the town of their level; then the FFV-only ladders.
 | Gaia | Black Magic | 1034 | Break, Blizzaga, Osmose |
 | Lufenia | White Magic | 1035 | Arise |
 | Lufenia | Black Magic | 1036 | Flare |
+| Caravan | Caravan | 1037 | Bottled Faerie |
+| Caravan | Caravan | 1038 | Strength Tonic, Giant's Tonic, Protect Drink, Speed Drink |
 | Gaia | White Magic | 1039 | Holy, NulAll, Dispel |
 | Gaia | Black Magic | 1040 | Kill |
 |  | Inn | 1101 | 70 gil |

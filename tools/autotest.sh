@@ -7,6 +7,8 @@
 # BATTLE=<monster_party id> tools/autotest.sh ...  after the map loads, start that battle (test only).
 # ENEMYHP=<percent> REFILL=true  with BATTLE: start enemies at that HP %, keep the party alive (test only).
 # PATH_KEYS=Up:2,Left:0.5  after loading, hold these directions (seconds each), report the map the party ends on.
+#              Any key by name (Action, Cancel, Menu...): a hold of that long; Wait:s presses nothing for s seconds.
+#              Taps in menus and shops: Action:0.1,Wait:1 (a long hold repeats: Action:2 bought four bottles).
 # WALK=true  walk the map until a random battle starts, then watch it (test only).
 # MAP=true   open the full-screen world map after loading (result + SHOT there).
 # SKIPAT=<s>  press Skip that many seconds into FFI's opening (default 0.5: skip it; SKIPAT=0 watches it all, for testing the opening).
@@ -28,6 +30,7 @@
 # RUNPRESS=60  with RUNSCRIPT: press Action every 0.8 s for that long after it starts (messages, its battle;
 #   STRONG / CAST apply to a script's battle too).
 # VEHICLE=1004:203:146  put that vehicle on the world map at tile (x, y) once the start map loads (FfiVehicles).
+# GIL=50000  the party's gil after the map loads (shops).
 # FLAGS=S1:7,S4:143,T2:244  set FFI flags (FFI's category and index, FfiFlags) after the map loads.
 # FIRSTJOB=5  switch the first party member to that job after loading (menus open on the first member).
 # STRONG=1  with BATTLE: the party is level 50, 9999 HP, high defense for the battle (adds STRONG to CAST).
@@ -80,6 +83,7 @@ python3 tools/setcfg.py AutoTest RunAt "${RUNAT:-}" >/dev/null
 python3 tools/setcfg.py AutoTest RunDelay "${RUNDELAY:-4}" >/dev/null
 python3 tools/setcfg.py AutoTest Trace "${TRACE:-true}" >/dev/null
 python3 tools/setcfg.py AutoTest Flags "${FLAGS:-}" >/dev/null
+python3 tools/setcfg.py AutoTest Gil "${GIL:-0}" >/dev/null
 CASTV="${CAST:-}"; [ -n "${STRONG:-}" ] && CASTV="STRONG${CASTV:+,$CASTV}"
 python3 tools/setcfg.py AutoTest Cast "$CASTV" >/dev/null
 python3 tools/setcfg.py AutoTest BattleWatchSeconds "${WATCH:-25}" >/dev/null
@@ -124,6 +128,7 @@ python3 tools/setcfg.py AutoTest MainMenuKeys "" >/dev/null
 python3 tools/setcfg.py AutoTest Milestones "" >/dev/null
 python3 tools/setcfg.py AutoTest JobLevels "" >/dev/null
 python3 tools/setcfg.py AutoTest RunScript "" >/dev/null
+python3 tools/setcfg.py AutoTest Gil 0 >/dev/null
 python3 tools/setcfg.py AutoTest Vehicle "" >/dev/null
 python3 tools/setcfg.py AutoTest RunAt "" >/dev/null
 python3 tools/setcfg.py AutoTest RunDelay 4 >/dev/null

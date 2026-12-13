@@ -154,6 +154,14 @@ internal static class FfiMaps
         catch { _idleFc = null; return false; }
     }
 
+    private static void TestGil()
+    {
+        int g = AutoTest.Gil?.Value ?? 0;
+        if (g <= 0) return;
+        try { Last.Management.UserDataManager.Instance().OwendGil = g; Plugin.L.LogInfo($"[MAPS] test: gil {g}"); }
+        catch (Exception e) { Plugin.L.LogWarning("[MAPS] test gil: " + e.Message); }
+    }
+
     private static bool _placed;
     // RunAt x:y: the party onto that cell (FieldController's cell <-> world conversion, as FFV's landing does)
     private static void TestPlace(string spec)
@@ -183,7 +191,7 @@ internal static class FfiMaps
         try { map = UserDataManager.Instance().CurrentMapId; } catch { return; }
         if (map < 1001 || UnityEngine.Object.FindObjectOfType<FieldMap>() == null) return;
         if (_seenMap < 0 && AutoTest.StartMap > 0 && map != AutoTest.StartMap) return;      // the start map first
-        if (_seenMap < 0) { _seenMap = Time.unscaledTime; FfiFlags.TestSet(AutoTest.Flags?.Value ?? ""); FfiVehicles.TestPut(AutoTest.Vehicle?.Value ?? "", map); }
+        if (_seenMap < 0) { _seenMap = Time.unscaledTime; FfiFlags.TestSet(AutoTest.Flags?.Value ?? ""); TestGil(); FfiVehicles.TestPut(AutoTest.Vehicle?.Value ?? "", map); }
         string name = AutoTest.RunScript?.Value ?? "", at = AutoTest.RunAt?.Value ?? "";
         if (!_placed && Time.unscaledTime - _seenMap >= 2f) { _placed = true; TestPlace(at); }
         if (name.Length == 0) { if (at.Length == 0 || _placed) _ran = true; return; }
