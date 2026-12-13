@@ -178,8 +178,11 @@ coexistence rules in section 2.
 
 **3.4 Vehicles**
 - FFI's ship, canoe and airship on FFV's transportation system. FFI has 4 vehicle layers and FFV has 7.
-  **PLANNED**
-- Mapping onto FFV vehicle types, and boarding / landing rules. **OPEN**
+  **DONE** (FfiVehicles; docs/PLAN-PHASE6.md stage 4)
+- Mapping onto FFV vehicle types, and boarding / landing rules. **DONE**: ship 1004 (FFV group 2, sails FFI's
+  ship layer, boards and lands only at docks), airship 1003 (group 6, flies everywhere, lands only on plains), canoe
+  = FFI's rivers added to the walk layer once FFI's canoe flag is set (no canoe sprite). Submarine calls are
+  visual only.
 
 **3.5 World encounters**
 - FFI's encounter grid → FFI monster sets. **DONE**
@@ -408,6 +411,11 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | script rows | 10000–12000 (10000 + FFI script id), 13000–13175 | FFI's scripts by name; FFV's own reach 4029. 13000 on: scripts FFI's table leaves out (after-battle, follow-on), in name order (tools/maps/gen.py) |
 | story flags | ScenarioFlag3 64–255 | FFI ScenarioFlag1 n → ScenarioFlag3 64 + n, FFI ScenarioFlag4 n (133–159) → ScenarioFlag3 n, milestones Earth, Bahamut, Fire, Water, Wind → 224–228 (JobSystem; ScenarioFlag4 224–228 before 2026-12-12, moved on load). FFV's scripts use scenario bits 0–448, ScenarioFlag3 0–15, ScenarioFlag4 126–233 (FfiFlags) |
 | script treasure flags | kTreasureFlag1 300–812, 960–1000 | FFI's scripted chests keep their chest flag (300 + n); key-item marks 960–971 (FFI TreasureFlag2 244–255), 980–999 (TreasureFlag3), 1000 (TreasureFlag1 0). FFV's engine sets bit 900 itself |
+| transportation | 1003 airship, 1004 ship | copies of FFV's 7 / 2 with FFI's landing groups, no takeoff / landing scripts |
+| landing_group | 1001 (plains 4), 1002 (dock 1 / 6, 10) | FFI's landing groups 1, 2 |
+| vehicle release flags | kTreasureFlag1 922, 923 | FFV's vehicles use 900–919 |
+| bgm (vehicles) | 1004 ship, 1076 airship | 1000 + FFI bgm id (FfiMusic) |
+| world attribute | 6 = FFI's dock (1) | served FFI world only: 6 is walkable for FFV's group 1, unused on FFI's world |
 | learning / exp_table | 1001 | Knight's 7th ability: White Magic Lv. 3 at 990 ABP |
 | content (job abilities) | 7001+ | 7001 Knight's White Magic Lv. 3 (copy of 926) |
 | ability / content (spells) | 7101–7131, blanks 7181–7200 | FFI spells of the magic plan (docs/MAGIC.md); blank list cells |
@@ -433,7 +441,6 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | Decision | Stage |
 |---|---|
 | Hidden reserve (5th) character | 2.5 |
-| Vehicle mapping and boarding rules | 3.4 |
 | FFI items as new rows (decided: new rows, docs/ITEMS.md) | 5.0 |
 | How closely to follow FFI's story text vs FFV-style event pacing | 6.3 / 6.4 |
 | Id-registry scheme for future games | section 5 |

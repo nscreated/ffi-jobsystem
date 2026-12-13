@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text.Json.Nodes;
 
 namespace FFV.FF1Mod;
@@ -92,6 +93,36 @@ internal static class FfiVehicles
         }
         Plugin.L.LogInfo($"[VEHICLES] world attributes: {n} dock cells 1 -> {Dock}");
         return root.ToJsonString();
+    }
+
+    // FFI's vehicle ids in its world objects (target_transportation_ids: who a collision or event object applies to;
+    // talk_target_transportation_ids: who may talk to it) -> ours: 1 walk, 2 canoe (walking here: 1), 3 airship
+    // (1003), 4 ship (1004). Unmapped, FFI's 2 / 3 / 4 would name FFV's ship / boko / low flight.
+    internal static string RemapTargets(string json, out int changed)
+    {
+        var root = JsonNode.Parse(json)!;
+        int n = 0;
+        void Walk(JsonNode? x)
+        {
+            if (x is JsonArray arr) { foreach (var c in arr) Walk(c); return; }
+            if (x is not JsonObject o) return;
+            if (o["properties"] is JsonArray props)
+                foreach (var p in props)
+                {
+                    string? name = (string?)p?["name"];
+                    if (name != "target_transportation_ids" && name != "talk_target_transportation_ids") continue;
+                    string v = (string?)p!["value"] ?? "";
+                    if (v.Length == 0) continue;
+                    var ids = v.Split(',').Select(t => int.TryParse(t.Trim(), out int i) ? i switch { 2 => 1, 3 => Airship, 4 => Ship, _ => i } : -1)
+                        .Where(i => i >= 0).Distinct();
+                    string nv = string.Join(",", ids);
+                    if (nv != v) { p["value"] = nv; n++; }
+                }
+            foreach (var kv in o.ToList()) if (kv.Key != "properties") Walk(kv.Value);
+        }
+        Walk(root);
+        changed = n;
+        return n == 0 ? json : root.ToJsonString();
     }
 
     internal static void AddRows()

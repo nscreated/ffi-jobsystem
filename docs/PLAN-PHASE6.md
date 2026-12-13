@@ -105,7 +105,7 @@ hole drops the party to the floor below (1088 → 1091) and that floor's entry s
 - Forced battles (object type 2) and FFI's warp tiles kept.
 - Test: a scripted person talks; a guarded chest fights, then gives its item; a warp tile works.
 
-### Stage 4: vehicles (3.4, needed by the story) — IN PROGRESS
+### Stage 4: vehicles (3.4, needed by the story) — DONE
 Done so far (FfiVehicles): the world's transportation layers are FFI's in FFV's group order (1 walk, 2 ship,
 6 airship; rivers join the walk layer once FFI's canoe flag, ScenarioFlag1 22, is set); FFI's ship and airship
 are new rows 1004 / 1003 (copies of FFV's 2 / 7 with FFI's landing groups 1002 / 1001 and release flags 923 /
@@ -126,9 +126,20 @@ dock, sail out and back, land on the dock, walk into Pravoka; a plain shore (3) 
 Airship: boards with Action while standing on it, flies over everything, lands only on plains (4: CanLand refuses
 the dock, shore, sea, forest), re-boards with Action. Vehicles play FFI's music (ship bgm 4, airship 76 as
 1004 / 1076, FfiMusic). Tested with VEHICLE=1003:203:144 outside Pravoka.
-Next: the canoe layer, FFI's world collision objects' transport ids.
+Canoe: with FFI's ScenarioFlag1 22 the served world layer adds the rivers to walking; the world map in memory
+keeps the layer it loaded, which matches the game (the canoe is given in Crescent Lake: walking out reloads the
+world). No canoe sprite (the party walks on rivers). Tested: flag set in Crescent Lake, out of town, through the
+river south of it; without the flag the party stops at the bank.
+World objects: FFI's vehicle ids in target / talk_target_transportation_ids become ours (2 canoe -> 1,
+3 -> 1003, 4 -> 1004): 27 lists in entity_default; Castle Cornelia still enterable.
+Found: the world map serves no entity sets except the opening's, and runs no entry script (its map row has
+script 0). The sets that name the ship (ev_e_0006 / 0007 / 0015 / 0016 / 0025 / 0026 / 0036: pirate ship,
+canal, airship) come with FFI's world entry script: stage 5, step 0. RemapTargets is ready for them.
+Result: stage 4 DONE.
 
 ### Stage 5: story chain (6.4), in FFI's order, each segment tested with a start-map test
+0. The world map's entry script (FFI's sc_map_10010) and entity sets (ev_e_*), served by WorldMap like FfiMaps
+   serves the others' (vehicle ids through FfiVehicles.RemapTargets); the world events hang on them.
 1. Garland (Chaos Shrine) → the princess returns → the king builds the bridge.
 2. Pravoka's pirates → ship.
 3. Elfheim / Matoya / Western Keep (Crown, Crystal Eye, Jolt Tonic, Mystic Key).
@@ -154,6 +165,6 @@ Saves (7.1), minimap icons revealed by flags (3.2), playthrough checks (7.2).
 | 1 Flag block, translator core | DONE (2026-12-12) |
 | 2 Map entry scripts | DONE (2026-12-12) |
 | 3 People and plain events | DONE (2026-12-12) |
-| 4 Vehicles | IN PROGRESS (ship, airship done) |
+| 4 Vehicles | DONE (2026-12-12) |
 | 5 Story chain | PLANNED |
 | 6 Ending | PLANNED |

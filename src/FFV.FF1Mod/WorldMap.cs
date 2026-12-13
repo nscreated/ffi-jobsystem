@@ -313,6 +313,11 @@ internal sealed class WorldMap : MonoBehaviour
             if (!File.Exists(file)) { Plugin.L.LogWarning($"[WORLD] missing {file}"); return false; }
             string text = File.ReadAllText(file);
             if (name == "entity_default") text = TrimEntities(text);
+            if (name == "entity_default" && FfiMaps.On)
+            {
+                text = FfiVehicles.RemapTargets(text, out int remapped);
+                Plugin.L.LogInfo($"[VEHICLES] world objects: {remapped} vehicle id lists in FFV's ids");
+            }
             if (name == "tilemap") text = FarToOwnGroup(FinalFrames(RenameTileset(text), bridge, "bridge"));
             if (name == "transportation") { _transport = text; text = FfiMaps.On ? FfiVehicles.Transport(text, false) : PadTransportation(text); }
             if (name == "encount_grid") text = EncounterCells(text);
