@@ -126,7 +126,7 @@ internal static class FfiMaps
         }
         catch { _main = null; state = "none"; }
         if (state != _lastState) { Plugin.L.LogInfo($"[MAPS] test: game state {state} ({t - _ranAt:F1} s after the script)"); _lastState = state; }
-        bool idle = state == "Player" && !OpeningGate.ReservedPending;
+        bool idle = state == "Player" && !OpeningGate.ReservedPending && !SceneShowing();
         if (!idle) { _idleSince = -1f; return; }
         if (_idleSince < 0) _idleSince = t;
         if (t - _ranAt >= MinRun && t - _idleSince >= IdleFor)
@@ -134,6 +134,24 @@ internal static class FfiMaps
             _early = true;
             Plugin.L.LogInfo($"[MAPS] test: the script is over ({t - _ranAt:F0} s after it started; idle {IdleFor} s)");
         }
+    }
+
+    // A scene can hand back the Player state while it still plays (a test-started script: the class change at 1.4 s):
+    // its party stand-ins still show, or the player is still hidden.
+    private static Last.Map.FieldController? _idleFc;
+    private static bool SceneShowing()
+    {
+        try
+        {
+            if (_idleFc == null || _idleFc.WasCollected) _idleFc = UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController;
+            var list = _idleFc?.residentPartyEntityList;
+            if (list != null)
+                for (int i = 0; i < list.Count; i++)
+                    if (list[i] != null && list[i].gameObject.activeInHierarchy) return true;
+            var pl = UnityEngine.Object.FindObjectOfType<Last.Entity.Field.FieldPlayer>();
+            return pl == null || !pl.gameObject.activeInHierarchy;
+        }
+        catch { _idleFc = null; return false; }
     }
 
     private static bool _placed;
