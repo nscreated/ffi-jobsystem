@@ -71,10 +71,18 @@ for a in table("ffi", "area"):
 # event scripts (FfiScripts runs the safe ones): script 1000 + FFI id -> FFI's name; FFI's own sounds (ff1_se)
 # as se_asset 1000 + FFI id (FFV ships the ff1_se group; ff0_* sounds have the same ids in both games); the
 # tracks the scripts play join the map tracks
-script_rows = [f'{1000 + int(r["id"])},{r["script_name"]}' for r in table("ffi", "script")]
+# script rows (a person's / object's script_id): 10000 + FFI's id; FFV's own reach 4029, so 1000 + id would clash
+script_rows = [f'{10000 + int(r["id"])},{r["script_name"]}' for r in table("ffi", "script")]
 _script_name = {int(r["id"]): r["script_name"] for r in table("ffi", "script")}
 se_rows = [f'{1000 + int(r["id"])},{r["se_name"]},{r["asset_name"]},0' for r in table("ffi", "se_asset") if r["se_name"] == "ff1_se"]
 import glob as _glob, json as _json
+# scripts a script names (an Encount's after-battle script, ChangeScript, ...) that FFI's table leaves out:
+# FFV's interpreter finds a script by name in this table, so each gets a row, 13000 on (FFI's own ids reach 2000 -> 12000), in name order
+_named = {l.split(",", 1)[1] for l in script_rows}
+_extra = sorted({os.path.basename(_f)[:-5] for _f in _glob.glob(os.path.join(
+    os.path.expanduser("~/.steam/root/steamapps/common/FINAL FANTASY V PR/BepInEx/ff1-cache/map"), "Map_*", "*", "sc_*.json"))} - _named)
+assert len(_extra) < 3000
+script_rows += [f"{13000 + i},{n}" for i, n in enumerate(_extra)]
 CACHE_MAPS = os.path.expanduser("~/.steam/root/steamapps/common/FINAL FANTASY V PR/BepInEx/ff1-cache/map")
 for _f in _glob.glob(os.path.join(CACHE_MAPS, "Map_*", "*", "sc_*.json")):
     for _m in _json.load(open(_f, encoding="utf-8"))["Mnemonics"]:

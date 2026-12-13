@@ -23,6 +23,19 @@ internal static class FfiSysCalls
 
     private static readonly List<External.Instruction> Keep = new();   // our delegates stay alive
     private static bool _done;
+    private static readonly HashSet<string> _seen = new();
+
+    // a system call named in an FFI script (FfiScripts.Remap, before Ensure runs): one we don't do yet gets a
+    // stand-in that logs and moves on, so no script waits on a missing call
+    internal static void Seen(string name) => _seen.Add(name);
+    private static readonly HashSet<string> _standIns = new();
+    internal static bool StandIn(string name) => _standIns.Contains(name);
+    private static readonly HashSet<string> _logged = new();
+    private static int Missing(string name)
+    {
+        if (_logged.Add(name)) Plugin.L.LogWarning($"[SCRIPTS] FFI system call '{name}' not done yet: skipped");
+        return Core.Next;
+    }
 
     // every frame until the table exists (FfiMaps.Tick)
     internal static void Ensure()
@@ -33,9 +46,11 @@ internal static class FfiSysCalls
             var table = Last.Interpreter.Instructions.SystemCall.Current.SystemCallTable;
             if (table == null || table.Count == 0) return;
             int n = 0;
+            foreach (var name in _seen)
+                if (!Calls.ContainsKey(name)) { string nm0 = name; Calls[name] = _ => Missing(nm0); _standIns.Add(name); }
             foreach (var (name, call) in Calls)
             {
-                if (table.ContainsKey(name)) continue;
+                if (table.ContainsKey(name)) { _standIns.Remove(name); continue; }   // the game's or the opening's own
                 var f = call;
                 string nm = name;
                 External.Instruction ins = (Func<MainCore, int>)(mc =>

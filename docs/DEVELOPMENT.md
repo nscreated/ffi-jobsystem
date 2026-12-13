@@ -41,9 +41,12 @@ How to work on the mod. The engine itself: docs/ENGINE-NOTES.md. The plan: docs/
 `tools/autotest.sh [limit] [log tags]` starts FFV with `[AutoTest] Run = NewGame`, drives the title, party screen
 and map load, waits for `[AUTOTEST] RESULT`, prints the result and tagged log lines, closes the game and resets
 the switches. Environment variables pick a scenario: `BATTLE=<party>` with `CAST=` (spell harness: `STRONG`,
-`ST<n>`, `EST<n>`, `L<n>`, `HURT`), `WATCH`, `BATTLEKEYS`, `MAINMENU` + `MMKEYS`, `MENU` / `MENUKEYS`,
-`STARTMAP`, `SKIPAT` / `OPFROM` (opening), `MILESTONES`, `JOBLV`, `FIRSTJOB`, `SHOT=1` (screenshot). The header
-of the script lists them all.
+`WEAK`, `ST<n>`, `EST<n>`, `L<n>`, `HURT`), `WATCH`, `BATTLEKEYS`, `MAINMENU` + `MMKEYS`, `MENU` / `MENUKEYS`,
+`STARTMAP`, `SKIPAT` / `OPFROM` (opening), `MILESTONES`, `JOBLV`, `FIRSTJOB`, `SHOT=1` (screenshot; `SHOTDELAY`).
+FFI's event scripts: `STARTMAP=<map> RUNSCRIPT=<FFI script name> RUNPRESS=<s>` runs the script of the entity that
+carries it through FFV's event path, presses Action for `RUNPRESS` seconds (messages, its battle; `CAST=STRONG,WEAK`
+wins it), logs every instruction (`[SCRIPTS] trace`) and the bag at the end; `FLAGS=S1:7,S4:143` sets FFI flags
+first. The header of the script lists them all.
 
 - Tests never save: `SaveSlotManager.Save` / `SaveSlot` are refused under AutoTest.
 - Stuck processes after a crash: `pgrep -af "FINAL FANTASY V"`, `pkill -f "FINAL FANTASY V"`.

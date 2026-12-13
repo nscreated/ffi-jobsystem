@@ -60,4 +60,22 @@ internal static class FfiFlags
         _last = s;
         Plugin.L.LogInfo($"[FLAGS] test: FFI flags on:{(s.Length > 0 ? s : " none")}");
     }
+
+    // test (AutoTest Flags): "S1:7,S4:143,T2:244" = FFI's ScenarioFlag1 7, ScenarioFlag4 143, TreasureFlag2 244 on
+    internal static void TestSet(string list)
+    {
+        var ds = Last.Interpreter.DataStorage.instance;
+        if (ds == null || list.Length == 0) return;
+        foreach (var item in list.Split(',', System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries))
+        {
+            var p = item.Split(':');
+            if (p.Length != 2 || !int.TryParse(p[1], out int n)) continue;
+            string cat = p[0] switch { "S1" => "ScenarioFlag1", "S4" => "ScenarioFlag4", "T1" => "TreasureFlag1", "T2" => "TreasureFlag2", "T3" => "TreasureFlag3", _ => "" };
+            var to = Map(cat, n);
+            if (to == null) { Plugin.L.LogWarning($"[FLAGS] test: {item} is not an FFI flag"); continue; }
+            var c = System.Enum.Parse<Last.Interpreter.DataStorage.Category>("k" + to.Value.Category);
+            ds.Set(c, to.Value.Index, 1);
+            Plugin.L.LogInfo($"[FLAGS] test: set {item} ({to.Value.Category} {to.Value.Index})");
+        }
+    }
 }

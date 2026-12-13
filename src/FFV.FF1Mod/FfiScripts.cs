@@ -23,15 +23,16 @@ namespace FFV.FF1Mod;
 internal static class FfiScripts
 {
     internal const int IdBase = 1000;
+    internal const int ScriptBase = 10000;   // script rows: 10000 + FFI's id (FFV's own reach 4029)
     private static readonly Dictionary<int, string> _names = FfiMapRows.Script.ToDictionary(
-        l => int.Parse(l.Substring(0, l.IndexOf(','))) - IdBase, l => l.Substring(l.IndexOf(',') + 1));
+        l => int.Parse(l.Substring(0, l.IndexOf(','))) - ScriptBase, l => l.Substring(l.IndexOf(',') + 1));
     private static HashSet<int> _se;
 
-    // the kinds that run (docs/PLAN-PHASE6.md): inns, churches, map entry scripts (stage 2)
-    internal static bool Allowed(string name) => name.StartsWith("sc_sty_") || name.StartsWith("sc_chu_") || name.StartsWith("sc_map_");
+    // every FFI event script runs (docs/PLAN-PHASE6.md stage 3); FFI's world map scripts are WorldMap's
+    internal static bool Allowed(string name) => name.StartsWith("sc_");
 
     // a person's FFI script id -> our row, or 0 (silent until 6.3)
-    internal static int Row(int ffiId) => _names.TryGetValue(ffiId, out var n) && Allowed(n) ? IdBase + ffiId : 0;
+    internal static int Row(int ffiId) => _names.TryGetValue(ffiId, out var n) && Allowed(n) ? ScriptBase + ffiId : 0;
 
     internal static string Remap(string text, string name)
     {
@@ -70,6 +71,9 @@ internal static class FfiScripts
                 case "GetItem": case "UseItem":                    // (content, count): FFI's content -> ours
                     if (Content(I(0)) is int c) iv[0] = c;
                     else Unmapped(name, $"{m["mnemonic"]} content {I(0)}");
+                    break;
+                case "SysCall":
+                    if (m["operands"]!["sValues"] is JsonArray scs && scs.Count > 0 && (string?)scs[0] is { Length: > 0 } call) FfiSysCalls.Seen(call);
                     break;
                 case "Encount": case "EncountBoss":                // (party, ...): FFI's monster party -> 1000 + id
                     iv[0] = IdBase + I(0);
@@ -162,6 +166,26 @@ internal static class FfiScripts
             h.Patch(get, postfix: new HarmonyLib.HarmonyMethod(typeof(FfiScripts), nameof(GetMessagePost)));
         }
         catch (Exception e) { Plugin.L.LogError("[MAPS] church hint patch failed: " + e); }
+        try
+        {
+            var h = new HarmonyLib.Harmony(Plugin.Guid + ".reserve");
+            var rs = HarmonyLib.AccessTools.Method(typeof(Last.Interpreter.Integrator), nameof(Last.Interpreter.Integrator.ReserveScript));
+            h.Patch(rs, finalizer: new HarmonyLib.HarmonyMethod(typeof(FfiScripts), nameof(ReserveFail)));
+        }
+        catch (Exception e) { Plugin.L.LogError("[SCRIPTS] reserve patch failed: " + e); }
+    }
+
+    // A script that names the next one to run (Encount's after-battle script, FFI's sc_t_*_after) reserves it, and
+    // FFV's ReserveScript throws for FFI's scripts (seen with a guarded chest; the check behind it isn't known).
+    // The reserve is a name the interpreter runs when the battle ends, so it is set here instead; FFI's names only.
+    private static readonly HashSet<string> _ffiNames = new(FfiMapRows.Script.Select(l => l.Substring(l.IndexOf(',') + 1)));
+    private static readonly HashSet<string> _reserveLogged = new();
+    private static Exception? ReserveFail(Last.Interpreter.Integrator __instance, string name, Exception? __exception)
+    {
+        if (__exception == null || __instance == null || name == null || !_ffiNames.Contains(name)) return __exception;
+        __instance.reservedScript = name;
+        if (_reserveLogged.Add(name)) Plugin.L.LogInfo($"[SCRIPTS] {name} reserved (FFV's ReserveScript refused it)");
+        return null;
     }
 
     private static void GetMessagePost(string key, ref string __result)

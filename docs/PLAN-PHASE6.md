@@ -89,7 +89,17 @@ key-item marks moved to treasure bits 960–1000, because FFV's engine sets bit 
   or a no-op that lets the script continue.
 - Test: Corneria and Castle Cornelia load, with the right people and no hang.
 
-### Stage 3: people and plain events (6.3)
+### Stage 3: people and plain events (6.3) — DONE
+Result: every FFI script is served (`sc_*`, remapped), with its row: 10000 + FFI's id, and 13000 on for the
+scripts FFI's table leaves out (176 after-battle and follow-on scripts; FFV's interpreter finds a script by name in
+the table). Triggers (object type 2), chests, inspect objects and effects keep their scripts. FFV's ReserveScript
+refuses FFI's after-battle scripts (cause not known), so a Harmony finalizer sets the reserve itself (FFI's names
+only). An FFI system call with no handler yet gets a stand-in that logs once and lets the script go on.
+Tests (`RUNSCRIPT`, which runs the script through FFV's own event path, `RUNPRESS`, `CAST=STRONG,WEAK`): the inn's
+old man in Corneria talks (Yes / No); the Marsh Cave's guarded chest fights Anacondas, then gives the Silver
+Armlet; the Crown event fights the Piscodemons, gives the Crown and sets FFI's ScenarioFlag1 10; an Ice Cavern
+hole drops the party to the floor below (1088 → 1091) and that floor's entry script runs. No stand-in was reached.
+
 - Allow `sc_npc_*`, `sc_t_*` (treasure guarded by a battle), `sc_g_*`, `sc_war_*`, `sc_hol_*`, `sc_enc_*`,
   `sc_itm_*`, `sc_dwa_*`, `sc_tp_*`, `sc_telepor_cache`.
 - Forced battles (object type 2) and FFI's warp tiles kept.
@@ -127,7 +137,7 @@ Saves (7.1), minimap icons revealed by flags (3.2), playthrough checks (7.2).
 |---|---|
 | 1 Flag block, translator core | DONE (2026-12-12) |
 | 2 Map entry scripts | DONE (2026-12-12) |
-| 3 People and plain events | NEXT |
-| 4 Vehicles | PLANNED |
+| 3 People and plain events | DONE (2026-12-12) |
+| 4 Vehicles | NEXT |
 | 5 Story chain | PLANNED |
 | 6 Ending | PLANNED |

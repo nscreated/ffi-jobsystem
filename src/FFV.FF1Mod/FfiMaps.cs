@@ -43,7 +43,9 @@ internal static class FfiMaps
     // 4 layer changes (stairs, bridges), 8 door triggers (open the linked tile animation; FFI's door sound 9 is
     // FFV's se 9 too), 13 NPC move areas, 16 talk-over-counter relays, 18 minimap icons, 22 route ignores: none
     // carries a script or an FFI-only id.
-    private static readonly HashSet<int> Kept = new() { 0, 1, 3, 4, 5, 6, 7, 8, 10, 11, 13, 16, 17, 18, 19, 20, 22 };
+    private static readonly HashSet<int> Kept = new() { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 13, 16, 17, 18, 19, 20, 22 };
+    // 2 event triggers (forced battles, warps, holes, story events: 60 in FFI): kept with their script (stage 3)
+    internal const int Trigger = 2;
     // 10 animated objects / 11 effects (torches, light shafts, warp glows): kept when they have no script and
     // their look is there (FfiMapObjects.Row: FFI's bundle, or FFV's row for the effects FFV ships)
     internal const int Animated = 10, Effect = 11;
@@ -83,7 +85,47 @@ internal static class FfiMaps
         FfiMapObjects.Tick();
         FfiSysCalls.Ensure();
         if (_rows) Messages();
-        if (AutoTest.On) { TestChests(); FfiFlags.TestLog(); }
+        if (AutoTest.On) { TestChests(); FfiFlags.TestLog(); TestScript(); }
+    }
+
+    // test only: AutoTest Flags (set once the map is in) and RunScript (4 s after the start map loads)
+    private static float _seenMap = -1f;
+    private static bool _ran;
+    // AutoTest.Update (runs during events too, unlike this class's tick): RunPress
+    internal static void TestPress()
+    {
+        float t = Time.unscaledTime;
+        if (!_ran || _ranAt <= 0 || t - _ranAt >= (AutoTest.RunPress?.Value ?? 0f) || t < _press) return;
+        _press = t + 0.8f;
+        GameInput.Hold(Il2CppSystem.Input.Key.Action, "confirm", 0.12f);
+        if (_presses++ % 10 == 0) Plugin.L.LogInfo($"[MAPS] test: press {_presses} ({t - _ranAt:F0} s after the script)");
+    }
+
+    private static float _ranAt, _press;
+    private static int _presses;
+    private static void TestScript()
+    {
+        if (_ran) return;
+        int map;
+        try { map = UserDataManager.Instance().CurrentMapId; } catch { return; }
+        if (map < 1002 || UnityEngine.Object.FindObjectOfType<FieldMap>() == null) return;
+        if (_seenMap < 0) { _seenMap = Time.unscaledTime; FfiFlags.TestSet(AutoTest.Flags?.Value ?? ""); }
+        string name = AutoTest.RunScript?.Value ?? "";
+        if (name.Length == 0) { _ran = true; return; }
+        if (Time.unscaledTime - _seenMap < 4f) return;
+        _ran = true;
+        // the entity whose script it is (script row 10000 + FFI's id), talked to through FFV's own event path
+        int row = 0;
+        foreach (var l in FfiMapRows.Script)
+            if (l.Substring(l.IndexOf(',') + 1) == name) row = int.Parse(l.Substring(0, l.IndexOf(',')));
+        Last.Entity.Field.FieldEntity? who = null;
+        foreach (var e in UnityEngine.Object.FindObjectsOfType<Last.Entity.Field.FieldEntity>())
+            if (e?.Property?.TryCast<Last.Map.PropertyEvent>()?.ScriptId == row) { who = e; break; }
+        var proc = UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController?.eventHandle?.TryCast<Last.Map.EventProcedure>();
+        if (who == null || proc == null) { Plugin.L.LogWarning($"[MAPS] test: RunScript {name} (row {row}): entity {(who == null ? "not found" : "ok")}, event procedure {(proc == null ? "missing" : "ok")}"); return; }
+        var act = proc.RequestActionTask(who, Last.Map.EventActionDefine.RunScript, who.gameObject);
+        _ranAt = Time.unscaledTime;
+        Plugin.L.LogInfo($"[MAPS] test: RunScript {name} (row {row}) on map {map}: talk -> {(act == null ? "none" : act.GetType().Name)}");
     }
 
     // test only: once per map, the chests FFV built (content, count, flag as FFV read them from the entity)
@@ -265,6 +307,7 @@ internal static class FfiMaps
                             if ((string?)p?["name"] == "object_type") type = (int)p!["value"]!;
                     if (!Kept.Contains(type)) { objs.RemoveAt(i); gone++; }
                     else if (type == MapChange) Retarget(objs[i]!);
+                    else if (type == Trigger) ScriptOf(objs[i]!);
                     else if ((type == Person || type == Shopkeeper) && !PersonEntity(objs[i]!)) { objs.RemoveAt(i); gone++; }
                     else if (type == Chest && !ChestEntity(objs[i]!, mapName)) { objs.RemoveAt(i); gone++; }
                     else if (type == Inspect && !InspectEntity(objs[i]!)) { objs.RemoveAt(i); gone++; }
@@ -346,7 +389,7 @@ internal static class FfiMaps
 
     private static bool EffectEntity(JsonNode obj)
     {
-        if ((int?)Prop(obj, "script_id")?["value"] is int sc && sc != 0) return false;
+        ScriptOf(obj);
         var asset = Prop(obj, "asset_id");
         int row = asset == null ? 0 : FfiMapObjects.Row((int)asset["value"]!);
         if (row == 0) return false;
@@ -358,11 +401,12 @@ internal static class FfiMaps
     private static bool InspectEntity(JsonNode obj)
     {
         if ((int?)Prop(obj, "asset_id")?["value"] is int a && a != 0) return false;
-        if ((int?)Prop(obj, "script_id")?["value"] is int sc && sc != 0) return false;
         var msg = Prop(obj, "message_key");
-        if (msg == null || (string?)msg["value"] is not { Length: > 0 } k || k == "None") return false;
-        msg["value"] = TextKey(k);
-        return true;
+        bool text = msg != null && (string?)msg["value"] is { Length: > 0 } k && k != "None";
+        if (text) msg!["value"] = TextKey((string)msg["value"]!);
+        bool script = (int?)Prop(obj, "script_id")?["value"] is int sc && sc != 0;
+        if (script) ScriptOf(obj);
+        return text || script;
     }
 
     // a chest: our contents and flag; false = leave it out (no row for its contents)
@@ -384,8 +428,15 @@ internal static class FfiMaps
         // FFI's two chest lines ("The chest contained (ITEM_N)!" / "(NUM) gil!"), by what the chest holds now
         if (k == "MSG_OTHER_11" || k == "MSG_OTHER_12" || k == "") k = c2.Gil ? "MSG_OTHER_12" : "MSG_OTHER_11";
         if (msg != null) msg["value"] = TextKey(k);
-        Set(obj, "script_id", 0);
+        ScriptOf(obj);                                  // a guarded / event chest keeps its script (stage 3)
         return true;
+    }
+
+    // an object's FFI script -> our script row (FfiScripts.Row: 10000 + FFI's id), 0 when it has none we run
+    private static void ScriptOf(JsonNode obj)
+    {
+        var script = Prop(obj, "script_id");
+        if (script != null && (int)script["value"]! != 0) script["value"] = FfiScripts.Row((int)script["value"]!);
     }
 
     private static void Set(JsonNode obj, string name, int value)

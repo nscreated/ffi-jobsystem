@@ -39,6 +39,8 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<float> SkipOpeningAt;
     internal static ConfigEntry<string> MainMenuKeys, Milestones, JobLevels, Magic, Items, Cast, BattleKeys;
     internal static ConfigEntry<int> FirstJob;
+    internal static ConfigEntry<string> RunScript, Flags;
+    internal static ConfigEntry<float> RunPress;
     internal static ConfigEntry<int> OpeningFrom;
     private bool _skipSent;
     // test only: start map for StartMap (0 = normal); applies only while Run is on
@@ -74,6 +76,9 @@ internal sealed class AutoTest : MonoBehaviour
         Milestones = cfg.Bind("AutoTest", "Milestones", "", "Test only: FFI progression milestones set after the map loads (Earth,Bahamut,Fire,Water,Wind; JobSystem). Never saved by tests.");
         BattleKeys = cfg.Bind("AutoTest", "BattleKeys", "", "Test only: with Battle, comma-separated keys (Confirm/Cancel/Up/Down/Left/Right/Wait) pressed in the battle, 0.7 s apart, instead of Confirm now and then; afterwards nothing is pressed (for a screenshot of the screen they lead to).");
         Cast = cfg.Bind("AutoTest", "Cast", "", "Test only: with Battle, comma-separated ability ids the party casts instead of Fight, one per act (SpellTest). Tokens: L<n> casters' level, HURT, STRONG (allies level 50, 9999 HP), ST<n> (allies start with condition n).");
+        RunScript = cfg.Bind("AutoTest", "RunScript", "", "Test only: run this script of the start map 4 s after it loads (FfiMaps).");
+        RunPress = cfg.Bind("AutoTest", "RunPress", 0f, "Test only: with RunScript, press Action every 0.8 s for this many seconds after the script starts (messages, battles).");
+        Flags = cfg.Bind("AutoTest", "Flags", "", "Test only: FFI flags to set after the map loads, e.g. S1:7,S4:143,T2:244 (FfiFlags).");
         FirstJob = cfg.Bind("AutoTest", "FirstJob", 0, "Test only: after the map loads, switch the first party member to this job id (0 = leave; JobSystem).");
         Items = cfg.Bind("AutoTest", "Items", "", "Test only: after the map loads, all = one of every FFI weapon, armor piece and new item in the bag (FfiItems).");
         Magic = cfg.Bind("AutoTest", "Magic", "", "Test only: after the map loads, give the party spells: all = every FFV spell and the new FFI ones, new = only the new ones (FfiMagic).");
@@ -86,8 +91,10 @@ internal sealed class AutoTest : MonoBehaviour
         PathEntry = cfg.Bind("AutoTest", "Path", "", "Test only: after the map loads, hold these directions (Up:2,Left:0.5 = seconds each), then report the map the party is on (map changes).");
         Walk = cfg.Bind("AutoTest", "Walk", false, "Test only: after the map loads, walk left/right until a random battle starts, then watch it like Battle.");
         if (!On) return;
-        if (Battle.Value > 0 || Walk.Value) BattleLog.Patch();
-        if (Battle.Value > 0 && Cast.Value.Length > 0) SpellTest.Patch(Cast.Value);
+        bool scripted = RunScript.Value.Length > 0;              // a script's own battle (FfiMaps.TestScript)
+        if (Battle.Value > 0 || Walk.Value || scripted) BattleLog.Patch();
+        if (scripted) ScriptTrace.Patch();
+        if ((Battle.Value > 0 || scripted) && Cast.Value.Length > 0) SpellTest.Patch(Cast.Value);
         if (OpenMap.Value) PatchGps();
         PatchNoSave();
         try { IL2CPPChainloader.AddUnityComponent<AutoTest>(); }
@@ -102,6 +109,7 @@ internal sealed class AutoTest : MonoBehaviour
         {
             if (_start == 0f) { _start = Time.unscaledTime; _stepAt = _start; L("start"); }
             GameInput.Tick();
+            FfiMaps.TestPress();
             switch (_step)
             {
                 case Step.Title: TitleStep(); break;
@@ -114,7 +122,15 @@ internal sealed class AutoTest : MonoBehaviour
                 case Step.MapView: MapViewStep(); break;
                 case Step.MenuView: MenuViewStep(); break;
                 case Step.Hold:
-                    if (Time.unscaledTime - _stepAt >= Hold.Value) Finish();
+                    // a script test (RunScript) keeps the game up while it presses through the script, then logs
+                    // the bag (tools/autotest.sh waits for that line, and takes a screenshot) 6 s before quitting
+                    if (RunScript.Value.Length > 0 && !_scriptDone && Time.unscaledTime - _stepAt >= RunPress.Value + 6f)
+                    {
+                        _scriptDone = true;
+                        try { L($"after the script: {StartItems.Summary()}; gil {Last.Management.UserDataManager.Instance().OwendGil}"); }
+                        catch (Exception e) { L($"after the script: {e.Message}"); }
+                    }
+                    if (Time.unscaledTime - _stepAt >= Math.Max(Hold.Value, RunScript.Value.Length > 0 ? RunPress.Value + 12f : 0f)) Finish();
                     break;
             }
         }
@@ -226,6 +242,7 @@ internal sealed class AutoTest : MonoBehaviour
         Go(Step.Hold);
     }
 
+    private bool _scriptDone;
     private void Finish()
     {
         Go(Step.Done);

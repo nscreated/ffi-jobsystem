@@ -195,7 +195,8 @@ internal static class Opening
                 if (table == null || table.Count == 0) return false;
                 foreach (var name in SysCalls)
                 {
-                    if (table.ContainsKey(name)) continue;
+                    if (table.ContainsKey(name) && !FfiSysCalls.StandIn(name)) continue;
+                    table.Remove(name);                            // FfiSysCalls' stand-in, if it came first
                     string n = name;
                     External.Instruction ins = (Func<MainCore, int>)(mc => Call(n, mc));
                     Keep.Add(ins);

@@ -19,9 +19,13 @@
 # MAGIC=all|new  give the party every spell (FFV and the new FFI ones) or only the new ones after loading.
 # ITEMS=all  put three of every FFI weapon, armor piece and item in the bag after loading; ITEMS=menu also uses
 #   X-Potion, Dry Ether and Sleeping Bag through the menu's functions on the first member at 1 HP / 1 MP.
+# RUNSCRIPT=sc_npc_20020_6  run this script of the start map 4 s after it loads (FfiMaps; FFI's script names).
+# RUNPRESS=60  with RUNSCRIPT: press Action every 0.8 s for that long after it starts (messages, its battle;
+#   STRONG / CAST apply to a script's battle too).
+# FLAGS=S1:7,S4:143,T2:244  set FFI flags (FFI's category and index, FfiFlags) after the map loads.
 # FIRSTJOB=5  switch the first party member to that job after loading (menus open on the first member).
 # STRONG=1  with BATTLE: the party is level 50, 9999 HP, high defense for the battle (adds STRONG to CAST).
-#   CAST tokens: STRONG, ST<n> (allies start with condition n, e.g. ST9,ST6 = blind, mute; ST11/1 = only the
+#   CAST tokens: WEAK (enemies start at 1 HP, no defense or evasion), STRONG, ST<n> (allies start with condition n, e.g. ST9,ST6 = blind, mute; ST11/1 = only the
 #   first ally; an injected Petrify cannot be cured, use a Cockatrice), EST<n> (enemies start with condition n, e.g. EST24 = Shell), L<n>, HURT.
 # CAST=7101,7108  with BATTLE: the party casts these ability ids instead of Fight, one per act; [CAST] state lines show the effects.
 #                 I<content> uses that item from the bag instead (e.g. I6004 = X-Potion; ITEMS=all fills the bag).
@@ -31,7 +35,8 @@
 # BATTLEKEYS=Wait,Wait,Down,Confirm  with BATTLE: keys pressed 0.7 s apart instead of Confirm now and then.
 # MENU=<n>   stop on the party screen after n scripted keys (0 main, 1 error popup, 3 names, 4 start popup).
 # MENUKEYS=Down,Confirm  press these party-screen keys instead and stop where they lead (end with ,Go to carry on into the game).
-# SHOT=1 tools/autotest.sh ...  also saves a half-size screenshot at the result to $SHOTDIR/autotest.png.
+# SHOT=1 tools/autotest.sh ...  also saves a half-size screenshot at the result to $SHOTDIR/autotest.png
+#   (SHOTDELAY=<s>: that many seconds after the result, e.g. at the end of a RUNSCRIPT test).
 # Config is restored to Run = Off afterwards, so a normal launch is never automated by accident.
 set -u
 cd "$(dirname "$0")/.."
@@ -62,6 +67,9 @@ python3 tools/setcfg.py AutoTest JobLevels "${JOBLV:-}" >/dev/null
 python3 tools/setcfg.py AutoTest Magic "${MAGIC:-}" >/dev/null
 python3 tools/setcfg.py AutoTest Items "${ITEMS:-}" >/dev/null
 python3 tools/setcfg.py AutoTest FirstJob "${FIRSTJOB:-0}" >/dev/null
+python3 tools/setcfg.py AutoTest RunScript "${RUNSCRIPT:-}" >/dev/null
+python3 tools/setcfg.py AutoTest RunPress "${RUNPRESS:-0}" >/dev/null
+python3 tools/setcfg.py AutoTest Flags "${FLAGS:-}" >/dev/null
 CASTV="${CAST:-}"; [ -n "${STRONG:-}" ] && CASTV="STRONG${CASTV:+,$CASTV}"
 python3 tools/setcfg.py AutoTest Cast "$CASTV" >/dev/null
 python3 tools/setcfg.py AutoTest BattleWatchSeconds "${WATCH:-25}" >/dev/null
@@ -76,7 +84,15 @@ while [ $(( $(date +%s) - start )) -lt "$LIMIT" ]; do
   [ -n "$result" ] && break
   timeout 2 tail -f /dev/null
 done
+# a script test keeps the game up while it presses through the script: wait for its own finish (the bag line)
+if [ -n "$result" ] && [ -n "${RUNSCRIPT:-}" ] && [ -z "${SHOTDELAY:-}" ]; then
+  while [ $(( $(date +%s) - start )) -lt "$(( LIMIT + ${RUNPRESS:-0} + 20 ))" ] && ! grep -q "after the script:" "$LOG"; do
+    timeout 2 tail -f /dev/null
+  done
+  [ "${SHOT:-0}" = 1 ] && SHOTDELAY=0
+fi
 if [ -n "$result" ] && [ "${SHOT:-0}" = 1 ]; then
+  [ -n "${SHOTDELAY:-}" ] && [ "${SHOTDELAY}" != 0 ] && timeout "${SHOTDELAY}" tail -f /dev/null
   D="${SHOTDIR:-/tmp/claude-1000/s/361572701470/scratchpad}"; mkdir -p "$D"
   W=$(xdotool search --name "^FINAL FANTASY V$" | head -1)
   [ -n "$W" ] && import -window "$W" "$D/autotest_full.png" && magick "$D/autotest_full.png" -resize 50% "$D/autotest.png" && echo "screenshot: $D/autotest.png"
@@ -97,6 +113,9 @@ python3 tools/setcfg.py AutoTest MenuKeys "" >/dev/null
 python3 tools/setcfg.py AutoTest MainMenuKeys "" >/dev/null
 python3 tools/setcfg.py AutoTest Milestones "" >/dev/null
 python3 tools/setcfg.py AutoTest JobLevels "" >/dev/null
+python3 tools/setcfg.py AutoTest RunScript "" >/dev/null
+python3 tools/setcfg.py AutoTest RunPress 0 >/dev/null
+python3 tools/setcfg.py AutoTest Flags "" >/dev/null
 python3 tools/setcfg.py AutoTest Magic "" >/dev/null
 python3 tools/setcfg.py AutoTest Items "" >/dev/null
 python3 tools/setcfg.py AutoTest FirstJob 0 >/dev/null

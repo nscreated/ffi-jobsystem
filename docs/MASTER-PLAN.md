@@ -405,6 +405,7 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | attribute group, condition group | 3001+ (rows 10001+) | |
 | species group | 101+ (rows 1001+) | |
 | game flag | `[Game] Current = FFI` | GameContext: FFI presentation (music, backgrounds, spell effects, jobs) |
+| script rows | 10000–12000 (10000 + FFI script id), 13000–13175 | FFI's scripts by name; FFV's own reach 4029. 13000 on: scripts FFI's table leaves out (after-battle, follow-on), in name order (tools/maps/gen.py) |
 | story flags | ScenarioFlag3 64–255 | FFI ScenarioFlag1 n → ScenarioFlag3 64 + n, FFI ScenarioFlag4 n (133–159) → ScenarioFlag3 n, milestones Earth, Bahamut, Fire, Water, Wind → 224–228 (JobSystem; ScenarioFlag4 224–228 before 2026-12-12, moved on load). FFV's scripts use scenario bits 0–448, ScenarioFlag3 0–15, ScenarioFlag4 126–233 (FfiFlags) |
 | script treasure flags | kTreasureFlag1 300–812, 960–1000 | FFI's scripted chests keep their chest flag (300 + n); key-item marks 960–971 (FFI TreasureFlag2 244–255), 980–999 (TreasureFlag3), 1000 (TreasureFlag1 0). FFV's engine sets bit 900 itself |
 | learning / exp_table | 1001 | Knight's 7th ability: White Magic Lv. 3 at 990 ABP |

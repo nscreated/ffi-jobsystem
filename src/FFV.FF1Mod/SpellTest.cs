@@ -25,6 +25,7 @@ internal static class SpellTest
     private static readonly List<(int id, int count)> _status = new();   // (condition, first n allies; 0 = all)
     private static readonly List<int> _enemyStatus = new();
     private static IntPtr _boosted;
+    private static bool _weak;
 
     internal static void Patch(string list)
     {
@@ -33,14 +34,15 @@ internal static class SpellTest
             else if (s.StartsWith("L") && int.TryParse(s.Substring(1), out int lv)) _level = lv;   // L<n>: casters' level
             else if (s.StartsWith("I") && int.TryParse(s.Substring(1), out int item)) _queue.Add(-item);   // I<content>: use that item from the bag
             else if (s == "HURT") _hurt = true;   // ally targets go to 1 HP before an ally-targeted cast (heal tests)
-            else if (s == "STRONG") _strong = true;   // every ally level 50, 9999 HP, high defense, this battle
+            else if (s == "STRONG") _strong = true;
+            else if (s == "WEAK") _weak = true;   // every enemy starts at 1 HP (a scripted battle a test only needs won)   // every ally level 50, 9999 HP, high defense, this battle
             else if (s.StartsWith("EST") && int.TryParse(s.Substring(3), out int est)) _enemyStatus.Add(est);   // EST<n>: enemies start with condition n
             else if (s.StartsWith("ST"))   // ST<n>: allies start with condition n; ST<n>/<k>: only the first k allies
             {
                 var parts = s.Substring(2).Split('/');
                 if (int.TryParse(parts[0], out int st)) _status.Add((st, parts.Length > 1 && int.TryParse(parts[1], out int k) ? k : 0));
             }
-        _active = _queue.Count > 0 || _strong || _status.Count > 0 || _enemyStatus.Count > 0;
+        _active = _queue.Count > 0 || _strong || _weak || _status.Count > 0 || _enemyStatus.Count > 0;
         if (!_active) return;
         L($"on: strong {_strong}, ally conditions [{string.Join(",", _status)}], enemy conditions [{string.Join(",", _enemyStatus)}]");
         if (_queue.Count == 0) return;
@@ -167,7 +169,7 @@ internal static class SpellTest
     // test only, this battle's parameters (never saved; tests never save)
     private static void Boost(BattleStatusControlInfo info)
     {
-        if (!_strong && _status.Count == 0 && _enemyStatus.Count == 0) return;
+        if (!_strong && !_weak && _status.Count == 0 && _enemyStatus.Count == 0) return;
         int n = 0;
         foreach (var p in info.BattlePlayerDatasList)
         {
@@ -185,9 +187,11 @@ internal static class SpellTest
         foreach (var e in info.BattleEnemyDatasList)
         {
             var q = e?.BattleUnitDataInfo?.Parameter;
-            if (q != null) foreach (int id in _enemyStatus) AddCondition(q, id);
+            if (q == null) continue;
+            foreach (int id in _enemyStatus) AddCondition(q, id);
+            if (_weak) { q.CurrentHP = 1; q.BaseDefense = 0; q.BaseEvasionRate = 0; q.BaseEvasionCount = 0; }
         }
-        L($"boost: strong {_strong}, ally conditions [{string.Join(",", _status)}], enemy conditions [{string.Join(",", _enemyStatus)}]");
+        L($"boost: strong {_strong}, weak {_weak}, ally conditions [{string.Join(",", _status)}], enemy conditions [{string.Join(",", _enemyStatus)}]");
     }
 
     // silence, sleep, paralysis, blind, poison, petrify, confusion, toad (402), mini (401), old (37)
