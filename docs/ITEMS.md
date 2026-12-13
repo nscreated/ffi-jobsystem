@@ -92,7 +92,8 @@ the shops sell. Status per part: MASTER-PLAN Phase 5. FFI's data: `ff1-cache/dat
      2 Pravoka, 3 Elfheim. Lv. 1 keep FFV's prices, Lv. 2–3 `SPELL_PRICE` by level. Lv. 4–5 and Bahamut
      are story rewards (Phase 6).
    - FFV's White and Black spells FFI never sold (Libra, Mini, Shell, Reflect, Berserk, Esuna, Poison, Toad,
-     Drain, Bio, Osmose): in the town of their level, on that town's first list of the school.
+     Drain, Bio, Osmose): **not sold** (user decision 2026-12-13: only what the added jobs need is added;
+     `SELL_FFV_ONLY_SPELLS` in tools/items/gen.py).
    The sprites: FFIII's Magus, Bard and Dark Knight field bundles (mapobject 1900 + FFIII job: 1913, 1919,
    1920), copied by the extractor from the FFIII install.
 
@@ -471,20 +472,20 @@ Merged pieces cost FFI's price; FFV-only pieces cost what an FFI piece of their 
 FFI's lists with our rows. Time spells (with FFV's Time spells up to the town's level, each in the first
 town) are sold by a magus in the Black Magic shop; Spellblades by a dark knight in the weapon shop; songs by
 a bard in the White Magic shop; summons by a hooded figure in the church. FFV's White / Black spells FFI
-never sold are in the town of their level; then the FFV-only ladders.
+never sold are not sold (decision 7); then the FFV-only ladders.
 
 | Town | Shop | Group | Sells |
 |---|---|---|---|
 | Corneria | Weapons | 1001 | Nunchaku, Knife, Staff, Rapier, Hammer |
 | Corneria | Armor | 1002 | Clothes, Leather Armor, Chain Mail |
 | Corneria | Items | 1003 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage |
-| Corneria | White Magic | 1004 | Cure, Dia, Libra, Protect |
+| Corneria | White Magic | 1004 | Cure, Dia, Protect |
 | Corneria | Black Magic | 1005 | Fire, Thunder, Sleep, Focus |
 | Pravoka | Weapons | 1006 | Hammer, Broadsword Ⅰ, Battle Axe Ⅰ, Scimitar |
 | Pravoka | Armor | 1007 | Leather Armor, Chain Mail, Iron Armor, Leather Shield, Leather Gloves, Copper Cuirass |
 | Pravoka | Items | 1008 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage |
-| Pravoka | White Magic | 1009 | Invis, Blindna, Silence, NulShock, Mini |
-| Pravoka | Black Magic | 1010 | Blizzard, Dark, Poison, Toad |
+| Pravoka | White Magic | 1009 | Invis, Blindna, Silence, NulShock |
+| Pravoka | Black Magic | 1010 | Blizzard, Dark |
 | Elfheim | Weapons | 1011 | Iron Nunchaku, Dagger, Crosier, Saber, Spear, Mythril Spear |
 | Elfheim | Armor | 1012 | Iron Armor, Silver Armlet, Iron Shield, Leather Cap, Helm, Cotton Robe, Kenpo Gi |
 | Elfheim | Items | 1013 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage |
@@ -494,12 +495,12 @@ never sold are in the town of their level; then the FFV-only ladders.
 | Elfheim | Black Magic | 1017 | Sleepra, Blizzara |
 | Melmond | Weapons | 1018 | Crosier, Saber, Longsword Ⅰ, Falchion, Trident, Wind Spear, Silver Bow, Silver Harp, Whip, Ashura, Rod, Flame Scroll, Water Scroll, Lightning Scroll, Maiden's Kiss, Holy Water |
 | Melmond | Armor | 1019 | Knight's Armor, Great Helm, Bronze Gloves, Steel Gloves, Silk Robe, Silver Plate |
-| Melmond | White Magic | 1020 | Raise, Shell, Esuna, Curaga, Diaga, Healara |
-| Melmond | Black Magic | 1021 | Drain, Bio, Firaga, Scourge |
+| Melmond | White Magic | 1020 | Raise, Curaga, Diaga, Healara |
+| Melmond | Black Magic | 1021 | Firaga, Scourge |
 | Crescent Lake | Weapons | 1022 | Mythril Knife, Mythril Sword Ⅰ, Mythril Hammer, Mythril Axe, Heavy Lance, Flame Bow, Frost Bow, Thunder Bow, Dream Harp, Diamond Bell, Blitz Whip, Osafune, Flame Rod, Frost Rod, Thunder Rod |
 | Crescent Lake | Armor | 1023 | Mythril Mail, Mythril Shield, Buckler, Mythril Helm Ⅰ, Mythril Gloves Ⅰ, Sage's Surplice, Ninja Suit, Power Sash |
 | Crescent Lake | Items | 1024 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage, Turtle Shell |
-| Crescent Lake | White Magic | 1025 | Stona, Protera, Blink, Invisira, Reflect, Berserk |
+| Crescent Lake | White Magic | 1025 | Stona, Protera, Blink, Invisira |
 | Crescent Lake | Black Magic | 1026 | Quake, Thundaga, Death |
 | Onrac | Items | 1027 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage |
 | Onrac | White Magic | 1028 | NulDeath, Healaga |
@@ -508,7 +509,7 @@ never sold are in the town of their level; then the FFV-only ladders.
 | Gaia | Armor | 1031 | Power Armlet, Protect Ring Ⅰ, Gaia Gear, Luminous Robe, Diamond Plate |
 | Gaia | Items | 1032 | Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops, Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage |
 | Gaia | White Magic | 1033 | Curaja, Diaja |
-| Gaia | Black Magic | 1034 | Break, Blizzaga, Osmose |
+| Gaia | Black Magic | 1034 | Break, Blizzaga |
 | Lufenia | White Magic | 1035 | Arise |
 | Lufenia | Black Magic | 1036 | Flare |
 | Caravan | Caravan | 1037 | Bottled Faerie |

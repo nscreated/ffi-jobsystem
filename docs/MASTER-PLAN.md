@@ -75,7 +75,7 @@ coexistence rules in section 2.
      `character_status` row (and its own field / battle asset ids); characters never share a row. Each game's
      character block has room for dozens of characters (section 5).
      - FFI's party follows this too: rows 7–10 are party members 1–4, whatever class each picks (the class
-       is only their job); row 11 is the hidden 5th character. Two Knights are two rows (checked in battle).
+       is only their job); row 11 is the placeholder for FFV's call's fifth id (the character is dropped). Two Knights are two rows (checked in battle).
    - **Saves.** Save/load tests (7.1) include a save with more than five owned characters.
 
 ## 3. Status legend
@@ -154,8 +154,9 @@ coexistence rules in section 2.
 - FFI skin for the party menu: window and popup tints, see-through Name/Class boxes, keycap / pad-button key bar,
   class-screen layout, measured against FFI's own screens. All sprites are FFV's own (FFI's are identical). **DONE**
 - Hidden reserve (5th) character created by FFV's party call. It is handled as an ordinary owned character
-  outside the party (found through `corpsList`, not by index 4), per rule 7. **DONE**. Whether to keep it at
-  all: **OPEN**.
+  outside the party (found through `corpsList`, not by index 4), per rule 7. **DONE**. Dropped again for the
+  new roster (user decision 2026-12-13): FFV's call still needs a fifth id (status 11 stays as its placeholder
+  row), and PartyApply removes the character it makes from the owned list. FFV's roster keeps Krile.
 - Stray commands 39 Reveal / 31 Release removed from the new characters' rows (they came from Bartz's row);
   battle menu checked: Attack, job command, Items. **DONE**
 
@@ -391,7 +392,7 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | treasure flag (kTreasureFlag1) | 300–812 (300 + FFI flag) | FFV's chests use 0–260; the category holds 1024 |
 | text | `MSG_FF1_` + FFI key without `MSG_` | FFI's story and system text (FfiMaps), names (FfiItems) |
 | script / se_asset | 1000 + FFI id | FFI script names (FfiScripts runs inns); FFI's own sounds (ff1_se) |
-| character_status | 7–11 | 7–10 FFI party members 1–4, 11 the hidden 5th; 12 free. Future characters, one row each (rule 7), go in a new roomy block |
+| character_status | 7–11 | 7–10 FFI party members 1–4, 11 the new-game call's placeholder fifth id; 12 free. Future characters, one row each (rule 7), go in a new roomy block |
 | field_character_asset | 1000 + status | |
 | character_asset, intermediate_growth_curve | 133+ | |
 | monster, monster_asset, monster_ai_script, monster_party, monster_set, encount_area | 1000 + FFI id | |

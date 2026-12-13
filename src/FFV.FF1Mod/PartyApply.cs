@@ -24,8 +24,8 @@ internal struct PartyChoice
 //   5. starting equipment taken off and discarded (StartEquipment, [NewGame] StartEquipment = None).
 //   6. starting items removed, as in FFI (StartItems, [NewGame] StartItems = FFI).
 // Must run while the stock new-game controller is at Select (before MainGame loads).
-// FFV's new-game call also creates a 5th character outside the party; it is an ordinary owned character
-// (MASTER-PLAN rule 7), not special-cased by position.
+// FFV's new-game call also creates a 5th character outside the party. With FFV's roster it is Krile, an
+// ordinary owned character (MASTER-PLAN rule 7); with the new roster it is dropped again (owned list).
 internal static class PartyApply
 {
     // FFV roster: Krile; new roster: the first new character (sub-milestone 2).
@@ -117,11 +117,15 @@ internal static class PartyApply
             var inParty = new HashSet<int>();
             for (int i = 0; corps != null && i < corps.Count; i++)
                 if (corps[i] != null) inParty.Add(corps[i].CharacterId);
-            for (int i = 0; i < list.Count; i++)
+            for (int i = list.Count - 1; i >= 0; i--)
             {
                 var ch = list[i];
                 if (ch == null || inParty.Contains(ch.Id)) continue;
                 int rid = ch.Id, rjob = ch.JobId;
+                // the new roster has no 5th member: FFV's call needs a fifth id (status 11, a placeholder row),
+                // and the character it makes leaves the owned list again (user decision 2026-12-13). A future
+                // large roster adds characters by id (rule 7); nothing counts on there being five.
+                if (NewCharacters.On) { list.RemoveAt(i); Plugin.L.LogInfo($"[PARTY+] [{rid}] the call's 5th character dropped"); continue; }
                 Try($"[{rid}] reserve ChangeParameter({rjob})", () => client.ChangeParameter(rid, rjob));
             }
             ok &= StartEquipment.Apply(udm);

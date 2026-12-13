@@ -879,6 +879,9 @@ BLADE_BASE, SONG_BASE, SUMMON_BASE = 1400, 1500, 1600   # Spellblade / song / su
 SELLERS = []                               # (kind, where, FFI group there (shop group, church price group), our group)
 SONG_PRICE = {}                            # content -> product coefficient (songs, summons FFV never sells)
 FFV_SPELLS_ADDED = []                      # (town, spell): FFV's White / Black spells FFI never sold
+# FFV's White / Black spells FFI never sold (Libra, Mini, Shell, Reflect, Berserk, Esuna, Poison, Toad, Drain, Bio,
+# Osmose) stay out of FFI's shops (user decision 2026-12-13: only what the added jobs need is added)
+SELL_FFV_ONLY_SPELLS = False
 # songs by level (FFV teaches them at pianos): level -> price SPELL_PRICE, first town of that level
 SONGS = [("Sinewy Etude", 1), ("Swift Song", 1), ("Mighty March", 2), ("Mana's Paean", 2), ("Hero's Rime", 3),
          ("Requiem", 4), ("Romeo's Ballad", 5), ("Alluring Air", 6)]
@@ -970,7 +973,7 @@ def shops():
         if secret in groups: SELLERS.append(("time", "black", blacks[0], secret))
     # FFV's White and Black spells FFI's shops do not sell: the town of their level (its first list of the school)
     sold = {c for g in groups.values() for c in g}
-    for cid in sorted(vc):
+    for cid in (sorted(vc) if SELL_FFV_ONLY_SPELLS else []):
         sp = school(cid)
         if not sp or sp[0] not in ("W", "B") or cid >= 6000 or cid in sold or not 1 <= sp[1] <= 6: continue
         town = next((t for t in TOWNS if t[1] >= sp[1] and (t[5] if sp[0] == "W" else t[6])), None)
@@ -1160,7 +1163,7 @@ def write():
               "FFI's lists with our rows. Time spells (with FFV's Time spells up to the town's level, each in the first",
               "town) are sold by a magus in the Black Magic shop; Spellblades by a dark knight in the weapon shop; songs by",
               "a bard in the White Magic shop; summons by a hooded figure in the church. FFV's White / Black spells FFI",
-              "never sold are in the town of their level; then the FFV-only ladders.", "",
+              "never sold are not sold (decision 7); then the FFV-only ladders.", "",
               "| Town | Shop | Group | Sells |", "|---|---|---|---|"]
     for town, kind, g, ns in SHOP_REPORT: lines.append(f"| {town} | {kind} | {g} | {', '.join(ns)} |")
     lines += ["", "<!-- /gen:items -->"]
