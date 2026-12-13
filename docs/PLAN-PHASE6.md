@@ -259,6 +259,10 @@ The system calls still missing (stand-ins that log and move on) are built in the
    Phoenix, S1:35; the crystal room draws right (the 2048-tile roof rule, segment 8).
 10. **Chaos.** Map_30011 sc_e_0038 (S1:36, into the past); Map_30121 sc_e_0039 (S1:37), the four fiends again
     (sc_e_0040..0043, battles 338..341, S1:38..41), sc_e_0044 (battle 346, Chaos) -> stage 6.
+    **DONE** (2026-12-13), all scenes started where a player would act: the black orb sc_e_0038 -> the past
+    (map 1113, S1:36); the tablet sc_e_0039 (S1:37); Lich, Marilith, Kraken, Tiamat again (S1:38..41);
+    Garland/Chaos sc_e_0044 -> battle 346 -> sc_e_0044_1 -> the ending maps (S1:42, 43). Only the three ending
+    system calls (stage 6) are skipped. Tests: a long dialogue scene needs many taps (260 for this one).
 - Guard: FFV's party scripts (JoinButz..., SaveCorps / RestoreCorps) are skipped with a log in FFI mode (decision 5),
   built with the first segment that would reach one (none of FFI's scripts name them).
 
@@ -278,5 +282,5 @@ Saves (7.1), minimap icons revealed by flags (3.2), playthrough checks (7.2).
 | 2 Map entry scripts | DONE (2026-12-12) |
 | 3 People and plain events | DONE (2026-12-12) |
 | 4 Vehicles | DONE (2026-12-12) |
-| 5 Story chain | IN PROGRESS (step 0 done) |
-| 6 Ending | PLANNED |
+| 5 Story chain | DONE (2026-12-13) |
+| 6 Ending | IN PROGRESS |
