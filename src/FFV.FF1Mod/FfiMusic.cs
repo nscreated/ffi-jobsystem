@@ -34,6 +34,8 @@ internal static class FfiMusic
         // boss themes, as FFI's parties name them: 1015 Garland / Astos / Vampire, 1082 Lich / Kraken,
         // 1016 Marilith / Tiamat, 1017 Chaos
         (1015, "FF1_30", "FF5_03"), (1082, "FF1_31", "FF5_03"), (1016, "FF1_32", "FF5_03"), (1017, "FF1_33", "FF5_03"),
+        // vehicles (FFI's transportation rows): ship 4, airship 76 (FfiVehicles)
+        (1004, "FF1_09", "FF5_03"), (1076, "FF1_13", "FF5_03"),
     };
     internal static ConfigEntry<string> Battle, Menu, Victory;
     internal static bool FfiBattle => GameContext.Ffi && (Battle == null || Battle.Value == "FFI");

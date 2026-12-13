@@ -126,6 +126,7 @@ internal static class FfiMaps
         foreach (var e in UnityEngine.Object.FindObjectsOfType<Last.Entity.Field.FieldEntity>())
             if (e?.Property?.TryCast<Last.Map.PropertyEvent>()?.ScriptId == row) { who = e; break; }
         var proc = UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController?.eventHandle?.TryCast<Last.Map.EventProcedure>();
+        // (an entity must carry it: EventProcedure.ExecuteScriptFromTimer by name falls back to sc_e_0001, the opening)
         if (who == null || proc == null) { Plugin.L.LogWarning($"[MAPS] test: RunScript {name} (row {row}): entity {(who == null ? "not found" : "ok")}, event procedure {(proc == null ? "missing" : "ok")}"); return; }
         var act = proc.RequestActionTask(who, Last.Map.EventActionDefine.RunScript, who.gameObject);
         _ranAt = Time.unscaledTime;

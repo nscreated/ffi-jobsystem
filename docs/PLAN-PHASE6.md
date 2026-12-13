@@ -123,7 +123,10 @@ has no FFI dock attribute (1); boarding likewise needs the party's cell in the s
 FFV row changes; FFI's world is served with its 54 dock cells as attribute 6 (walkable in group 1, not sailable,
 unused on FFI's world, same foot_information as 1 had), and landing group 1002 lists 6. Tested: board at Pravoka's
 dock, sail out and back, land on the dock, walk into Pravoka; a plain shore (3) refuses the ship.
-Next: the airship, the canoe layer, FFI's world collision objects' transport ids.
+Airship: boards with Action while standing on it, flies over everything, lands only on plains (4: CanLand refuses
+the dock, shore, sea, forest), re-boards with Action. Vehicles play FFI's music (ship bgm 4, airship 76 as
+1004 / 1076, FfiMusic). Tested with VEHICLE=1003:203:144 outside Pravoka.
+Next: the canoe layer, FFI's world collision objects' transport ids.
 
 ### Stage 5: story chain (6.4), in FFI's order, each segment tested with a start-map test
 1. Garland (Chaos Shrine) → the princess returns → the king builds the bridge.
@@ -151,6 +154,6 @@ Saves (7.1), minimap icons revealed by flags (3.2), playthrough checks (7.2).
 | 1 Flag block, translator core | DONE (2026-12-12) |
 | 2 Map entry scripts | DONE (2026-12-12) |
 | 3 People and plain events | DONE (2026-12-12) |
-| 4 Vehicles | IN PROGRESS (ship done) |
+| 4 Vehicles | IN PROGRESS (ship, airship done) |
 | 5 Story chain | PLANNED |
 | 6 Ending | PLANNED |

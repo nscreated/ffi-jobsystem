@@ -18,7 +18,7 @@ internal static class FfiVehicles
 {
     // FFI's ship and airship: copies of FFV's ship (2) and airship (7) rows with FFI's landing groups (the ship
     // lands only on a dock, attribute 1 (served as Dock) or 10; the airship only on plains, 4) and release flags of their own
-    // (kTreasureFlag1 922, 923; FFV's vehicles use 900-919). No takeoff / landing scripts, as in FFI's rows: FFV's
+    // (kTreasureFlag1 922, 923; FFV's vehicles use 900-919) and FFI's music (bgm 1004 ship, 1076 airship: FfiMusic). No takeoff / landing scripts, as in FFI's rows: FFV's
     // are its own events (ship start_takeoff 64 = sc_e_0024, airship end_landing 1131 = sc_airship_to_ship), which
     // FFI mode does not serve; the ship stuck at transport -1 when boarding with 64)
     internal const int Ship = 1004, Airship = 1003;
@@ -26,8 +26,8 @@ internal static class FfiVehicles
     private static readonly string[] TransportRows =
     {
         //id, group, landing, asset, release_flag, bgm, se, type, encounter, message, start_takeoff, end_landing, start_landing, transition_inboard, up_script, down_script, confirm_landing_foot_id
-        "1003,6,1001,14,922,45,941,3,0,MSG_MAP_NAME_02,0,0,0,0,0,0,16",
-        "1004,2,1002,6,923,0,0,2,1,MSG_MAP_NAME_13,0,0,0,0,0,0,0",
+        "1003,6,1001,14,922,1076,941,3,0,MSG_MAP_NAME_02,0,0,0,0,0,0,16",
+        "1004,2,1002,6,923,1004,0,2,1,MSG_MAP_NAME_13,0,0,0,0,0,0,0",
     };
     private static readonly string[] LandingRows =                  // FFI's landing_group 1 and 2
     {
@@ -158,8 +158,19 @@ internal static class FfiVehicles
         Last.Data.User.OwnedTransportationData? v = null;
         foreach (var t in ud.OwnedTransportationList) if (t != null && t.Id == id) v = t;
         if (v == null) { Plugin.L.LogWarning($"[VEHICLES] test: no owned-vehicle entry {id}"); return; }
-        v.MapId = WorldMap.MapId; v.Position = new UnityEngine.Vector3(x, y, WorldZ); v.SetDataStorageFlag(true);
-        UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController?.TransportationDownloadData(false);
+        var fc = UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController;
+        var pl = UnityEngine.Object.FindObjectOfType<Last.Entity.Field.FieldPlayer>();
+        if (ud.CurrentMapId == WorldMap.MapId && fc != null && pl != null)
+        {   // on the world map: SetVehicle's own path (it registers the vehicle with the field), then the walking layer
+            fc.TransportationEnabled(id, true, WorldMap.MapId, new Il2CppSystem.Nullable<UnityEngine.Vector2>(new UnityEngine.Vector2(x, y)),
+                new Il2CppSystem.Nullable<LayerSetting.Layers>((LayerSetting.Layers)pl.gameObject.layer), new Il2CppSystem.Nullable<int>(2), true);
+            OnWorldLayer();
+        }
+        else
+        {
+            v.MapId = WorldMap.MapId; v.Position = new UnityEngine.Vector3(x, y, WorldZ); v.SetDataStorageFlag(true);
+            fc?.TransportationDownloadData(false);
+        }
         Plugin.L.LogInfo($"[VEHICLES] test: vehicle {id} put at ({x}, {y}) on map {WorldMap.MapId}");
     }
 
