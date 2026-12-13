@@ -102,6 +102,26 @@ internal static class FfiVehicles
         return root.ToJsonString();
     }
 
+    // world-map tile of an entity's localPosition (the owned-vehicle list and FFI's attribute rows use tiles)
+    internal static (int x, int y) Tile(UnityEngine.Vector3 pos) =>
+        ((int)Math.Floor((pos.x + 2048f) / 16f), (int)Math.Floor((2048f - (pos.y + 6f)) / 16f));
+
+    // the vehicle (ours: Ship / Airship) parked at a world-map entity's position, else 0 (FieldSprites)
+    internal static int ParkedAt(UnityEngine.Vector3 pos)
+    {
+        var (x, y) = Tile(pos);
+        try
+        {
+            foreach (var v in Last.Management.UserDataManager.Instance().OwnedTransportationList)
+            {
+                if (v == null || (v.Id != Ship && v.Id != Airship) || v.MapId != WorldMap.MapId) continue;
+                if (Math.Abs((int)v.Position.x - x) <= 1 && Math.Abs((int)v.Position.y - y) <= 1) return v.Id;
+            }
+        }
+        catch { }
+        return 0;
+    }
+
     // FFI's world attributes as served (rows top-down), for OnRiver
     private static int[] _cells;
     private static int _width;
@@ -111,7 +131,7 @@ internal static class FfiVehicles
     internal static bool OnRiver(UnityEngine.Vector3 pos)
     {
         if (_cells == null || _width <= 0) return false;
-        int x = (int)Math.Floor((pos.x + 2048f) / 16f), y = (int)Math.Floor((2048f - (pos.y + 6f)) / 16f);
+        var (x, y) = Tile(pos);
         if (x < 0 || y < 0 || x >= _width) return false;
         int i = y * _width + x;
         return i < _cells.Length && _cells[i] >= 10 && _cells[i] <= 12;

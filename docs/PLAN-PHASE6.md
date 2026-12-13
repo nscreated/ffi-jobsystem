@@ -128,7 +128,7 @@ the dock, shore, sea, forest), re-boards with Action. Vehicles play FFI's music 
 1004 / 1076, FfiMusic). Tested with VEHICLE=1003:203:144 outside Pravoka.
 Canoe: with FFI's ScenarioFlag1 22 the served world layer adds the rivers to walking; the world map in memory
 keeps the layer it loaded, which matches the game (the canoe is given in Crescent Lake: walking out reloads the
-world). On a river cell (FFI attributes 10-12) FieldSprites shows FFI's canoe sprite (mo_ff1_v102_c00). Tested: flag set in Crescent Lake, out of town, through the
+world). On a river cell (FFI attributes 10-12) FieldSprites shows FFI's canoe sprite (mo_ff1_v102_c00); the ship and airship show FFI's sprites too (mo_ff1_v008_c00, mo_ff1_v001_c00: ridden, and parked, matched to the owned-vehicle list by tile), swapped by pose name; the flying shadow is FFV's. Tested: flag set in Crescent Lake, out of town, through the
 river south of it; without the flag the party stops at the bank.
 World objects: FFI's vehicle ids in target / talk_target_transportation_ids become ours (2 canoe -> 1,
 3 -> 1003, 4 -> 1004): 27 lists in entity_default; Castle Cornelia still enterable.

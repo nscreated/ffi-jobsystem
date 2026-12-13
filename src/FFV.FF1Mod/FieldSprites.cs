@@ -66,7 +66,14 @@ internal sealed class FieldSprites : MonoBehaviour
             bool ours = cur.name.StartsWith(Tag);
             StandIn();
             Swap();
-            if (Riding(_fc)) return;                                 // a vehicle's sprite: FFV's own (ship, airship)
+            Parked();
+            int ride = RidingId(_fc);
+            if (ride != 1)                                           // in a vehicle (or boarding: -1)
+            {
+                var vg = VehicleGroup(ride);
+                if (vg != null) foreach (var r in _parts) Swap(r, vg);
+                return;
+            }
 
             var (status, job) = Shown(_fc);
             bool canoe = InCanoe(_player);
@@ -163,10 +170,45 @@ internal sealed class FieldSprites : MonoBehaviour
 
     // In a vehicle (or boarding: -1) the player shows the vehicle's sprite; walking is transportation 1. Back on foot
     // the renderer shows FFV's walking sprite again, not ours, and the watcher re-applies.
-    private static bool Riding(Last.Map.FieldController fc)
+    private static bool Riding(Last.Map.FieldController fc) => RidingId(fc) != 1;
+    private static int RidingId(Last.Map.FieldController fc)
     {
-        try { var t = fc?.Last_Map_IEntityAccessor_GetCurrentTransportation(); return t != null && t.id != 1; }
-        catch { return false; }
+        try { var t = fc?.Last_Map_IEntityAccessor_GetCurrentTransportation(); return t == null ? 1 : t.id; }
+        catch { return 1; }
+    }
+
+    // FFI's ship and airship (FFI's transportation rows 3 / 4: field_character_asset 15 / 13) in place of FFV's
+    // pirate ship / airship sprites our rows 1004 / 1003 name: on the player while riding, and on the parked
+    // vehicles of FFI's world map (matched to the owned-vehicle list by tile), swapped by pose name every frame
+    private const string ShipGroup = "mo_ff1_v008_c00", AirshipGroup = "mo_ff1_v001_c00";
+    private static string VehicleGroup(int id) =>
+        !FfiMaps.On ? null : id == FfiVehicles.Ship ? ShipGroup : id == FfiVehicles.Airship ? AirshipGroup : null;
+
+    private readonly List<(SpriteRenderer r, string group)> _parked = new();
+    private readonly HashSet<int> _parkedSeen = new();
+    private void Parked()
+    {
+        if (!FfiMaps.On) return;
+        if (Time.frameCount % 15 == 0)
+        {
+            _parked.Clear();
+            int map = -1;
+            try { map = UserDataManager.Instance().CurrentMapId; } catch { }
+            if (map == WorldMap.MapId)
+                foreach (var e in UnityEngine.Object.FindObjectsOfType<Last.Entity.Field.FieldEntity>())
+                {
+                    if (e == null || !e.gameObject.activeInHierarchy || e.transform.localPosition.x > 10000) continue;
+                    if (e.Property?.TryCast<Last.Map.PropertyTransportation>() == null) continue;
+                    var g = VehicleGroup(FfiVehicles.ParkedAt(e.transform.localPosition));
+                    if (_parkedSeen.Add(e.GetInstanceID()))
+                        Plugin.L.LogInfo($"[FIELDSPR] vehicle entity {e.gameObject.name} at {e.transform.localPosition} tile {FfiVehicles.Tile(e.transform.localPosition)} -> {g ?? "not ours"}");
+                    if (g == null) continue;
+                    var parts = new List<SpriteRenderer>();
+                    Parts(e, parts);
+                    foreach (var r in parts) _parked.Add((r, g));
+                }
+        }
+        foreach (var (r, g) in _parked) Swap(r, g);
     }
 
     // The party member FFV shows (L1/R1 cycles it): FieldController.GetPickupCharacterCorpsId() = party slot
