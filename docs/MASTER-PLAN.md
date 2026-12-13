@@ -326,7 +326,7 @@ coexistence rules in section 2.
   (`FfiMapRows.Encounters`), applied with `[Monsters] Ffi = On`; towns have none. **DONE** (2026-12-12; tested:
   Marsh Cave, Ghouls and Zombies on FFI's own background).
 
-### Phase 6 — Items, story and progression (NEXT; detailed plan: docs/PLAN-PHASE6.md)
+### Phase 6 — Items, story and progression (DONE 2026-12-13; detailed plan: docs/PLAN-PHASE6.md)
 
 **6.1 Items and equipment** — moved to 5.0.
 
@@ -339,18 +339,20 @@ coexistence rules in section 2.
 - Recon: FFI's and FFV's script formats. **DONE**: the formats are the same; FFV ran FFI's opening script with only
   id remaps and FFI's own system calls added (ENGINE-NOTES section 9). This makes event translation much cheaper.
 - Translate FFI's events to FFV's instruction set: messages, flags, battles, map changes, key-item gates.
-  **PLANNED**
+  **DONE** (2026-12-13; PLAN-PHASE6 stages 2–5)
 - FFV's own party scripts (JoinButz…JoinKrile, SaveCorps / RestoreCorps) must never run on the FFI party, or
-  they may overwrite it (untested). **PLANNED**
+  they may overwrite it (untested). **DONE (not needed)**: none of FFI's scripts name them.
 
 **6.4 Story chain**
 - Garland → bridge → ship → canoe → Earth, Fire, Water and Wind crystals → airship → Citadel of Trials
-  (Bahamut) → Lufenia → Chaos Shrine 2000 years ago → Chaos. **PLANNED**
-- Crystal events trigger the job unlocks (4.4). **PLANNED**
+  (Bahamut) → Lufenia → Chaos Shrine 2000 years ago → Chaos. **DONE** (2026-12-13, each scene tested where a
+  player would act; a single unbroken playthrough is 7.2)
+- Crystal events trigger the job unlocks (4.4). **DONE** (FfiCrystals)
 - Summon Lv. 4–5 (Carbuncle, Syldra, Odin, Phoenix, Leviathan) and Bahamut as story rewards (docs/ITEMS.md
-  decision 7; the shops sell Lv. 1–3 only). **PLANNED**
+  decision 7; the shops sell Lv. 1–3 only). **DONE** (crystal and Bahamut rewards)
 
-**6.5 Ending and credits** **PLANNED**
+**6.5 Ending and credits** **DONE** (2026-12-13): the epilogue and FFI's staff roll. The steps after the roll
+(key wait, save window, back to the title) are FFV's own and not yet watched in a run.
 
 ### Phase 7 — Whole game and release (PLANNED)
 
