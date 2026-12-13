@@ -211,6 +211,10 @@ The system calls still missing (stand-ins that log and move on) are built in the
    added (from the group's anim_info.json): not as custom anims, which a scene's script replaces with its own list.
 6. **Ice Cavern → airship.** Map_30061 sc_e_0024 (battle 312), 0024_2 (Levistone, S1:24); world sc_e_0025_*
    (airship rises, S1:25; 飛行船の入手 is SetVehicle already); Map_20180 sc_e_0025_1 / 0025_3.
+   **DONE** (2026-12-13). Tested untraced: Evil Eye sc_e_0024 -> battle 312 -> sc_e_0024_2 -> Levistone, S1:24;
+   the desert sc_e_0025 -> Map_20180 sc_e_0025_1 -> world 0025_2 -> Map_20180 0025_3 -> world 0025_4 -> airship
+   (1003) parked in the desert, S1:25 (four map changes in one run). The Ice Cavern's pitfalls (sc_hol_*) drop
+   the party as in FFI (seen when a test walked onto one).
 7. **Citadel of Trials → Bahamut.** Map_30091 sc_e_0026 (Rat's Tail, S1:26); Map_20121 sc_e_0048 (S1:46,
    **new call** クラスチェンジ: sets the Bahamut milestone, which promotes the sprites and lifts the job cap
    (JobSystem, NewCharacters.Promote), and gives Bahamut).
