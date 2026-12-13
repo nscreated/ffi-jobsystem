@@ -1087,6 +1087,13 @@ internal static class FfiMapRows
         "The Light Warriors of the prophecy... did they look anything like you?",
         "A crystal's light shows the way, but the walking is up to you.",
         "Do you ever feel you have walked this path before, only differently?",
+        "Is everything that we see around us all that there is? Wouldn't that be terrible!",
+        "Ah, adventurers! You have the right idea. Don't cling to comfort and safety! Put everything on the line, when it's worth it.",
+        "Love something so much that you would pay any price for it. Oh, and make sure what you love is worthy of you!",
+        "We are not rational creatures! We are strange silly mammals who follow invisible laws we did not write. If only someone could give us the key to unlock this mystery.",
+        "I had a dream! I asked the Almighty, \"What is my purpose?\" He said to me: \"You pass the game tips.\" Oh, my God.",
+        "What are monsters? Are they simply misbehaved animals? Are they their own genus and species? Can you eat them?",
+        "Pray. Follow the golden rule. Own up when you don't. Be generous. See people, value them, work for them. Not complicated. Hard as hell though.",
     };
 
     /// <summary>Special sellers: (map, kind, x, y, the seller's object as JSON).</summary>
