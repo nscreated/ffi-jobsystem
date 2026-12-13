@@ -118,6 +118,7 @@ internal sealed class WorldMap : MonoBehaviour
         gps[MapId] = new Last.Data.Master.Gps(string.Format(GpsRow, MapId));
         int points = AddPoints(mm);
         groups[MapId] = new Last.Data.Master.GpsPointGroup(string.Format(GpsGroupRow, MapId, points, points > 0 ? PointBase + 1 : 1));
+        if (FfiMaps.On) FfiVehicles.AddRows();
         Plugin.L.LogInfo($"[WORLD] map {MapId} ({MapName}, group {Group}): bgm {maps[MapId].BgmId}, steps {maps[MapId].RequiredStepsMin}, encounter grid {maps[MapId].EncountAreaGridId}; gps row {MapId}");
         return true;
     }
@@ -248,6 +249,7 @@ internal sealed class WorldMap : MonoBehaviour
             FfiMusic.Watch();
             if (_rows) Opening.Ensure();
             Opening.Tick();
+            Canoe();
             // our own addresses: (re-)add if anything dropped them (e.g. a cache flush)
             foreach (var kv in _ours.Concat(FfiMaps.Ours))
             {
@@ -312,7 +314,7 @@ internal sealed class WorldMap : MonoBehaviour
             string text = File.ReadAllText(file);
             if (name == "entity_default") text = TrimEntities(text);
             if (name == "tilemap") text = FarToOwnGroup(FinalFrames(RenameTileset(text), bridge, "bridge"));
-            if (name == "transportation") text = PadTransportation(text);
+            if (name == "transportation") { _transport = text; text = FfiMaps.On ? FfiVehicles.Transport(text, false) : PadTransportation(text); }
             if (name == "encount_grid") text = EncounterCells(text);
             AddText($"{Root}Map_10010/Map_10010/{name}", text);
         }
@@ -393,6 +395,29 @@ internal sealed class WorldMap : MonoBehaviour
         if (!pm.ContainsKey(group)) pm.Add(group, ours);
         _staged.Clear();
         return true;
+    }
+
+    // FFI's canoe opens the rivers: the world's transportation layers are swapped when FFI's canoe flag changes
+    // (FfiVehicles), and FFV reads them at the next world-map load
+    private string? _transport;
+    private bool? _canoe;
+    private float _canoeAt;
+    private void Canoe()
+    {
+        if (_transport == null || !FfiMaps.On || Time.unscaledTime < _canoeAt) return;
+        _canoeAt = Time.unscaledTime + 1f;
+        bool on = FfiVehicles.HasCanoe();
+        if (_canoe == on) return;
+        bool first = _canoe == null;
+        _canoe = on;
+        if (first && !on) return;                                   // the built layers are the canoe-less ones
+        string? addr = null;
+        foreach (var k in _ours.Keys) if (k.EndsWith("/Map_10010/transportation") || (k.Contains("Map_10010") && k.EndsWith("/transportation"))) addr = k;
+        if (addr == null) { Plugin.L.LogWarning("[VEHICLES] no world transportation address"); return; }
+        var ta = new TextAsset(FfiVehicles.Transport(_transport, on)) { name = "transportation" };
+        ta.hideFlags = HideFlags.HideAndDontSave;
+        _ours[addr] = ta;
+        Plugin.L.LogInfo($"[VEHICLES] canoe {(on ? "owned" : "not owned")}: world transportation {addr} replaced");
     }
 
     private void AddText(string address, string text)

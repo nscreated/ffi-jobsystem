@@ -85,7 +85,7 @@ internal static class FfiMaps
         FfiMapObjects.Tick();
         FfiSysCalls.Ensure();
         if (_rows) Messages();
-        if (AutoTest.On) { TestChests(); FfiFlags.TestLog(); TestScript(); }
+        if (AutoTest.On) { TestChests(); FfiFlags.TestLog(); TestScript(); FfiVehicles.TestRide(); }
     }
 
     // test only: AutoTest Flags (set once the map is in) and RunScript (4 s after the start map loads)
@@ -101,6 +101,9 @@ internal static class FfiMaps
         if (_presses++ % 10 == 0) Plugin.L.LogInfo($"[MAPS] test: press {_presses} ({t - _ranAt:F0} s after the script)");
     }
 
+    // the script ran and its RunPress time is over (AutoTest's Path walks after it)
+    internal static bool TestScriptDone => _ran && Time.unscaledTime - _ranAt >= (AutoTest.RunPress?.Value ?? 0f) + 2f;
+
     private static float _ranAt, _press;
     private static int _presses;
     private static void TestScript()
@@ -108,8 +111,8 @@ internal static class FfiMaps
         if (_ran) return;
         int map;
         try { map = UserDataManager.Instance().CurrentMapId; } catch { return; }
-        if (map < 1002 || UnityEngine.Object.FindObjectOfType<FieldMap>() == null) return;
-        if (_seenMap < 0) { _seenMap = Time.unscaledTime; FfiFlags.TestSet(AutoTest.Flags?.Value ?? ""); }
+        if (map < 1001 || UnityEngine.Object.FindObjectOfType<FieldMap>() == null) return;
+        if (_seenMap < 0) { _seenMap = Time.unscaledTime; FfiFlags.TestSet(AutoTest.Flags?.Value ?? ""); FfiVehicles.TestPut(AutoTest.Vehicle?.Value ?? "", map); }
         string name = AutoTest.RunScript?.Value ?? "";
         if (name.Length == 0) { _ran = true; return; }
         if (Time.unscaledTime - _seenMap < 4f) return;

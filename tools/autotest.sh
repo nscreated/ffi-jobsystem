@@ -22,6 +22,7 @@
 # RUNSCRIPT=sc_npc_20020_6  run this script of the start map 4 s after it loads (FfiMaps; FFI's script names).
 # RUNPRESS=60  with RUNSCRIPT: press Action every 0.8 s for that long after it starts (messages, its battle;
 #   STRONG / CAST apply to a script's battle too).
+# VEHICLE=1004:208:144  put that vehicle on the start map at tile (x, y) once it loads (FfiVehicles).
 # FLAGS=S1:7,S4:143,T2:244  set FFI flags (FFI's category and index, FfiFlags) after the map loads.
 # FIRSTJOB=5  switch the first party member to that job after loading (menus open on the first member).
 # STRONG=1  with BATTLE: the party is level 50, 9999 HP, high defense for the battle (adds STRONG to CAST).
@@ -68,6 +69,7 @@ python3 tools/setcfg.py AutoTest Magic "${MAGIC:-}" >/dev/null
 python3 tools/setcfg.py AutoTest Items "${ITEMS:-}" >/dev/null
 python3 tools/setcfg.py AutoTest FirstJob "${FIRSTJOB:-0}" >/dev/null
 python3 tools/setcfg.py AutoTest RunScript "${RUNSCRIPT:-}" >/dev/null
+python3 tools/setcfg.py AutoTest Vehicle "${VEHICLE:-}" >/dev/null
 python3 tools/setcfg.py AutoTest RunPress "${RUNPRESS:-0}" >/dev/null
 python3 tools/setcfg.py AutoTest Flags "${FLAGS:-}" >/dev/null
 CASTV="${CAST:-}"; [ -n "${STRONG:-}" ] && CASTV="STRONG${CASTV:+,$CASTV}"
@@ -114,6 +116,7 @@ python3 tools/setcfg.py AutoTest MainMenuKeys "" >/dev/null
 python3 tools/setcfg.py AutoTest Milestones "" >/dev/null
 python3 tools/setcfg.py AutoTest JobLevels "" >/dev/null
 python3 tools/setcfg.py AutoTest RunScript "" >/dev/null
+python3 tools/setcfg.py AutoTest Vehicle "" >/dev/null
 python3 tools/setcfg.py AutoTest RunPress 0 >/dev/null
 python3 tools/setcfg.py AutoTest Flags "" >/dev/null
 python3 tools/setcfg.py AutoTest Magic "" >/dev/null

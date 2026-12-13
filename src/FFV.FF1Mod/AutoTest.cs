@@ -39,7 +39,7 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<float> SkipOpeningAt;
     internal static ConfigEntry<string> MainMenuKeys, Milestones, JobLevels, Magic, Items, Cast, BattleKeys;
     internal static ConfigEntry<int> FirstJob;
-    internal static ConfigEntry<string> RunScript, Flags;
+    internal static ConfigEntry<string> RunScript, Flags, Vehicle;
     internal static ConfigEntry<float> RunPress;
     internal static ConfigEntry<int> OpeningFrom;
     private bool _skipSent;
@@ -78,6 +78,7 @@ internal sealed class AutoTest : MonoBehaviour
         Cast = cfg.Bind("AutoTest", "Cast", "", "Test only: with Battle, comma-separated ability ids the party casts instead of Fight, one per act (SpellTest). Tokens: L<n> casters' level, HURT, STRONG (allies level 50, 9999 HP), ST<n> (allies start with condition n).");
         RunScript = cfg.Bind("AutoTest", "RunScript", "", "Test only: run this script of the start map 4 s after it loads (FfiMaps).");
         RunPress = cfg.Bind("AutoTest", "RunPress", 0f, "Test only: with RunScript, press Action every 0.8 s for this many seconds after the script starts (messages, battles).");
+        Vehicle = cfg.Bind("AutoTest", "Vehicle", "", "Test only: id:x:y (tiles) puts that vehicle on the start map once it loads, e.g. 1004:208:144 (FfiVehicles).");
         Flags = cfg.Bind("AutoTest", "Flags", "", "Test only: FFI flags to set after the map loads, e.g. S1:7,S4:143,T2:244 (FfiFlags).");
         FirstJob = cfg.Bind("AutoTest", "FirstJob", 0, "Test only: after the map loads, switch the first party member to this job id (0 = leave; JobSystem).");
         Items = cfg.Bind("AutoTest", "Items", "", "Test only: after the map loads, all = one of every FFI weapon, armor piece and new item in the bag (FfiItems).");
@@ -93,7 +94,7 @@ internal sealed class AutoTest : MonoBehaviour
         if (!On) return;
         bool scripted = RunScript.Value.Length > 0;              // a script's own battle (FfiMaps.TestScript)
         if (Battle.Value > 0 || Walk.Value || scripted) BattleLog.Patch();
-        if (scripted) ScriptTrace.Patch();
+        if (scripted || Vehicle.Value.Length > 0) ScriptTrace.Patch();
         if ((Battle.Value > 0 || scripted) && Cast.Value.Length > 0) SpellTest.Patch(Cast.Value);
         if (OpenMap.Value) PatchGps();
         PatchNoSave();
@@ -127,7 +128,26 @@ internal sealed class AutoTest : MonoBehaviour
                     if (RunScript.Value.Length > 0 && !_scriptDone && Time.unscaledTime - _stepAt >= RunPress.Value + 6f)
                     {
                         _scriptDone = true;
-                        try { L($"after the script: {StartItems.Summary()}; gil {Last.Management.UserDataManager.Instance().OwendGil}"); }
+                        try
+                        {
+                            var ud = Last.Management.UserDataManager.Instance();
+                            var veh = new List<string>();
+                            foreach (var v in ud.OwnedTransportationList)
+                                if (v != null && v.Enable) veh.Add($"{v.Id}@{v.MapId} {v.Position}");
+                            L($"after the script: {StartItems.Summary()}; gil {ud.OwendGil}; vehicles [{string.Join("; ", veh)}]; party at map {CurMap()} {(_player != null ? _player.GetEntityPosition().ToString() : "-")}");
+                            if (_player != null)
+                            {
+                                var pp = _player.GetEntityPosition();
+                                var near = new List<string>();
+                                foreach (var e in UnityEngine.Object.FindObjectsOfType<Last.Entity.Field.FieldEntity>())
+                                {
+                                    if (e == null) continue;
+                                    var ep = e.GetEntityPosition();
+                                    if (Math.Abs(ep.x - pp.x) < 400 && Math.Abs(ep.y - pp.y) < 400) near.Add($"{e.name} {e.GetType().Name} {ep}");
+                                }
+                                L($"entities near the party: {string.Join(" | ", near)}");
+                            }
+                        }
                         catch (Exception e) { L($"after the script: {e.Message}"); }
                     }
                     if (Time.unscaledTime - _stepAt >= Math.Max(Hold.Value, RunScript.Value.Length > 0 ? RunPress.Value + 12f : 0f)) Finish();
@@ -448,6 +468,7 @@ internal sealed class AutoTest : MonoBehaviour
     {
         var parts = PathEntry.Value.Split(',', StringSplitOptions.RemoveEmptyEntries);
         if (Time.unscaledTime < _pathNext) return;
+        if (RunScript.Value.Length > 0 && !FfiMaps.TestScriptDone) return;   // a script test walks after the script
         if (_pathAt < parts.Length)
         {
             var kv = parts[_pathAt++].Split(':');

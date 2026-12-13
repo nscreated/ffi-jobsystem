@@ -28,6 +28,20 @@ internal static class ScriptTrace
                 catch (Exception e) { Plugin.L.LogWarning($"[SCRIPTS] trace: {t.Name}.{m.Name} not traced ({e.Message})"); }
             }
         Plugin.L.LogInfo($"[SCRIPTS] trace: {n} instructions");
+        // the field's vehicle handling (boarding, landing): calls and results
+        int f = 0;
+        foreach (var m in typeof(Last.Map.FieldController).GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly))
+        {
+            if (!(m.Name.Contains("Transport") || m.Name.Contains("Boarding") || m.Name.Contains("Land") || m.Name.Contains("Vehicle"))) continue;
+            if (m.Name.StartsWith("get_") || m.Name.StartsWith("set_") || m.IsGenericMethod) continue;
+            try { h.Patch(m, postfix: new HarmonyMethod(typeof(ScriptTrace), nameof(Field))); f++; } catch { }
+        }
+        foreach (var m in typeof(Last.Map.InteractiveTargetObserver).GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly))
+        {
+            if (m.Name.StartsWith("get_") || m.Name.StartsWith("set_") || m.IsGenericMethod || m.Name == "SearchInteractiveArea") continue;
+            try { h.Patch(m, postfix: new HarmonyMethod(typeof(ScriptTrace), nameof(Field))); f++; } catch { }
+        }
+        Plugin.L.LogInfo($"[SCRIPTS] trace: {f} field vehicle methods");
         var rs = AccessTools.Method(typeof(Integrator), "ReserveScript");
         if (rs != null) h.Patch(rs, prefix: new HarmonyMethod(typeof(ScriptTrace), nameof(Reserve)));
         Plugin.L.LogInfo("[SCRIPTS] trace on");
@@ -37,6 +51,16 @@ internal static class ScriptTrace
     {
         string was = __instance?.reservedScript ?? "";
         Plugin.L.LogInfo($"[SCRIPTS] trace: ReserveScript '{name}' (reserved now '{was}', hooked {(__instance?.hooked == null ? "no" : $"'{__instance.hooked.name}'")}, script '{__instance?._scriptName_k__BackingField}')");
+    }
+
+    private static float _fieldAt;
+    private static string _fieldLast = "";
+    private static void Field(System.Reflection.MethodBase __originalMethod, object[] __args)
+    {
+        string line = __originalMethod.Name + "(" + string.Join(",", __args ?? Array.Empty<object>()) + ")";
+        if (line == _fieldLast && UnityEngine.Time.unscaledTime - _fieldAt < 2f) return;   // per-frame repeats
+        _fieldLast = line; _fieldAt = UnityEngine.Time.unscaledTime;
+        Plugin.L.LogInfo($"[SCRIPTS] field: {line}");
     }
 
     private static void Post(object[] __args, int __result, System.Reflection.MethodBase __originalMethod)

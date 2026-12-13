@@ -50,6 +50,14 @@ internal static class OpeningGate
     private static bool RunPre(string scriptName, ref bool __result)
     {
         if (AutoTest.On) Plugin.L.LogInfo($"[MAPS] test: run script \"{scriptName}\" on map {Map()}");
+        // a test that starts on a chosen world-map point (STARTPOINT) skips the opening, which would end at Corneria
+        if (string.IsNullOrEmpty(scriptName) && _pending && OnWorld() && AutoTest.StartMap == WorldMap.MapId && AutoTest.StartPoint > 0)
+        {
+            _pending = false;
+            Plugin.L.LogInfo("[OPENING] test start on a world-map point: no opening");
+            __result = false;
+            return false;
+        }
         if (!string.IsNullOrEmpty(scriptName) || !OnWorld() || _pending) return true;
         __result = false;           // no entry event
         return false;

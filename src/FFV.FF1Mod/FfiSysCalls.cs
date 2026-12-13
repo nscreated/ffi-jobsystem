@@ -11,6 +11,10 @@ namespace FFV.FF1Mod;
 ///   MapEntryRoofControl  a map's entry script (155 uses): FFI shows a town's roofs from outside and hides them
 ///                        inside; FFV draws FFI's maps with their roof layers as they are, so nothing to do.
 ///   屋根(開く) (roof open) a door's script: the same.
+///   カヌーの入手 (get canoe) FFI's canoe is its ScenarioFlag1 22, which the script sets itself (FfiVehicles).
+///   潜水艦潜る / さらに潜る / 浮上 / さらに浮上, グラデーション非表示 (submarine dive / surface, hide the gradient):
+///                        the look of Onrac's dive; the script changes map itself.
+/// 船の入手 and 飛行船の入手 (ship, airship) never get here: Remap makes them FFV's SetVehicle (FfiVehicles).
 /// A call returns Core.Next to move on (Core.Blank would run it again next step).
 /// </summary>
 internal static class FfiSysCalls
@@ -19,6 +23,12 @@ internal static class FfiSysCalls
     {
         ["MapEntryRoofControl"] = _ => Core.Next,
         ["屋根(開く)"] = _ => Core.Next,
+        ["カヌーの入手"] = _ => Core.Next,
+        ["潜水艦潜る"] = _ => Core.Next,
+        ["潜水艦さらに潜る"] = _ => Core.Next,
+        ["潜水艦浮上"] = _ => Core.Next,
+        ["潜水艦さらに浮上"] = _ => Core.Next,
+        ["グラデーション非表示"] = _ => Core.Next,
     };
 
     private static readonly List<External.Instruction> Keep = new();   // our delegates stay alive

@@ -105,7 +105,17 @@ hole drops the party to the floor below (1088 → 1091) and that floor's entry s
 - Forced battles (object type 2) and FFI's warp tiles kept.
 - Test: a scripted person talks; a guarded chest fights, then gives its item; a warp tile works.
 
-### Stage 4: vehicles (3.4, needed by the story)
+### Stage 4: vehicles (3.4, needed by the story) — IN PROGRESS
+Done so far (FfiVehicles): the world's transportation layers are FFI's in FFV's group order (1 walk, 2 ship,
+6 airship; rivers join the walk layer once FFI's canoe flag, ScenarioFlag1 22, is set); FFI's ship and airship
+are new rows 1004 / 1003 (copies of FFV's 2 / 7 with FFI's landing groups 1002 / 1001 and release flags 923 /
+922); 船の入手 / 飛行船の入手 become SetVehicle at FFI's spots (Pravoka's pier (203, 146); the desert (212, 230));
+the canoe and submarine calls are no-ops. Tested: the pirate event in Pravoka places the ship in the pier.
+Open: boarding. Walking into the ship (even FFV's own ship 2) or pressing Action does nothing: the engine never
+makes the vehicle an interactive target on FFI's world map (BoardingTransportationAction returns false). Forcing
+it (party onto the ship's tile + ChangeTransportation) sails on the ship layer, but the party is still drawn
+walking (FieldPlayer.GetOn did not change it). Next: find what makes FFV's vehicles interactive (compare a
+FFV-mode world with a vehicle), then landing at docks and FFI's world collision objects' transport ids.
 - Recon FFV's transportation data (ship, airship, chocobo, submarine) and how FFV's scripts grant vehicles.
 - FFI's ship → FFV's ship; airship → airship; canoe → the nearest FFV vehicle that crosses rivers (decide
   from recon); submarine dive at Onrac.
@@ -138,6 +148,6 @@ Saves (7.1), minimap icons revealed by flags (3.2), playthrough checks (7.2).
 | 1 Flag block, translator core | DONE (2026-12-12) |
 | 2 Map entry scripts | DONE (2026-12-12) |
 | 3 People and plain events | DONE (2026-12-12) |
-| 4 Vehicles | NEXT |
+| 4 Vehicles | IN PROGRESS (ship placed; boarding open) |
 | 5 Story chain | PLANNED |
 | 6 Ending | PLANNED |

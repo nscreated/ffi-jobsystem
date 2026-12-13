@@ -73,7 +73,15 @@ internal static class FfiScripts
                     else Unmapped(name, $"{m["mnemonic"]} content {I(0)}");
                     break;
                 case "SysCall":
-                    if (m["operands"]!["sValues"] is JsonArray scs && scs.Count > 0 && (string?)scs[0] is { Length: > 0 } call) FfiSysCalls.Seen(call);
+                    if (m["operands"]!["sValues"] is not JsonArray scs || scs.Count == 0 || (string?)scs[0] is not { Length: > 0 } call) break;
+                    if (FfiVehicles.SetVehicle(call) is int[] veh)        // FFI's get-ship / get-airship -> FFV's SetVehicle
+                    {
+                        m["mnemonic"] = "SetVehicle";
+                        for (int k = 0; k < iv.Count; k++) iv[k] = k < veh.Length ? veh[k] : 0;
+                        for (int k = 0; k < scs.Count; k++) scs[k] = "";
+                        break;
+                    }
+                    FfiSysCalls.Seen(call);
                     break;
                 case "Encount": case "EncountBoss":                // (party, ...): FFI's monster party -> 1000 + id
                     iv[0] = IdBase + I(0);
