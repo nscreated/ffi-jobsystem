@@ -39,8 +39,9 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<float> SkipOpeningAt;
     internal static ConfigEntry<string> MainMenuKeys, Milestones, JobLevels, Magic, Items, Cast, BattleKeys;
     internal static ConfigEntry<int> FirstJob;
-    internal static ConfigEntry<string> RunScript, Flags, Vehicle;
-    internal static ConfigEntry<float> RunPress;
+    internal static ConfigEntry<string> RunScript, Flags, Vehicle, RunAt;
+    internal static ConfigEntry<float> RunPress, RunDelay;
+    internal static ConfigEntry<bool> Trace;
     internal static ConfigEntry<int> OpeningFrom;
     private bool _skipSent;
     // test only: start map for StartMap (0 = normal); applies only while Run is on
@@ -77,6 +78,9 @@ internal sealed class AutoTest : MonoBehaviour
         BattleKeys = cfg.Bind("AutoTest", "BattleKeys", "", "Test only: with Battle, comma-separated keys (Confirm/Cancel/Up/Down/Left/Right/Wait) pressed in the battle, 0.7 s apart, instead of Confirm now and then; afterwards nothing is pressed (for a screenshot of the screen they lead to).");
         Cast = cfg.Bind("AutoTest", "Cast", "", "Test only: with Battle, comma-separated ability ids the party casts instead of Fight, one per act (SpellTest). Tokens: L<n> casters' level, HURT, STRONG (allies level 50, 9999 HP), ST<n> (allies start with condition n).");
         RunScript = cfg.Bind("AutoTest", "RunScript", "", "Test only: run this script of the start map 4 s after it loads (FfiMaps).");
+        RunAt = cfg.Bind("AutoTest", "RunAt", "", "Test only: x:y[:z] (the map's cells, Tiled's tiles; z the level: 349 Bottom, 149 Upper) puts the party there 2 s after the start map loads, before RunScript starts (a script's walk then starts where the player would talk).");
+        Trace = cfg.Bind("AutoTest", "Trace", true, "Test only: with RunScript or Vehicle, log every script instruction (ScriptTrace). Its Harmony trampolines catch an exception the game would throw (an Il2CppInterop log line instead), so a script that dies in the game goes on while traced: check a scene untraced too.");
+        RunDelay = cfg.Bind("AutoTest", "RunDelay", 4f, "Test only: RunScript starts this many seconds after the start map loads (time for PathKeys to walk up to the script's entity).");
         RunPress = cfg.Bind("AutoTest", "RunPress", 0f, "Test only: with RunScript, press Action every 0.8 s for this many seconds after the script starts (messages, battles).");
         Vehicle = cfg.Bind("AutoTest", "Vehicle", "", "Test only: id:x:y (tiles) puts that vehicle on the world map once the start map loads, e.g. 1004:203:146 (FfiVehicles).");
         Flags = cfg.Bind("AutoTest", "Flags", "", "Test only: FFI flags to set after the map loads, e.g. S1:7,S4:143,T2:244 (FfiFlags).");
@@ -94,7 +98,7 @@ internal sealed class AutoTest : MonoBehaviour
         if (!On) return;
         bool scripted = RunScript.Value.Length > 0;              // a script's own battle (FfiMaps.TestScript)
         if (Battle.Value > 0 || Walk.Value || scripted) BattleLog.Patch();
-        if (scripted || Vehicle.Value.Length > 0) ScriptTrace.Patch();
+        if ((scripted || Vehicle.Value.Length > 0) && Trace.Value) ScriptTrace.Patch();
         if (Vehicle.Value.Length > 0) XrefRecon.Run();
         if ((Battle.Value > 0 || scripted) && Cast.Value.Length > 0) SpellTest.Patch(Cast.Value);
         if (OpenMap.Value) PatchGps();

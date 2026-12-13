@@ -84,6 +84,7 @@ internal static class FfiMaps
         if (!_rows) _rows = AddRows();
         FfiMapObjects.Tick();
         FfiSysCalls.Ensure();
+        FfiRoofs.Tick();
         if (_rows) Messages();
         if (AutoTest.On) { TestChests(); FfiFlags.TestLog(); TestScript(); FfiVehicles.TestTick(); }
     }
@@ -104,6 +105,22 @@ internal static class FfiMaps
     // the script ran and its RunPress time is over (AutoTest's Path walks after it)
     internal static bool TestScriptDone => _ran && Time.unscaledTime - _ranAt >= (AutoTest.RunPress?.Value ?? 0f) + 2f;
 
+    private static bool _placed;
+    // RunAt x:y: the party onto that cell (FieldController's cell <-> world conversion, as FFV's landing does)
+    private static void TestPlace(string spec)
+    {
+        var p = spec.Split(':');
+        if (p.Length < 2 || !int.TryParse(p[0], out int x) || !int.TryParse(p[1], out int y)) return;
+        float? z = p.Length > 2 && float.TryParse(p[2], out float pz) ? pz : null;     // the level: 349 Bottom, 149 Upper
+        var fc = UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController;
+        var pl = UnityEngine.Object.FindObjectOfType<Last.Entity.Field.FieldPlayer>();
+        if (fc == null || pl == null) { Plugin.L.LogWarning("[MAPS] test: RunAt: no field / player"); return; }
+        var cell = fc.ConvertWorldPositionToCellPosition(pl.transform.position);
+        var to = fc.ConvertCellPositionToWorldPosition(new Vector3(x, y, cell.z));
+        Plugin.L.LogInfo($"[MAPS] test: RunAt {x}:{y}: player cell {cell} world {pl.transform.position} -> {to}");
+        pl.transform.position = new Vector3(to.x, to.y, z ?? pl.transform.position.z);   // the player's own level (z)
+    }
+
     private static float _ranAt, _press;
     private static int _presses;
     private static void TestScript()
@@ -114,9 +131,10 @@ internal static class FfiMaps
         if (map < 1001 || UnityEngine.Object.FindObjectOfType<FieldMap>() == null) return;
         if (_seenMap < 0 && AutoTest.StartMap > 0 && map != AutoTest.StartMap) return;      // the start map first
         if (_seenMap < 0) { _seenMap = Time.unscaledTime; FfiFlags.TestSet(AutoTest.Flags?.Value ?? ""); FfiVehicles.TestPut(AutoTest.Vehicle?.Value ?? "", map); }
-        string name = AutoTest.RunScript?.Value ?? "";
-        if (name.Length == 0) { _ran = true; return; }
-        if (Time.unscaledTime - _seenMap < 4f) return;
+        string name = AutoTest.RunScript?.Value ?? "", at = AutoTest.RunAt?.Value ?? "";
+        if (!_placed && Time.unscaledTime - _seenMap >= 2f) { _placed = true; TestPlace(at); }
+        if (name.Length == 0) { if (at.Length == 0 || _placed) _ran = true; return; }
+        if (Time.unscaledTime - _seenMap < (AutoTest.RunDelay?.Value ?? 4f)) return;
         _ran = true;
         // the entity whose script it is (script row 10000 + FFI's id), talked to through FFV's own event path
         int row = 0;
@@ -209,7 +227,8 @@ internal static class FfiMaps
                     string ename = (string)es!["name"]!, easset = (string)es["asset"]!;
                     string epath = Path.Combine(dir, easset + ".json");
                     if (!File.Exists(epath)) continue;
-                    Put(easset, Text(easset, TrimEntities(File.ReadAllText(epath), (string)map["name"]!, out _, sellers: false)));
+                    Put(easset, Text(easset, TrimEntities(File.ReadAllText(epath), (string)map["name"]!, out int edropped, sellers: false)));
+                    if (edropped > 0) Plugin.L.LogInfo($"[MAPS] {package} {ename}: {edropped} objects dropped ({string.Join(", ", LastDropped)})");
                     sets.Add(new JsonObject { ["name"] = ename, ["asset"] = easset });
                 }
                 map["entity"] = sets;
@@ -231,7 +250,7 @@ internal static class FfiMaps
                     if (k == "name" || v is not JsonValue jv || !jv.TryGetValue<string>(out var asset)) continue;
                     string text = File.ReadAllText(Path.Combine(dir, asset + ".json"));
                     if (k == "entity_default") text = TrimEntities(text, (string)map["name"]!, out _);
-                    if (k == "tilemap") text = FarGroups(text, pm, cacheDir);
+                    if (k == "tilemap") { text = FarGroups(text, pm, cacheDir); FfiRoofs.Note((string)map["name"]!, text); }
                     Put(asset, Text(asset, text));
                 }
             }
@@ -357,8 +376,10 @@ internal static class FfiMaps
         return true;
     }
 
+    private static readonly List<string> LastDropped = new();
     private static string TrimEntities(string json, string mapName, out int dropped, bool sellers = true)
     {
+        LastDropped.Clear();
         var root = JsonNode.Parse(json)!;
         int gone = 0;
         void Walk(JsonArray layers)
@@ -373,6 +394,8 @@ internal static class FfiMaps
                     if (objs[i]?["properties"] is JsonArray props)
                         foreach (var p in props)
                             if ((string?)p?["name"] == "object_type") type = (int)p!["value"]!;
+                    string nm = $"{(string?)objs[i]?["name"]}(t{type} a{Prop(objs[i]!, "asset_id")?["value"]})";
+                    int before = gone;
                     if (!Kept.Contains(type)) { objs.RemoveAt(i); gone++; }
                     else if (type == MapChange) Retarget(objs[i]!);
                     else if (type == Trigger) ScriptOf(objs[i]!);
@@ -380,6 +403,7 @@ internal static class FfiMaps
                     else if (type == Chest && !ChestEntity(objs[i]!, mapName)) { objs.RemoveAt(i); gone++; }
                     else if (type == Inspect && !InspectEntity(objs[i]!)) { objs.RemoveAt(i); gone++; }
                     else if ((type == Animated || type == Effect) && !EffectEntity(objs[i]!)) { objs.RemoveAt(i); gone++; }
+                    if (gone > before) LastDropped.Add(nm);
                 }
             }
         }
@@ -466,15 +490,26 @@ internal static class FfiMaps
     }
 
     // an inspected spot: kept when it has no sprite, no script and a message (FFI's text as ours)
+    // an inspect object: its text and / or script; a visible one (asset: the Earth Cave's tablets, which the Earth
+    // Rod removes) with FFI's sprite as our mapobject row; an invisible blocker (collision, nothing to say: the
+    // Citadel of Trials' GeneralEventObject) as it is
     private static bool InspectEntity(JsonNode obj)
     {
-        if ((int?)Prop(obj, "asset_id")?["value"] is int a && a != 0) return false;
+        var asset = Prop(obj, "asset_id");
+        bool visible = (int?)asset?["value"] is int a && a != 0;
+        if (visible)
+        {
+            int row = FfiMapObjects.Row((int)asset!["value"]!);
+            if (row == 0) return false;
+            asset["value"] = row;
+        }
         var msg = Prop(obj, "message_key");
         bool text = msg != null && (string?)msg["value"] is { Length: > 0 } k && k != "None";
         if (text) msg!["value"] = TextKey((string)msg["value"]!);
         bool script = (int?)Prop(obj, "script_id")?["value"] is int sc && sc != 0;
         if (script) ScriptOf(obj);
-        return text || script;
+        bool blocks = Prop(obj, "collision")?["value"] is JsonValue c && c.TryGetValue<bool>(out bool cb) && cb;
+        return text || script || visible || blocks;
     }
 
     // a chest: our contents and flag; false = leave it out (no row for its contents)

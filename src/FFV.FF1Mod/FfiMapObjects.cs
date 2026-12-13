@@ -19,6 +19,10 @@ internal static class FfiMapObjects
     // FFI's map effects (torches, light: ef_ff1_m_*; Prefabs/EffectPrefab, Materials/...) depend on FFI's effects
     // meshes and textures (FfiDeps); the ones FFV ships itself (path group already there) keep FFV's (FfvId)
     private static string EffectDir => Path.Combine(CacheSprites.CacheRoot, "effects", "map");
+    // FFI's event effects (story scenes: the Astos transformation, the canal, the airship rising, the crystals;
+    // ef_ff1_e_*), same form; the opening's crystal effect ef_ff1_e_015 is Opening's own bundle (one copy only)
+    private static string EventDir => Path.Combine(CacheSprites.CacheRoot, "effects", "event");
+    private static readonly HashSet<string> NotHere = new() { "ef_ff1_e_015" };
     private static readonly Dictionary<int, int> _ffv = new();
 
     // FFI's mapobject id -> the row to use (ours 1000 + id, or FFV's own for the effects FFV ships); 0 = none
@@ -43,7 +47,11 @@ internal static class FfiMapObjects
         if (_loaded) return;
         _loaded = true;
         Load(pm, Dir, "field-sprite");
-        if (FfiDeps.Load()) Load(pm, EffectDir, "map-effect");
+        if (FfiDeps.Load())
+        {
+            Load(pm, EffectDir, "map-effect");
+            Load(pm, EventDir, "event-effect");
+        }
     }
 
     private static void Load(Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Collections.Generic.Dictionary<string, string>> pm,
@@ -61,16 +69,18 @@ internal static class FfiMapObjects
                 if (!manifest.TryGetValue(p[0], out var l)) manifest[p[0]] = l = new();
                 l.Add((p[1], p[2]));
             }
-            var byName = new Dictionary<string, int>();
+            // one bundle can be several of FFI's mapobject ids (mo_ff1_e101_c00, the "!" mark: 153, 155..159)
+            var byName = new Dictionary<string, List<int>>();
             foreach (var line in FfiMapRows.MapObject)
             {
                 var p = line.Split(',');
-                byName[p[1]] = int.Parse(p[0]);
+                if (!byName.TryGetValue(p[1], out var ids)) byName[p[1]] = ids = new();
+                ids.Add(int.Parse(p[0]));
             }
             int bundles = 0;
             foreach (var (name, entries) in manifest)
             {
-                if (pm.ContainsKey(name)) continue;
+                if (pm.ContainsKey(name) || NotHere.Contains(name)) continue;
                 string path = Path.Combine(dir, name + ".bundle");
                 var b = File.Exists(path) ? AssetBundle.LoadFromFile(path) : null;
                 if (b == null) { Plugin.L.LogWarning($"[MAPOBJ] could not open {path}"); continue; }
@@ -91,7 +101,7 @@ internal static class FfiMapObjects
                     continue;
                 }
                 pm.Add(name, group);
-                if (byName.TryGetValue(name, out int id)) Ids.Add(id);
+                if (byName.TryGetValue(name, out var rows)) foreach (int id in rows) Ids.Add(id);
                 bundles++;
             }
             Plugin.L.LogInfo($"[MAPOBJ] {bundles} FFI {what} bundles; {_assets.Count} assets, {Ids.Count} mapobject rows usable so far");

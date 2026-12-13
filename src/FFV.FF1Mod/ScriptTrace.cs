@@ -36,6 +36,8 @@ internal static class ScriptTrace
             if (m.Name.StartsWith("get_") || m.Name.StartsWith("set_") || m.IsGenericMethod) continue;
             // Il2Cpp Nullable arguments break Harmony's native->managed trampoline (TransportationEnabled)
             if (m.GetParameters().Any(q => q.ParameterType.IsGenericType && q.ParameterType.Name.StartsWith("Nullable"))) continue;
+            // nor do generic results: GetCombineLandingGroupMappingData (List) threw, and a script's Route with it
+            if (m.ReturnType.IsGenericType) continue;
             try { h.Patch(m, postfix: new HarmonyMethod(typeof(ScriptTrace), nameof(Field))); f++; } catch { }
         }
         foreach (var m in typeof(Last.Map.InteractiveTargetObserver).GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly))
@@ -44,6 +46,10 @@ internal static class ScriptTrace
             try { h.Patch(m, postfix: new HarmonyMethod(typeof(ScriptTrace), nameof(Field))); f++; } catch { }
         }
         h.Patch(AccessTools.Method(typeof(Last.Map.InteractiveTargetObserver), "IsExistLockInteractiveTarget"), postfix: new HarmonyMethod(typeof(ScriptTrace), nameof(Lock)));
+        // a puppet's track, entity and entry (PuppetCoreEntry throws ErrorFactorBase while the track's core is not
+        // asleep: its last puppet still running, e.g. a Route that cannot finish)
+        try { h.Patch(AccessTools.Method(typeof(Last.Interpreter.Integrator), "PuppetCoreEntry"), prefix: new HarmonyMethod(typeof(ScriptTrace), nameof(Puppet))); }
+        catch (Exception e) { Plugin.L.LogWarning("[SCRIPTS] trace: PuppetCoreEntry not traced: " + e.Message); }
         foreach (var cl in typeof(Last.Map.FieldController).GetMethods(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
             if ((cl.Name == "CanLand" || cl.Name == "BoardingTransportationAction" || cl.Name == "IsDuplicateCollisionEntityForLanding") && cl.ReturnType == typeof(bool))
                 try { h.Patch(cl, postfix: new HarmonyMethod(typeof(ScriptTrace), nameof(BoolResult))); } catch { }
@@ -66,6 +72,9 @@ internal static class ScriptTrace
     private static float _fieldAt;
     private static string _fieldLast = "";
     private static bool _lockLast;
+    private static void Puppet(int trackID, int entityID, int entry) =>
+        Plugin.L.LogInfo($"[SCRIPTS] trace: puppet track {trackID} entity {entityID} entry {entry}");
+
     private static void Lock(bool __result)
     {
         if (__result == _lockLast) return;

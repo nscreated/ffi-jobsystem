@@ -47,6 +47,13 @@ FFI's event scripts: `STARTMAP=<map> RUNSCRIPT=<FFI script name> RUNPRESS=<s>` r
 carries it through FFV's event path, presses Action for `RUNPRESS` seconds (messages, its battle; `CAST=STRONG,WEAK`
 wins it), logs every instruction (`[SCRIPTS] trace`) and the bag at the end; `FLAGS=S1:7,S4:143` sets FFI flags
 first. The header of the script lists them all.
+A scene that walks the party (`Route`) needs the party where the player would be: `RUNAT=25:23` puts it on that
+cell (Tiled's tile x:y) 2 s after the map loads, and the scene's Route walks it in from there (a cell inside a room
+moves only the transform: the entity's level and cell stay behind and Route never finishes, which leaves its
+puppet track busy). `RUNDELAY=12` starts the script later (after a PATH_KEYS walk). The trace's Harmony
+trampolines catch an exception the game would throw and that ends the script (Il2CppInterop logs "During invoking
+native->managed trampoline" instead), so a traced scene can go on where the game stops: run a finished scene once
+with `TRACE=false` too.
 Vehicles: `VEHICLE=1004:203:146` puts FFI's ship (1004; airship 1003) on the world map at that tile; with
 `STARTMAP=1001 STARTPOINT=5` the party starts outside Pravoka (a world-map point skips the opening). Started on
 the world map, the vehicle is put 3 s after arrival (after the world's entry script sets its entities), so begin

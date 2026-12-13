@@ -79,7 +79,7 @@ content is in ContentMap.
 ### Stage 2: map entry scripts and entity sets (6.3) — DONE
 Result: map rows name map_script 1000 + FFI's (the rows are added by FfiMaps), `sc_map_*` run through Remap, the
 entity sets are kept (trimmed like the default entities), MapEntryRoofControl and 屋根(開く) are no-ops
-(FfiSysCalls). The sellers take ids from 9000 so the entity sets never meet them. The test log `[FLAGS]` shows FFI's
+(FfiSysCalls; the roofs themselves are FfiRoofs, by the party's level, since stage 5). The sellers take ids from 9000 so the entity sets never meet them. The test log `[FLAGS]` shows FFI's
 flags as they change. Tested: Castle Cornelia (1002, 1003), Corneria (1004, its people from the entity set) and
 the Marsh Cave (1073) load; their entry scripts set FFI's visit flags (ScenarioFlag4 143, 144, 153). The
 key-item marks moved to treasure bits 960–1000, because FFV's engine sets bit 900 itself.
@@ -167,7 +167,16 @@ The system calls still missing (stand-ins that log and move on) are built in the
    プロローグメッセージ: FFI's title crawl after the bridge, built like the opening's messages).
 2. **Pravoka's pirates → ship.** Map_20040 sc_e_0009 / 0009_2 (battle 349, S1:9, ship). Already played
    (stage 4); then the world's sc_e_0006 / 0006_3 (S1:7).
-3. **Elfheim / Matoya / Western Keep.** Map_20031 sc_e_0007 (S1:8), sc_e_0012 (Jolt Tonic -> Mystic Key, S1:12);
+3. **Elfheim / Matoya / Western Keep.** IN PROGRESS. Done: the Marsh Cave (1075) sc_e_0010 (battle 88 -> Crown,
+   S1:10); the Western Keep (1033) sc_e_0011: the king laughs, Astos shows himself (his transformation effect),
+   battle 1348 -> sc_e_0011_2: Crystal Eye, S1:11 (untraced, no exception). Fixes on the way: FFI's event effects
+   (ef_ff1_e_*, effects/event) load as map objects (16 rows; the opening's ef_ff1_e_015 stays the opening's);
+   one FFI bundle can be several mapobject ids (the "!" mark: 153, 155..159), all kept; a visible inspect
+   object (the Earth Cave's tablets) gets its sprite row, an invisible blocker stays; FfiRoofs: FFI's roof layers
+   (UpperLayer / CeilLayer hidden in the Tiled data, 24 maps: castles, the keep, shrines, caves) draw only while
+   the party is outside a room (z < 200), so the throne room is no longer black inside. Astos's spoils show
+   gil 1 / exp 1: to check. Still to do: Matoya, sc_e_0007, Elfheim.
+   Plan as written: Map_20031 sc_e_0007 (S1:8), sc_e_0012 (Jolt Tonic -> Mystic Key, S1:12);
    Map_20081 sc_e_0011 (battle 348, Astos), 0011_2 (Crystal Eye, S1:11); Map_30021 sc_e_0010 (battle 88),
    0010_1 (chest, S1:10); Map_20071 sc_e_0013 (S1:13).
 4. **Melmond / Earth → Lich.** Map_30031 sc_e_0016 (battle 347, Vampire), 0016_2 (S1:16), 0017 (chest, S1:17),

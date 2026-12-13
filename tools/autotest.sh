@@ -20,6 +20,11 @@
 # ITEMS=all  put three of every FFI weapon, armor piece and item in the bag after loading; ITEMS=menu also uses
 #   X-Potion, Dry Ether and Sleeping Bag through the menu's functions on the first member at 1 HP / 1 MP.
 # RUNSCRIPT=sc_npc_20020_6  run this script of the start map 4 s after it loads (FfiMaps; FFI's script names).
+# RUNAT=25:15[:349]  put the party on that cell (Tiled's tile x:y; z the level: 349 inside on Bottom, 149 Upper)
+#              2 s after the start map loads (before RUNSCRIPT starts).
+# RUNDELAY=12  with RUNSCRIPT: start it this many seconds after the start map loads (default 4), e.g. after a PATH_KEYS walk.
+# TRACE=false  with RUNSCRIPT: no instruction trace. The trace's Harmony trampolines swallow an exception the game
+#              would throw (it ends the script there), so check a finished scene untraced too.
 # RUNPRESS=60  with RUNSCRIPT: press Action every 0.8 s for that long after it starts (messages, its battle;
 #   STRONG / CAST apply to a script's battle too).
 # VEHICLE=1004:203:146  put that vehicle on the world map at tile (x, y) once the start map loads (FfiVehicles).
@@ -71,6 +76,9 @@ python3 tools/setcfg.py AutoTest FirstJob "${FIRSTJOB:-0}" >/dev/null
 python3 tools/setcfg.py AutoTest RunScript "${RUNSCRIPT:-}" >/dev/null
 python3 tools/setcfg.py AutoTest Vehicle "${VEHICLE:-}" >/dev/null
 python3 tools/setcfg.py AutoTest RunPress "${RUNPRESS:-0}" >/dev/null
+python3 tools/setcfg.py AutoTest RunAt "${RUNAT:-}" >/dev/null
+python3 tools/setcfg.py AutoTest RunDelay "${RUNDELAY:-4}" >/dev/null
+python3 tools/setcfg.py AutoTest Trace "${TRACE:-true}" >/dev/null
 python3 tools/setcfg.py AutoTest Flags "${FLAGS:-}" >/dev/null
 CASTV="${CAST:-}"; [ -n "${STRONG:-}" ] && CASTV="STRONG${CASTV:+,$CASTV}"
 python3 tools/setcfg.py AutoTest Cast "$CASTV" >/dev/null
@@ -117,6 +125,9 @@ python3 tools/setcfg.py AutoTest Milestones "" >/dev/null
 python3 tools/setcfg.py AutoTest JobLevels "" >/dev/null
 python3 tools/setcfg.py AutoTest RunScript "" >/dev/null
 python3 tools/setcfg.py AutoTest Vehicle "" >/dev/null
+python3 tools/setcfg.py AutoTest RunAt "" >/dev/null
+python3 tools/setcfg.py AutoTest RunDelay 4 >/dev/null
+python3 tools/setcfg.py AutoTest Trace true >/dev/null
 python3 tools/setcfg.py AutoTest RunPress 0 >/dev/null
 python3 tools/setcfg.py AutoTest Flags "" >/dev/null
 python3 tools/setcfg.py AutoTest Magic "" >/dev/null

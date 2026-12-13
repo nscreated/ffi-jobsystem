@@ -8,8 +8,8 @@ namespace FFV.FF1Mod;
 /// <summary>
 /// FFI's own system calls in its event scripts (FFI code, not FFV's), added to FFV's SystemCallTable under FFI's
 /// names, as Opening does for the opening's (docs/PLAN-PHASE6.md). Each does the nearest FFV thing:
-///   MapEntryRoofControl  a map's entry script (155 uses): FFI shows a town's roofs from outside and hides them
-///                        inside; FFV draws FFI's maps with their roof layers as they are, so nothing to do.
+///   MapEntryRoofControl  a map's entry script (155 uses): FFI shows a map's roofs from outside and hides them
+///                        inside; FfiRoofs does that every frame by the party's level, so nothing to do here.
 ///   屋根(開く) (roof open) a door's script: the same.
 ///   カヌーの入手 (get canoe) FFI's canoe is its ScenarioFlag1 22, which the script sets itself (FfiVehicles).
 ///   潜水艦潜る / さらに潜る / 浮上 / さらに浮上, グラデーション非表示 (submarine dive / surface, hide the gradient):

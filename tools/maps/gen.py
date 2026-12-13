@@ -302,15 +302,17 @@ CHURCH_HINTS = [
     "Do you ever feel you have walked this path before, only differently?",
 ]
 
-# field sprites (people, objects, vehicles) and map effects (torches, light: ef_ff1_m_*): mapobject 1000 + FFI id,
+# field sprites (people, objects, vehicles), map effects (torches, light: ef_ff1_m_*) and event effects (story
+# scenes: ef_ff1_e_*, ff1-cache/effects/event; not e_015, the opening's own): mapobject 1000 + FFI id,
 # FFI's bundle (FfiMapObjects; effects from ff1-cache/effects/map). A map effect FFV ships itself (FFV has five of
 # FFI's ef_ff1_m_*) uses FFV's row instead (FfvMapObject: FFI id -> FFV id).
 _ffv_mo = {r["asset_name"]: int(r["id"]) for r in table("ffv", "mapobject")}
 mapobjects, ffv_mapobjects = [], []
 for r in table("ffi", "mapobject"):
     name = r["asset_name"]
-    if name.startswith("ef_ff1_m_") and name in _ffv_mo: ffv_mapobjects.append((int(r["id"]), _ffv_mo[name]))
-    elif name.startswith("mo_") or name.startswith("ef_ff1_m_"):
+    if name.startswith("ef_ff1_") and name in _ffv_mo: ffv_mapobjects.append((int(r["id"]), _ffv_mo[name]))
+    elif name == "ef_ff1_e_015": continue                     # the opening's crystal effect: Opening's own row
+    elif name.startswith("mo_") or name.startswith("ef_ff1_m_") or name.startswith("ef_ff1_e_"):
         mapobjects.append(f'{1000 + int(r["id"])},{name},{r["shadow_type"]},{r["shadow_name"]}')
 _person = next(r for r in table("ffi", "mapobject") if r["id"] == "28")       # a person's shadow
 for _id, _name in FF3_SPRITES: mapobjects.append(f'{_id},{_name},{_person["shadow_type"]},{_person["shadow_name"]}')
