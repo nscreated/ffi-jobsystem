@@ -40,10 +40,10 @@ Also needed:
 
 1. Unzip BepInEx into the FFV folder (the one with `FINAL FANTASY V.exe`). Start the game once and quit; BepInEx
    then builds its `interop` folder.
-2. Put `FFV.FF1Mod.dll` in `BepInEx/plugins/`. There's no published build yet: build it from source (below).
-3. Run the extractor, `ff1-extract` (Linux) or `ff1-extract.exe` (Windows), from this repo's
-   [Actions](../../actions/workflows/extractor.yml) builds. It finds the three games in your Steam libraries, or
-   asks for their folders, and writes `BepInEx/ff1-cache/` in the FFV folder. Run it again after a game update.
+2. From the [latest release](../../releases/latest), put `FFV.FF1Mod.dll` in `BepInEx/plugins/`.
+3. From the same release, run the extractor: `ff1-extract` (Linux) or `ff1-extract.exe` (Windows). It finds the
+   three games in your Steam libraries, or asks for their folders, and writes `BepInEx/ff1-cache/` in the FFV
+   folder. Run it again after a game update.
 4. Start FFV. The title shows FFI's logo, and New Game starts FFI: you pick your party, then FFI's opening plays.
 
 **Back up your saves first.** The mod saves into FFV's own slots, and Steam Cloud syncs that folder.
