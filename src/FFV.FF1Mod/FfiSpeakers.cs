@@ -18,13 +18,14 @@ internal static class FfiSpeakers
     {
         _names = new();
         string file = Path.Combine(CacheSprites.CacheRoot, "data", "Message", "story_cha_en.txt");
-        if (!File.Exists(file)) { Plugin.L.LogWarning($"[SPEAKERS] missing {file} (run the extractor)"); return; }
+        if (!File.Exists(file)) { Plugin.L.LogWarning($"[SPEAKERS] missing {file} (run the extractor)"); foreach (var (k, who, _) in FfiSummoner.Lines) _names[k] = who; return; }
         foreach (var line in File.ReadAllLines(file))
         {
             int tab = line.IndexOf('\t');
             if (tab <= 0 || tab == line.Length - 1) continue;
             _names[FfiMaps.TextKey(line.Substring(0, tab))] = line.Substring(tab + 1);
         }
+        foreach (var (k, who, _) in FfiSummoner.Lines) _names[k] = who;
         Plugin.L.LogInfo($"[SPEAKERS] {_names.Count} FFI lines with a speaker");
     }
 

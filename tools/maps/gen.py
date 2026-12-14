@@ -94,7 +94,7 @@ for _f in _glob.glob(os.path.join(CACHE_MAPS, "Map_*", "*", "sc_*.json")):
 # reachable back-row tile farthest from the shop's clerk (or the priest), with a free tile below to talk from
 # (collision 0 = walkable; a tile object's x is its left edge, y its bottom edge). The seller is a copy of a shopkeeper (Corneria's Black
 # Magic clerk) with its sprite, group and position; FfiMaps adds it with new object / entity ids.
-SELLER_SPRITE = {"time": 1913, "blade": 1920, "song": 1919, "summon": 1084}   # FFIII Magus / Dark Knight / Bard (1900 + FFIII job), FFI's hooded figure 84
+SELLER_SPRITE = {"time": 1913, "song": 1919, "summon": 1028}   # FFIII Magus / Bard (1900 + FFIII job); FFI's wizard 28 (purple hood, white beard; user's pick 2026-12-13)
 SELLER_NAME = {"time": "Time Magic seller", "blade": "Spellblade seller", "song": "song seller", "summon": "summon seller"}
 FF3_SPRITES = [(1913, "mo_ff3_p012_c00"), (1919, "mo_ff3_p018_c00"), (1920, "mo_ff3_p019_c00")]
 def _objects(layers):
@@ -166,6 +166,9 @@ for _s in _sellers_in:
         elif _q["name"] == "product_group_id": _q["value"] = _s["group"]
         elif _q["name"] in ("message_key", "close_message_key") and _q["value"]: _q["value"] = "MSG_FF1_" + _q["value"][4:]
         elif _q["name"] in ("link_object_id", "script_id"): _q["value"] = 0
+    if _s["where"] == "church":
+        # the priest's entity, for the summoner's scene (FfiSummoner: the priest turns to him); FfiMaps removes it
+        _obj["properties"].append({"name": "ffv_priest_entity", "type": "int", "value": _props(_o)["entity_id"]})
     sellers.append((_mapname, _s["kind"], _c * 16, (_r + 1) * 16, _json.dumps(_obj, ensure_ascii=False, separators=(",", ":"))))
 assert len(sellers) == len(_sellers_in)
 

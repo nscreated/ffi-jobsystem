@@ -77,6 +77,7 @@ internal static class FfiSysCalls
             var table = Last.Interpreter.Instructions.SystemCall.Current.SystemCallTable;
             if (table == null || table.Count == 0) return;
             int n = 0;
+            foreach (var (name, call) in FfiSummoner.Calls()) Calls[name] = call;
             foreach (var name in _seen)
                 if (!Calls.ContainsKey(name)) { string nm0 = name; Calls[name] = _ => Missing(nm0); _standIns.Add(name); }
             foreach (var (name, call) in Calls)

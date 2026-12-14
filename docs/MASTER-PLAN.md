@@ -323,7 +323,10 @@ coexistence rules in section 2.
   (1501+), a hooded figure summons in the church (1601+); FFV's White / Black spells FFI never sold join the
   town of their level. **DONE** (2026-12-12): tools/items/gen.py writes the lists and sellers.json,
   tools/maps/gen.py places each seller (FfiMapRows.Sellers), FfiMaps.Sellers adds them. Tested in Corneria:
-  each of the four opens its list (Time Magic, Spellblade, Songs, Summons). The Spellblade seller was removed
+  each of the four opens its list (Time Magic, Spellblade, Songs, Summons). Summoner (2026-12-13, user's
+  design): FFI's wizard sprite (purple hood, white beard; mapobject 28); first talk in any church plays a scene
+  (his line, the priest spins to face him: "God is no petty weapon of war!", his reply), later talks "Come to
+  meet my friends?", then the shop (`FfiSummoner`; tested in Corneria: lines with speaker names, spin, shop). The Spellblade seller was removed
   2026-12-13. Sellers stood one tile too high, in the wall (y is a tile object's bottom edge); fixed 2026-12-13.
 - Inns: FFI's inn scripts (sc_sty_*) run with our ids (`FfiScripts`: price group 1000 + FFI's, maps, tracks,
   sounds as se_asset 1000 + FFI's, text `MSG_FF1_*`); prices through the shop curve (inns 1101–1107 70–1500 gil,
@@ -466,6 +469,7 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | game flag | `[Game] Current = FFI` | GameContext: FFI presentation (music, backgrounds, spell effects, jobs) |
 | script rows | 10000–12000 (10000 + FFI script id), 13000–13175 | FFI's scripts by name; FFV's own reach 4029. 13000 on: scripts FFI's table leaves out (after-battle, follow-on), in name order (tools/maps/gen.py) |
 | story flags | ScenarioFlag3 64–255 | FFI ScenarioFlag1 n → ScenarioFlag3 64 + n, FFI ScenarioFlag4 n (133–159) → ScenarioFlag3 n, milestones Earth, Bahamut, Fire, Water, Wind → 224–228 (JobSystem; ScenarioFlag4 224–228 before 2026-12-12, moved on load). FFV's scripts use scenario bits 0–448, ScenarioFlag3 0–15, ScenarioFlag4 126–233 (FfiFlags) |
+| summoner scene | script rows 19000 + shop group (20601–20603), ScenarioFlag3 230 (met), system calls `ffv_summon_shop_<group>`, MSG_FF1_SUMMONER_01–04 | FfiSummoner: the church's summon seller talks, the priest answers, then the shop |
 | script treasure flags | kTreasureFlag1 300–812, 960–1000 | FFI's scripted chests keep their chest flag (300 + n); key-item marks 960–971 (FFI TreasureFlag2 244–255), 980–999 (TreasureFlag3), 1000 (TreasureFlag1 0). FFV's engine sets bit 900 itself |
 | transportation | 1003 airship, 1004 ship | copies of FFV's 7 / 2 with FFI's landing groups, no takeoff / landing scripts |
 | landing_group | 1001 (plains 4), 1002 (dock 1 / 6, 10) | FFI's landing groups 1, 2 |
