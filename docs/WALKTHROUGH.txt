@@ -835,8 +835,9 @@ E. BOSSES                                                              [APX0E]
   Tiamat          Chaos Shrine (past)      75   49634   -           all five
   Chaos           Chaos Shrine (past)      99   60000   -           all five
 
-  "Bolt" = lightning. "All five" = fire, ice, lightning, earth and poison. Holy is never halved:
-  Holy, Diaga and Diaja are the safest magic against the late bosses.
+  "Bolt" = lightning. "All five" = fire, ice, lightning, earth and poison.
+  Holy is never halved: Holy, Diaga and Diaja are the safest magic against
+  the late bosses.
 
   Every boss shrugs off the usual status spells (FFV's boss immunities).
   Most bosses give next to no EXP or gil, as FFV's do; Kraken and Tiamat
