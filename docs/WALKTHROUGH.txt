@@ -1,0 +1,919 @@
+===============================================================================
+                             FINAL FANTASY V.I
+            Final Fantasy I on the Final Fantasy V Pixel Remaster engine
+                      Walkthrough and Reference Guide
+===============================================================================
+Version 1.0 (2026-12-13)                 For the mod's current build (main)
+-------------------------------------------------------------------------------
+
+This guide walks you through Final Fantasy I as this mod plays it: FFI's
+world, story and dungeons, run by FFV's battle system, jobs and abilities.
+The story and the dungeon layouts are FFI's own. This guide spends most of
+its time on what the mod changes: jobs and how they unlock, the new
+sellers, spells and equipment on FFV's scale, and bosses with FFV-scale HP.
+
+Use your browser's or editor's Find (Ctrl+F) with the tags in brackets to
+jump to a section, for example [WLK05].
+
+===============================================================================
+TABLE OF CONTENTS
+===============================================================================
+
+  1. Introduction ..................................................... [INT00]
+  2. What's Different From FFI ........................................ [DIF00]
+  3. Jobs and Progression ............................................. [JOB00]
+  4. Party Advice ..................................................... [PTY00]
+  5. Walkthrough
+       5.01 Corneria and the Chaos Shrine ............................. [WLK01]
+       5.02 The Bridge, Matoya and Pravoka ............................ [WLK02]
+       5.03 Elfheim, the Marsh Cave and the Western Keep .............. [WLK03]
+       5.04 Mount Duergar and the Canal ............................... [WLK04]
+       5.05 Melmond and the Cavern of Earth (Lich) .................... [WLK05]
+       5.06 Crescent Lake, the Canoe and Mount Gulg (Marilith) ........ [WLK06]
+       5.07 The Cavern of Ice and the Airship ......................... [WLK07]
+       5.08 The Citadel of Trials (Bahamut) ........................... [WLK08]
+       5.09 Onrac, Gaia and the Sunken Shrine (Kraken) ................ [WLK09]
+       5.10 Lufenia, the Waterfall and the Mirage Tower ............... [WLK10]
+       5.11 The Flying Fortress (Tiamat) .............................. [WLK11]
+       5.12 The Chaos Shrine, 2000 Years Ago (Chaos) .................. [WLK12]
+  6. Appendices
+       A. Shops by Town ............................................... [APX0A]
+       B. Special Sellers (Time Magic, Songs, Summons) ................ [APX0B]
+       C. Spellblade .................................................. [APX0C]
+       D. Blue Magic Teachers ......................................... [APX0D]
+       E. Bosses ...................................................... [APX0E]
+       F. FFV Pieces Hidden in Chests ................................. [APX0F]
+       G. Frequently Asked Questions .................................. [APX0G]
+  7. Credits and Legal ................................................ [CRD00]
+
+
+===============================================================================
+1. INTRODUCTION                                                        [INT00]
+===============================================================================
+
+Final Fantasy V.I is a mod for the Steam version of Final Fantasy V Pixel
+Remaster. With it installed, New Game starts Final Fantasy I instead:
+  - FFI's world, towns, dungeons, people, scenes and music;
+  - FFV's Active Time Battle, formulas, jobs, ABP and abilities;
+  - FFI's monsters, with their stats re-scaled to FFV's numbers.
+
+You need all three Pixel Remasters (FFI, FFIII and FFV) on Steam. The mod
+reads FFI's and FFIII's content from your own installs; see the README for
+installation. The title screen's Options menu switches between FFI and plain
+FFV ("Game" row; it applies after a restart).
+
+A word on saves: the mod saves into FFV's own slots. Keep FFI runs and FFV
+runs in different slots, and back up your saves before you start.
+
+
+===============================================================================
+2. WHAT'S DIFFERENT FROM FFI                                           [DIF00]
+===============================================================================
+
+If you know FFI, read this section first. Everything else about the story,
+the map and the order of events is FFI's.
+
+  * BATTLES are FFV's: Active Time, rows, FFV's damage formulas. Monsters
+    have FFI's looks, names and attacks, with HP and stats re-ranked onto
+    FFV's scale. A goblin still has a handful of HP; Chaos has 60,000.
+
+  * JOBS replace classes. You pick four characters from FFI's six classes
+    (Knight, Monk, Thief, White Mage, Black Mage, Red Mage); duplicates are
+    allowed. Each class is an FFV job with ABP and abilities, and each
+    character can change jobs at any time from the menu. Relighting the
+    crystals unlocks 16 more jobs (section 3).
+
+  * JOB LEVEL CAP. Until you earn Bahamut's blessing (the "class change"
+    in FFI), every job stops at Job Level 3. Bahamut lifts the cap and
+    promotes everyone's look (Warrior to Knight, Thief to Ninja, and so on).
+
+  * MAGIC belongs to the party, as in FFV: buy a spell once and every
+    character who can cast that school and level can use it. FFI's spells
+    sit beside FFV's on FFV's six spell levels, so the White, Black and Time
+    lists are long.
+
+  * NEW SELLERS. Three kinds of magic that FFI never sold have their own
+    sellers in FFI's towns:
+      - a Magus (Time Magic) in the back of the Black Magic shop,
+      - a Bard (songs) in the White Magic shop,
+      - an old Wizard (summons) sitting in the church pews.
+    They don't show on the map. See Appendix B.
+
+  * SPELLBLADE is not sold anywhere. As in FFV, a Mystic Knight's blade
+    comes with its spell: buy Fire and the Fire blade is there too. See
+    Appendix C.
+
+  * CHURCHES no longer revive. The priests have "got out of the hospital
+    business" and sell a hint for 10 gil instead (a random one each time,
+    about how this game differs from FFI). Carry Phoenix Downs and learn
+    Raise (Melmond) as soon as you can.
+
+  * EQUIPMENT keeps FFI's names. Pieces that share a name with a different
+    FFV piece carry a "I" (Broadsword I, Ribbon I); their FFV namesakes
+    don't appear in this game. Stats are re-ranked onto FFV's scale, so an
+    FFI piece is about as good, relative to its neighbours, as it was in
+    FFI. A few FFV pieces are added where the new jobs need them (spears,
+    bows, harps, bells, whips, rods, katanas, scrolls, Mix ingredients,
+    robes and light armor); see Appendices A and F.
+
+  * ARMLETS are accessories now (they were body armor in FFI). Wear one
+    next to your armor. Thieves and Monks get FFV's light armor (Copper
+    Cuirass, Kenpo Gi, Silver Plate, Ninja Suit, Power Sash, Diamond Plate)
+    instead of FFI's armlets as body armor.
+
+  * ITEMS: FFV's Hi-Potion heals 500 and Ether restores 40 MP, as in FFV.
+    X-Potion fully heals HP; Dry Ether fully restores MP. Tents and Cottages
+    work on the world map only (FFI has no save points).
+
+  * SUMMONS: Lv. 1-3 summons are bought from the Wizard. The strong ones are
+    rewards: Odin (Earth Crystal), Carbuncle (Fire Crystal), Bahamut (the
+    class change), Leviathan (Water Crystal), Phoenix (Wind Crystal).
+
+  * BLUE MAGIC: all 30 of FFV's Blue spells can be learned from FFI's
+    monsters (Appendix D).
+
+  * EXPERIENCE: like FFV's bosses, the Fiends and most story bosses give
+    little or no EXP and gil. Level up on the way instead.
+
+
+===============================================================================
+3. JOBS AND PROGRESSION                                                [JOB00]
+===============================================================================
+
+-------------------------------------------------------------------------------
+3.1 Starting jobs
+-------------------------------------------------------------------------------
+
+Each new character starts with a Knife and Clothes; the party starts with
+500 gil and an empty bag, as in FFI.
+
+  Job          Command      Notes
+  -----------  -----------  ---------------------------------------------------
+  Knight       !Guard       Heavy armor and swords, Cover. After Bahamut it
+                            also casts White Magic up to Lv. 3.
+  Monk         !Kick        Fights barehanded; Focus, Chakra; Counter later.
+  Thief        !Steal       Fast, evasive; Flee, Sprint; Mug later.
+  White Mage   !White       All White Magic (Lv. 1-4 before Bahamut).
+  Black Mage   !Black       All Black Magic (Lv. 1-4 before Bahamut).
+  Red Mage     !Red         White and Black Magic Lv. 1-2, Lv. 3 later;
+                            Dualcast after Bahamut.
+
+Every job has one free ability slot: Attack, the job's own command, one
+slot of your choice, and Item. (Freelancer and Mime, later, have more.)
+
+-------------------------------------------------------------------------------
+3.2 The crystal unlock tree
+-------------------------------------------------------------------------------
+
+  Milestone (boss)            Unlocks
+  --------------------------  -------------------------------------------------
+  Earth Crystal (Lich)        12 jobs, two per starting job:
+                                Knight     -> Dragoon, Samurai
+                                Monk       -> Berserker, Beastmaster
+                                Thief      -> Ninja, Ranger
+                                White Mage -> Chemist, Bard
+                                Black Mage -> Time Mage, Summoner
+                                Red Mage   -> Blue Mage, Mystic Knight
+                              ...and the summon Odin.
+  Bahamut (class change)      Job Levels 4 to Master for every job; a second
+                              ability slot (where a job has one); passive
+                              inheritance for Freelancer and Mime; White
+                              Magic Lv. 3 for the Knight; promoted sprites;
+                              the summon Bahamut.
+  Fire Crystal (Marilith)     Geomancer: needs Black Mage Lv. 3 plus Monk
+                                Lv. 3 or Ranger Lv. 3.
+                              Dancer: needs Thief Lv. 3 plus Bard Lv. 3.
+                              ...and the summon Carbuncle.
+  Water Crystal (Kraken)      Freelancer: needs one mastered job in any three
+                                of the six starting branches.
+                              ...and the summon Leviathan.
+  Wind Crystal (Tiamat)       Mime: needs one mastered job in all six
+                                starting branches.
+                              ...and the summon Phoenix.
+
+Prerequisites are per character. A locked job is dimmed in the job window,
+and its description says what it needs ("Locked: needs ...").
+
+Order note: in FFI you usually beat Marilith before you reach the Citadel of
+Trials, so the Fire jobs come before the level cap lifts. Their Lv. 3
+prerequisites are reachable before Bahamut.
+
+-------------------------------------------------------------------------------
+3.3 ABP before Bahamut
+-------------------------------------------------------------------------------
+
+At Job Level 3 a job stops gaining levels. Switch the character to another
+job to keep growing; the abilities you learned stay learned. That is the
+intended way to play the first half: get several jobs to Lv. 3 and mix their
+abilities in the one free slot.
+
+
+===============================================================================
+4. PARTY ADVICE                                                        [PTY00]
+===============================================================================
+
+There's no wrong party, since anyone can change jobs later. Some notes:
+
+  * A healer matters more than in FFI, because churches don't revive.
+    White Mage or Red Mage is a good pick for slot four.
+  * Classic Knight / Monk / White Mage / Black Mage is the safest start.
+    The Monk hits hard barehanded from the first battle.
+  * Thief is weaker in a fight but fast. !Steal works on FFI's monsters
+    (they carry items), and Flee gets you out of bad battles.
+  * Red Mage casts both schools up to Lv. 2 early. It's a strong pick if you
+    plan to spread spells around.
+  * After the Earth Crystal, aim for a mix: a Mystic Knight's blades come
+    free with the spells you buy, a Time Mage's Haste and Slow are sold
+    early by the Magus, and a Summoner already owns whatever you bought
+    from the Wizard.
+  * Plan the Fire jobs: if you want a Geomancer or Dancer, start raising
+    Black Mage + Monk (or Ranger), or Thief + Bard, to Lv. 3 on that
+    character before Marilith.
+
+
+===============================================================================
+5. WALKTHROUGH
+===============================================================================
+
+Notation: "Time Magic", "Songs" and "Summons" lists are the special sellers'
+(Appendix B). Treasure lists give every chest in the area, as this mod fills
+them: gil chests are re-scaled; a few gil chests hold an FFV piece instead
+(Appendix F). Bosses list Level / HP and elements (weak, or half damage).
+
+-------------------------------------------------------------------------------
+5.01 CORNERIA AND THE CHAOS SHRINE                                     [WLK01]
+-------------------------------------------------------------------------------
+
+New Game opens the party screen: four slots, each a job and a name. FFI's
+opening plays (it can be skipped), and you start outside Corneria.
+
+CORNERIA (town)
+  Weapons   Nunchaku, Knife, Staff, Rapier, Hammer
+  Armor     Clothes, Leather Armor, Chain Mail
+  Items     Potion, Hi-Potion, Ether, Phoenix Down, Antidote, Eye Drops,
+            Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage
+  White     Cure, Dia, Protect
+  Black     Fire, Thunder, Sleep, Focus
+  Time      Speed, Slow, Regen            (the Magus, Black Magic shop)
+  Songs     Sinewy Etude, Swift Song      (the Bard, White Magic shop)
+  Summons   Chocobo, Sylph, Remora        (the Wizard, in the church)
+
+  Talk to the Wizard in the church for a short scene with the priest, then
+  his shop. Leather Armor is a step above Clothes for everyone but the
+  mages.
+
+  Shopping list: weapons first (a Rapier or Nunchaku), Leather Armor for
+  the fighters, Cure and Fire. Don't overspend on spells yet: 500 gil goes
+  fast.
+
+CASTLE CORNELIA
+  The king asks you to rescue Princess Sarah from Garland in the Chaos
+  Shrine, north-west of town. Some treasure rooms here need the Mystic Key
+  (much later).
+  Treasure (the locked treasury: Mystic Key): Iron Armor, Tent, Cottage,
+            Saber, Mythril Knife, Nitro Powder
+
+CHAOS SHRINE (present day)
+  Treasure: Potion, Tent, Leather Cap, Werebuster, Gold Needle,
+            Rune Blade I (most behind locked doors: come back with the
+            Mystic Key)
+
+  BOSS: GARLAND       Lv 1   HP 250
+    Just attacks. Two or three rounds of attacks and a Cure or two will do
+    it. Goblins here can teach Goblin Punch to a Blue Mage later.
+
+  Back at the castle the princess gives you the Lute, and the king rebuilds
+  the bridge to the north.
+
+-------------------------------------------------------------------------------
+5.02 THE BRIDGE, MATOYA AND PRAVOKA                                    [WLK02]
+-------------------------------------------------------------------------------
+
+Crossing the bridge plays FFI's prologue crawl. North-west is Matoya's
+Cave; east is the port of Pravoka.
+
+MATOYA'S CAVE
+  Matoya wants her Crystal Eye back (it comes much later).
+  Treasure: Potion x2, Antidote
+
+PRAVOKA (port town)
+  Pirates hold the town. Talk to their captain, Bikke, and beat his crew
+  (ordinary Pirates: Lv 7, 36 HP each). He gives you his ship.
+
+  Weapons   Hammer, Broadsword I, Battle Axe I, Scimitar
+  Armor     Leather Armor, Chain Mail, Iron Armor, Leather Shield,
+            Leather Gloves, Copper Cuirass
+  Items     as Corneria
+  White     Invis, Blindna, Silence, NulShock
+  Black     Blizzard, Dark
+  Time      Mute, Haste, Float, Temper
+  Songs     Mighty March, Mana's Paean
+  Summons   Shiva, Ramuh, Ifrit
+
+  Copper Cuirass is the first light armor for a Thief or Monk.
+  Silence also gives a Mystic Knight the Silence blade later.
+
+The ship sails, but it can only dock at ports. Head south and around to
+Elfheim.
+
+-------------------------------------------------------------------------------
+5.03 ELFHEIM, THE MARSH CAVE AND THE WESTERN KEEP                      [WLK03]
+-------------------------------------------------------------------------------
+
+ELFHEIM (elf town)
+  Weapons   Iron Nunchaku, Dagger, Crosier, Saber, Spear, Mythril Spear
+  Armor     Iron Armor, Silver Armlet, Iron Shield, Leather Cap, Helm,
+            Cotton Robe, Kenpo Gi
+  Items     as Corneria
+  White     Cura, Diara, NulBlaze, Heal, Confuse / Poisona, Vox, NulFrost
+  Black     Fira, Thundara, Focara / Sleepra, Blizzara
+  Time      Hold, Gravity, Stop, Teleport, Fear
+  Songs     Hero's Rime
+  Summons   Titan, Golem, Catoblepas
+
+  Elfheim has two shops for each school; the second list is in the
+  neighbouring shop. Teleport takes the party out of a dungeon. The
+  Silver Armlet is an accessory: wear it with armor.
+
+ELVEN CASTLE
+  The prince sleeps under Astos's curse. The treasure room needs the Mystic
+  Key.
+  Treasure: Mythril Hammer, 1600 gil x2, Bronze Gloves
+
+MARSH CAVE (south-west of Elfheim)
+  Poison-heavy: bring Antidotes or Poisona. The Crown lies in the deepest
+  room, in a guarded chest (a fight).
+  Blue Magic: Crawler (Pond's Chorus), Shadow (Dark Spark),
+              Gargoyle (Aero), Werewolf (Moon Flute)
+  Treasure: Dagger, Potion x5, 2500 gil x5, Broadsword I, Phoenix Down,
+            Silver Armlet x2, Cottage, Antidote, Crown
+
+WESTERN KEEP (north of Elfheim)
+  Give the Crown to the "king". It's Astos.
+
+  BOSS: ASTOS         Lv 16  HP 1500
+    Casts a wide spread: Sleep, Dark, Slow, Slowra, Fira, Thundara, Haste
+    and Death. Spread Protect, keep a healer free, and bring Phoenix
+    Downs.
+  Reward: the Crystal Eye. Take it to Matoya for the Jolt Tonic, and wake
+  the elf prince with it for the Mystic Key.
+
+  Treasure (locked room: Mystic Key): Power Staff I, Falchion,
+            Steel Gloves
+
+The MYSTIC KEY opens every locked door. Go back for the locked rooms in
+Castle Cornelia (Nitro Powder!), the Chaos Shrine and the Elven Castle.
+
+-------------------------------------------------------------------------------
+5.04 MOUNT DUERGAR AND THE CANAL                                       [WLK04]
+-------------------------------------------------------------------------------
+
+MOUNT DUERGAR (the dwarves' cave, north-west of Elfheim)
+  Give Nerrick the Nitro Powder and he blasts the canal open. Your ship can
+  now sail west into the inner sea. Smyth the blacksmith lives here too
+  (remember him for the Adamantite).
+  Treasure (locked room: Mystic Key): 1500 gil x3, Tent, Great Helm,
+            Wyrmkiller, Ether, Potion, Mythril Mail, Cottage
+
+-------------------------------------------------------------------------------
+5.05 MELMOND AND THE CAVERN OF EARTH (LICH)                            [WLK05]
+-------------------------------------------------------------------------------
+
+MELMOND (the dying town). No item shop: the weapon shop also sells the
+Ninja's scrolls and the Chemist's Mix ingredients.
+  Weapons   Crosier, Saber, Longsword I, Falchion, Trident, Wind Spear,
+            Silver Bow, Silver Harp, Whip, Ashura, Rod, Flame Scroll,
+            Water Scroll, Lightning Scroll, Maiden's Kiss, Holy Water
+  Armor     Knight's Armor, Great Helm, Bronze Gloves, Steel Gloves,
+            Silk Robe, Silver Plate
+  White     Raise, Curaga, Diaga, Healara
+  Black     Firaga, Scourge
+  Time      Slowra, Comet, Slowga, Return
+  Songs     Requiem
+
+  RAISE is the big buy: it's your only revival spell until Arise.
+  The bows, harps, whips, katanas and rods are for the Earth Crystal's jobs.
+  Buy them after Lich, unless you want to stock up now.
+
+CAVERN OF EARTH (south-west of Melmond)
+  Blue Magic: Mummy (Level 2 Old), Piscodemon (Lilliputian Lyric),
+              Hill Gigas (Off-Guard), Troll (???), Earth Elemental
+              (Level 4 Graviga), Gargoyle, Werewolf
+  Treasure: Antidote, Potion, Leather Shield, Coral Sword I, Tent x2,
+            Sleeping Bag, Gold Needle, Staff, Mythril Shield, Star Ruby,
+            and gil: 4500 x2, 4000 x2, 3300, 3200 x2, 2500 x2, 1600 x2,
+            1500, 960
+
+  MID-BOSS: VAMPIRE   Lv 4   HP 868   weak: fire, holy   half: ice, earth
+    On B3. Fire and Dia shred it. Its Vampire drain teaches a Blue Mage
+    later on (Appendix D).
+
+  The Star Ruby goes to the Giant blocking the Titan's Tunnel (west of
+  Melmond). Beyond it is Sarda's cave: he gives you the EARTH ROD.
+  Giant's Cave treasure: Mythril Helm I, 1500 gil, 1600 gil, Great Axe
+
+  Use the Earth Rod on the stone tablet on B3 to open the way down.
+
+  BOSS: LICH          Lv 21  HP 2500
+                      weak: fire, holy   half: ice, earth, poison
+    Casts Sleep, Slow, Hold, Fira, Thundara, Blizzara, Sleepra and Haste.
+    Fira and Dia/Diara hit hard; Firaga from Melmond hits harder. Keep
+    a Vox / Echo Grass handy and someone awake.
+
+  EARTH CRYSTAL: 12 new jobs (section 3.2) and the summon Odin.
+
+-------------------------------------------------------------------------------
+5.06 CRESCENT LAKE, THE CANOE AND MOUNT GULG (MARILITH)                [WLK06]
+-------------------------------------------------------------------------------
+
+CRESCENT LAKE (south of the inner sea)
+  Weapons   Mythril Knife, Mythril Sword I, Mythril Hammer, Mythril Axe,
+            Heavy Lance, Flame Bow, Frost Bow, Thunder Bow, Dream Harp,
+            Diamond Bell, Blitz Whip, Osafune, Flame Rod, Frost Rod,
+            Thunder Rod
+  Armor     Mythril Mail, Mythril Shield, Buckler, Mythril Helm I,
+            Mythril Gloves I, Sage's Surplice, Ninja Suit, Power Sash
+  Items     as Corneria, plus Turtle Shell (for Mix)
+  White     Stona, Protera, Blink, Invisira
+  Black     Quake, Thundaga, Death
+  Time      Stun, Graviga, Hastega, Old
+  Songs     Romeo's Ballad
+
+  The Circle of Sages gives you the CANOE: you can now travel rivers.
+  Blink is FFV's Lv. 4 White spell; it's sold here, the last stop before
+  Bahamut.
+
+MOUNT GULG (the volcano, by canoe up the river)
+  Lava floors burn 1 HP a step. Fire-element foes: bring ice.
+  Blue Magic: Ogre Mage (Magic Hammer), Sphinx (Time Slip), Fire
+              Elemental (Level 3 Flare), Lava Worm (Self-Destruct),
+              Hellhound and other fire breathers (Flamethrower)
+  Treasure: Lilith Rod, Partisan, Mythril Helm I x2, Great Sword I,
+            Mythril Axe, Mythril Shield, Mythril Gloves I, Ice Brand I,
+            Flame Shield I, Flame Mail, Staff, Phoenix Down, Hi-Potion,
+            Potion x4, Antidote x2, Gold Needle, Tent, Cottage,
+            and gil: 3800, 3300 x4, 3200 x3, 2600, 2500 x5
+
+  BOSS: MARILITH      Lv 26  HP 3433
+                      half: fire, lightning, earth, poison
+    Attacks with Fira, Dark and Hold, and goes all-out with Fira below
+    half HP. She has no weakness and halves fire and lightning: use ice
+    (Blizzara, the Ice Brand) and physical damage. Spread NulBlaze before
+    the fight.
+
+  FIRE CRYSTAL: Geomancer and Dancer (with their prerequisites) and the
+  summon Carbuncle.
+
+-------------------------------------------------------------------------------
+5.07 THE CAVERN OF ICE AND THE AIRSHIP                                 [WLK07]
+-------------------------------------------------------------------------------
+
+CAVERN OF ICE (by canoe, east of Crescent Lake)
+  Cracked floors drop you a level, as in FFI. Undead and frost foes: bring
+  fire and Dia.
+  Blue Magic: Specter (Doom), Dark Wizard (Level 5 Death),
+              Manticore (1000 Needles)
+  Treasure: Ether, Dragon Fang, Sleeping Bag, Ice Shield I, Flame Sword,
+            Clothes, Mythril Gloves I, Ice Armor, Elven Bow,
+            and gil: 6400, 6300, 5700, 4500 x2, 2500
+
+  BOSS: EVIL EYE      Lv 31  HP 1000   half: earth
+    Guards the Levistone. Low HP: hit it hard and fast.
+  Reward: the LEVISTONE.
+
+THE AIRSHIP
+  Take the Levistone to the Ryukahn Desert near Crescent Lake, as in FFI.
+  The airship rises from the sand. It lands only on grass and plains.
+
+-------------------------------------------------------------------------------
+5.08 THE CITADEL OF TRIALS (BAHAMUT)                                   [WLK08]
+-------------------------------------------------------------------------------
+
+First fly to the Dragon Caves (Bahamut's islands). Bahamut sends you
+to the Citadel of Trials to prove your courage with the Rat's Tail.
+
+DRAGON CAVES
+  Treasure: Dry Ether, Gold Needle, Tent, Elixir, Cottage, 2000 gil,
+            X-Potion, Kikuichimonji, 3800 gil x2, 3200 gil x2, 3300 gil
+
+CITADEL OF TRIALS (land the airship nearby and take the canoe upriver)
+  An old man on the first floor warps you to the statue hall. The Rat's
+  Tail is in the chest at the top.
+  Treasure: Potion, Healing Staff I, Power Armlet, Ice Brand I,
+            Steel Gloves, Gauntlets I, Cottage, 3200 gil, Beast Killer,
+            Rat's Tail
+
+BAHAMUT
+  Bring the Rat's Tail to Bahamut. His blessing (FFI's class change):
+    - Job Levels 4 to Master open for every job;
+    - Freelancer and Mime will inherit passives once you unlock them;
+    - the Knight learns White Magic Lv. 3 from Job Level 4;
+    - everyone's sprite is promoted;
+    - the summon Bahamut.
+
+From here on, ABP you earn raises jobs past Lv. 3 again.
+
+-------------------------------------------------------------------------------
+5.09 ONRAC, GAIA AND THE SUNKEN SHRINE (KRAKEN)                        [WLK09]
+-------------------------------------------------------------------------------
+
+ONRAC (in the west, by airship)
+  Items     as Corneria
+  White     NulDeath, Healaga
+  Black     Blind
+  Time      Saber
+  Onrac has no weapon or armor shop.
+
+THE CARAVAN (in the desert near Onrac, as in FFI)
+  Sells the BOTTLED FAERIE for 12,000 gil (one only), then the four
+  tonics (Strength Tonic, Giant's Tonic, Protect Drink, Speed Drink).
+
+GAIA (far north, by airship)
+  Weapons   Cat Claws, Twin Lance, Killer Bow, Lamia's Harp, Gaia Bell,
+            Chain Whip, Kotetsu, Poison Rod, Shuriken
+  Armor     Power Armlet, Protect Ring I, Gaia Gear, Luminous Robe,
+            Diamond Plate
+  Items     as Corneria
+  White     Curaja, Diaja / Holy, NulAll, Dispel
+  Black     Break, Blizzaga / Kill
+  Time      Meteor, Quick, Banish
+  Songs     Alluring Air
+
+  Open the Faerie's bottle at Gaia's spring; she gives you the OXYALE.
+  Curaja (Lv. 6) heals one ally fully and cures them.
+
+ONRAC again: with the Oxyale, the barrel-shaped submarine dives to the
+Sunken Shrine.
+
+SUNKEN SHRINE
+  Sea foes: lightning works well.
+  Blue Magic: Kraken/Deepeyes (Flash), Mindflayer (Mind Blast),
+              Sahagin Prince and Sea Troll (Aqua Breath),
+              Water Naga (White Wind: Control it and have it cast on you)
+  Treasure: Light Axe x2, Ribbon I, Magus Rod, Giant's Gloves,
+            Diamond Armor I, Mage's Staff, Holy Lance, Diamond Shield I,
+            Diamond Armlet, Rune Chime, Diamond Helm I, Diamond Gloves,
+            Antidote, Rosetta Stone (FFI's Slab),
+            and gil: 6400, 6300, 6100, 5500, 5300, 4500 x2, 4400,
+            3800 x2, 3300 x2, 3200, 2600, 2500 x3
+
+  BOSS: KRAKEN        Lv 29  HP 6000
+                      weak: lightning   half: fire, earth, poison
+    Ink blinds the party (Blindna, Eye Drops); below half HP it inks more
+    often. Thundara / Thundaga and the Thunder blade end it quickly.
+
+  WATER CRYSTAL: Freelancer (with its prerequisite) and the summon
+  Leviathan.
+
+  Take the Rosetta Stone to Dr. Unne in Melmond; he teaches you Lufenian.
+
+-------------------------------------------------------------------------------
+5.10 LUFENIA, THE WATERFALL AND THE MIRAGE TOWER                       [WLK10]
+-------------------------------------------------------------------------------
+
+LUFENIA (an island town, by airship)
+  White     Arise
+  Black     Flare
+  With Lufenian, the townsfolk talk; one gives you the CHIME, the key to
+  the Mirage Tower.
+
+WATERFALL CAVERN (by canoe up the river north of Onrac, behind the falls)
+  The robot gives you the WARP CUBE.
+  Treasure: Wizard's Staff, Ribbon I, Yoichi's Bow, Fire Lash,
+            Rainbow Dress, Defender I
+
+MIRAGE TOWER (in the northern desert; the Chime opens it)
+  Blue Magic: Wyvern (Aera), Sabertooth (Death Claw),
+              Guardian (Missile), Vampire (Vampire)
+  Treasure: Tent, Aegis Shield I, Apollo's Harp, Vorpal Sword,
+            Healing Helm, Red Slippers, Murasame, Dragon Mail,
+            Thor's Hammer I, Sun Blade, Cottage,
+            and gil: 6500, 6100, 5700, 5500, 4000, 3800, 2500
+
+  At the top, the Warp Cube carries you to the Flying Fortress.
+
+-------------------------------------------------------------------------------
+5.11 THE FLYING FORTRESS (TIAMAT)                                      [WLK11]
+-------------------------------------------------------------------------------
+
+FLYING FORTRESS
+  The hardest dungeon so far. One long corridor is home to WARMECH
+  (Lv 63, HP 39,393, half fire / ice / lightning / earth): a rare,
+  optional encounter, much tougher than Tiamat. Its Nuke teaches Missile.
+  Blue Magic: Spirit Naga (Transfusion, by Control), Death Knight
+              (Roulette), Air Elemental (Aeroga), Stone Golem (Mighty
+              Guard, by Control), Soldier (Missile), Vampire Lord (Vampire)
+  Treasure: Artemis's Bow, Fuma Shuriken, Dark Matter, Razer,
+            Healing Helm, Protect Ring I x2, Dragon Lance, Mythril Helm I,
+            Diamond Gloves, Ribbon I, Diamond Shield I, White Robe I,
+            Black Robe I, Sasuke's Blade, Dragon's Whisker, Protect Cloak,
+            Clothes, Murakumo, Tinklebell, Potion x2, Gold Needle x2,
+            Cottage, and gil: 5300, 4500 x2, 4400 x2, 4000, 2600, 2500
+  The ADAMANTITE is here too: take it to Smyth in Mount Duergar for
+  EXCALIBUR.
+
+  BOSS: TIAMAT        Lv 36  HP 8908
+                      half: fire, ice, lightning, earth, poison
+    Breathes Icestorm, Blaze, Poison Gas and Thunderbolt at the party.
+    Spread NulAll (or NulBlaze / NulFrost / NulShock) and Protera, and
+    hit with physical attacks, Holy and summons.
+
+  WIND CRYSTAL: Mime (with its prerequisite) and the summon Phoenix.
+
+-------------------------------------------------------------------------------
+5.12 THE CHAOS SHRINE, 2000 YEARS AGO (CHAOS)                          [WLK12]
+-------------------------------------------------------------------------------
+
+With four lit crystals, go back to the Chaos Shrine and step on the black
+orb. You fall 2000 years into the past.
+
+CHAOS SHRINE (past)
+  The Lufenian tablet on the first floor tells you the way. The four Fiends
+  wait inside, far stronger now:
+    LICH          Lv 42  HP 13,333  weak: holy  half: ice, earth, poison
+                  (Flare, Warp, Stop, Kill; all Flare below half HP)
+    MARILITH      Lv 53  HP 19,674  half: fire, ice, lightning, earth,
+                  poison (Firaga, Death, Stun)
+    KRAKEN        Lv 63  HP 29,151  half: fire, earth, poison
+                  (Thundara, Ink)
+    TIAMAT        Lv 75  HP 49,634  half: fire, ice, lightning, earth,
+                  poison (all eight of her elements and spells)
+  Blue Magic: Death Knight, Air Elemental and Stone Golem appear here too.
+  Treasure: Dry Ether, Elixir x2, Protect Ring I, Protect Cloak,
+            Sasuke's Blade, Masamune I (the last, deepest chest)
+
+  Masamune I is the strongest weapon in the game, and Thieves, Monks, Red,
+  White and Black Mages, Knights and Samurai can all equip it.
+
+  FINAL BOSS: CHAOS   Lv 99  HP 60,000
+                      half: fire, ice, lightning, earth, poison
+    Casts nearly everything: Firaga, Blizzaga, Thundaga, Flare, Slowra,
+    Earthquake, Blaze, Tsunami and Cyclone, and Curaja on himself.
+    Keep Haste and Protect up, heal every round, and save Elixirs for
+    the end. Holy and Masamune / Excalibur do the most damage.
+
+  Beat Chaos for FFI's ending and staff roll.
+
+
+===============================================================================
+6. APPENDICES
+===============================================================================
+
+-------------------------------------------------------------------------------
+A. SHOPS BY TOWN                                                       [APX0A]
+-------------------------------------------------------------------------------
+
+The town lists are in the walkthrough. Two notes:
+  * Inns cost 70 gil at first and up to 1500 gil later.
+  * Churches sell a hint for 10 gil and no longer revive.
+
+FFV pieces added for the new jobs, by town:
+
+  For            Pravoka  Elfheim    Melmond         Crescent Lake   Gaia
+  -------------  -------  ---------  --------------  --------------  ---------
+  Dragoon        -        Spear,     Trident,        Heavy Lance     Twin
+   (spears)               Mythril S. Wind Spear                      Lance
+  Ranger (bows)  -        -          Silver Bow      Flame/Frost/    Killer
+                                                     Thunder Bow     Bow
+  Bard (harps)   -        -          Silver Harp     Dream Harp      Lamia's
+                                                                     Harp
+  Geomancer      -        -          -               Diamond Bell    Gaia
+   (bells)                                                           Bell
+  Beastmaster    -        -          Whip            Blitz Whip      Chain
+   (whips)                                                           Whip
+  Samurai        -        -          Ashura          Osafune         Kotetsu
+   (katanas)
+  Rod casters    -        -          Rod             Flame/Frost/    Poison
+                                                     Thunder Rod     Rod
+  Ninja (Throw)  -        -          Flame/Water/    -               Shuriken
+                                     Lightning Scr.
+  Chemist (Mix)  -        -          Maiden's Kiss,  Turtle Shell    -
+                                     Holy Water
+  Mages (robes)  -        Cotton     Silk Robe       Sage's          Gaia Gear,
+                          Robe                       Surplice        Luminous
+  Light armor    Copper   Kenpo Gi   Silver Plate    Ninja Suit,     Diamond
+                 Cuirass                             Power Sash      Plate
+
+-------------------------------------------------------------------------------
+B. SPECIAL SELLERS (TIME MAGIC, SONGS, SUMMONS)                        [APX0B]
+-------------------------------------------------------------------------------
+
+None of them shows on the town map. Look for them:
+  * MAGUS: in a back corner of the Black Magic shop. Time Magic.
+  * BARD: in the White Magic shop. Songs.
+  * WIZARD: in the church pews, beside the aisle. Summons. The first time
+    you meet him he has words with the priest; after that he asks "Come to
+    meet my friends?" and opens his shop.
+
+  Town           Time Magic (Magus)            Songs (Bard)
+  -------------  ----------------------------  ------------------------------
+  Corneria       Speed, Slow, Regen            Sinewy Etude, Swift Song
+  Pravoka        Mute, Haste, Float, Temper    Mighty March, Mana's Paean
+  Elfheim        Hold, Gravity, Stop,          Hero's Rime
+                 Teleport, Fear
+  Melmond        Slowra, Comet, Slowga,        Requiem
+                 Return
+  Crescent Lake  Stun, Graviga, Hastega, Old   Romeo's Ballad
+  Onrac          Saber                         -
+  Gaia           Meteor, Quick, Banish         Alluring Air
+
+  Summons (Wizard): Corneria  Chocobo, Sylph, Remora     (Lv. 1)
+                    Pravoka   Shiva, Ramuh, Ifrit        (Lv. 2)
+                    Elfheim   Titan, Golem, Catoblepas   (Lv. 3)
+  Story summons:    Odin (Earth Crystal), Carbuncle (Fire Crystal),
+                    Bahamut (class change), Leviathan (Water Crystal),
+                    Phoenix (Wind Crystal)
+
+-------------------------------------------------------------------------------
+C. SPELLBLADE                                                          [APX0C]
+-------------------------------------------------------------------------------
+
+The Mystic Knight's !Spellblade puts a spell on the weapon. Blades are never
+sold: when the party gets a spell, it gets that spell's blade, as in FFV.
+The Mystic Knight can use a blade up to its Spellblade level (Lv. 1-4 before
+Bahamut, 5-6 after). Only swords and knives can hold a blade.
+
+  Blade        Comes with         Where the spell is sold
+  -----------  -----------------  ----------------------------------------
+  Fire         Fire               Corneria
+  Thunder      Thunder            Corneria
+  Sleep        Sleep              Corneria
+  Blizzard     Blizzard           Pravoka
+  Silence      Silence (White)    Pravoka
+  Dark         Dark               Pravoka      (weapon hits blind)
+  Fira         Fira               Elfheim
+  Thundara     Thundara           Elfheim
+  Blizzara     Blizzara           Elfheim
+  Hold         Hold (Time)        Elfheim      (35% to paralyze on hit)
+  Firaga       Firaga             Melmond
+  Thundaga     Thundaga           Crescent Lake
+  Quake        Quake              Crescent Lake (earth damage; misses
+                                                 floating foes)
+  Break        Break              Gaia
+  Blizzaga     Blizzaga           Gaia
+  Holy         Holy               Gaia
+  Flare        Flare              Lufenia
+
+FFV's Poison, Drain, Bio and Osmose blades aren't available: those spells
+aren't sold in this game.
+
+-------------------------------------------------------------------------------
+D. BLUE MAGIC TEACHERS                                                 [APX0D]
+-------------------------------------------------------------------------------
+
+A Blue Mage (or anyone with Learning) learns a Blue spell by being hit by it
+and winning the battle. Spells a monster casts on its own side (White Wind,
+Transfusion, Mighty Guard) are learned FFV's way: Control the monster
+(Beastmaster) and have it cast the spell on your party.
+
+  Monster                        Blue spell          Where
+  -----------------------------  ------------------  --------------------------
+  Goblin, Goblin Guard           Goblin Punch        Chaos Shrine, world map
+  Crawler                        Pond's Chorus       Marsh Cave
+  Shadow                         Dark Spark          Marsh Cave
+  Gargoyle                       Aero                Marsh Cave, Earth
+  Werewolf                       Moon Flute          Marsh Cave, Earth
+  Mummy                          Level 2 Old         Cavern of Earth
+  Piscodemon                     Lilliputian Lyric   Cavern of Earth
+  Hill Gigas                     Off-Guard           Earth, Mount Gulg
+  Troll                          ???                 Cavern of Earth
+  Earth Elemental                Level 4 Graviga     Cavern of Earth
+  Ogre Mage                      Magic Hammer        Mount Gulg
+  Sphinx                         Time Slip           Mount Gulg
+  Fire Elemental                 Level 3 Flare       Mount Gulg
+  Lava Worm                      Self-Destruct       Mount Gulg
+  Hellhound, Fire Hydra, Chimera,
+    Red Dragon, Fire Lizard      Flamethrower        from Mount Gulg on
+  Specter                        Doom                Cavern of Ice
+  Dark Wizard                    Level 5 Death       Cavern of Ice
+  Manticore                      1000 Needles        from the Ice Cavern on
+  Kraken, Deepeyes               Flash               Sunken Shrine
+  Mindflayer                     Mind Blast          Sunken Shrine, Fortress
+  Sahagin Prince, Sea Troll      Aqua Breath         Sunken Shrine
+  Water Naga                     White Wind (Ctrl)   Sunken Shrine
+  Wyvern                         Aera                Mirage Tower
+  Sabertooth                     Death Claw          Mirage Tower
+  Guardian, Soldier              Missile             Mirage Tower, Fortress
+  Vampire, Vampire Lord          Vampire             Mirage Tower, Fortress
+  Spirit Naga                    Transfusion (Ctrl)  Flying Fortress
+  Death Knight                   Roulette            Fortress, Shrine (past)
+  Air Elemental                  Aeroga              Fortress, Shrine (past)
+  Stone Golem                    Mighty Guard (Ctrl) Fortress, Shrine (past)
+  Warmech                        Missile             Flying Fortress
+
+-------------------------------------------------------------------------------
+E. BOSSES                                                              [APX0E]
+-------------------------------------------------------------------------------
+
+  Boss            Where                   Lv    HP      Weak        Half
+  --------------  ----------------------  ----  ------  ----------  ---------
+  Garland         Chaos Shrine              1     250   -           -
+  Astos           Western Keep             16    1500   -           -
+  Vampire         Cavern of Earth B3        4     868   fire, holy  ice, earth
+  Lich            Cavern of Earth          21    2500   fire, holy  ice,
+                                                                    earth,
+                                                                    poison
+  Marilith        Mount Gulg               26    3433   -           fire,
+                                                                    bolt,
+                                                                    earth,
+                                                                    poison
+  Evil Eye        Cavern of Ice            31    1000   -           earth
+  Kraken          Sunken Shrine            29    6000   lightning   fire,
+                                                                    earth,
+                                                                    poison
+  Tiamat          Flying Fortress          36    8908   -           all five
+  Warmech         Flying Fortress (rare)   63   39393   -           fire, ice,
+                                                                    bolt,
+                                                                    earth
+  Lich            Chaos Shrine (past)      42   13333   holy        ice,
+                                                                    earth,
+                                                                    poison
+  Marilith        Chaos Shrine (past)      53   19674   -           all five
+  Kraken          Chaos Shrine (past)      63   29151   -           fire,
+                                                                    earth,
+                                                                    poison
+  Tiamat          Chaos Shrine (past)      75   49634   -           all five
+  Chaos           Chaos Shrine (past)      99   60000   -           all five
+
+  "Bolt" = lightning. "All five" = fire, ice, lightning, earth and poison. Holy is never halved:
+  Holy, Diaga and Diaja are the safest magic against the late bosses.
+
+  Every boss shrugs off the usual status spells (FFV's boss immunities).
+  Most bosses give next to no EXP or gil, as FFV's do; Kraken and Tiamat
+  are the exceptions.
+
+-------------------------------------------------------------------------------
+F. FFV PIECES HIDDEN IN CHESTS                                         [APX0F]
+-------------------------------------------------------------------------------
+
+Some of FFI's larger gil chests hold an FFV piece instead, so the new jobs
+find gear in dungeons too. FFI's equipment and item chests are unchanged.
+
+  Dungeon            Piece                Dungeon            Piece
+  -----------------  -------------------  -----------------  ------------------
+  Mount Gulg         Lilith Rod           Waterfall Cavern   Yoichi's Bow
+  Mount Gulg         Partisan             Waterfall Cavern   Fire Lash
+  Cavern of Ice      Dragon Fang          Waterfall Cavern   Rainbow Dress
+  Cavern of Ice      Elven Bow            Mirage Tower       Apollo's Harp
+  Citadel of Trials  Beast Killer         Mirage Tower       Murasame
+  Dragon Caves       Kikuichimonji        Mirage Tower       Red Slippers
+  Sunken Shrine      Magus Rod            Flying Fortress    Artemis's Bow
+  Sunken Shrine      Holy Lance           Flying Fortress    Fuma Shuriken
+  Sunken Shrine      Rune Chime           Flying Fortress    Dark Matter
+                                          Flying Fortress    Dragon Lance
+                                          Flying Fortress    Tinklebell
+                                          Flying Fortress    Dragon's Whisker
+                                          Flying Fortress    Murakumo
+
+-------------------------------------------------------------------------------
+G. FREQUENTLY ASKED QUESTIONS                                          [APX0G]
+-------------------------------------------------------------------------------
+
+Q: The church won't revive my fallen character. Is that a bug?
+A: No. Priests sell hints now. Use a Phoenix Down, or Raise (Melmond) and
+   Arise (Lufenia).
+
+Q: My Knight / Monk is stuck at Job Level 3.
+A: That's the cap before Bahamut. Switch to another job to keep earning
+   abilities, and bring the Rat's Tail to Bahamut to lift it.
+
+Q: Where do I buy Haste? Spellblades? Summons? Songs?
+A: Haste: the Magus in Pravoka's Black Magic shop. Spellblades: you don't;
+   they come with their spells (Appendix C). Summons: the Wizard in the
+   church (Lv. 1-3); the stronger ones come from the crystals. Songs: the
+   Bard in the White Magic shop.
+
+Q: Why does my sword say "I" after its name?
+A: FFV has a different piece with the same name. The "I" marks the FFI one;
+   the FFV one never appears in this game.
+
+Q: Optimal didn't pick the armor I expected.
+A: Optimal picks the best piece by the game's own ranking, which follows
+   each piece's power. Check that the character's job can wear the piece
+   (the shop shows who can).
+
+Q: Can I play plain FFV again?
+A: Yes. On the title screen, Options -> Game -> FINAL FANTASY V, then restart.
+   Use a different save slot for each game.
+
+Q: The extractor asks for my game folders.
+A: It looks in your Steam libraries. If a game is installed somewhere else,
+   give the folder that contains the game's .exe.
+
+
+===============================================================================
+7. CREDITS AND LEGAL                                                   [CRD00]
+===============================================================================
+
+Final Fantasy, Final Fantasy III and Final Fantasy V Pixel Remaster are
+(c) SQUARE ENIX. This is an unofficial fan project, not affiliated with or
+endorsed by Square Enix. No game files are distributed with the mod: the
+extractor reads FFI's and FFIII's content from the player's own installs.
+
+Story, maps and dialogue: FFI. Engine, jobs and abilities: FFV. Job
+sprites for jobs FFI lacks: FFIII. Mod data in this guide is taken from the
+mod's own generated tables (docs/ITEMS.md, docs/MAGIC.md, the monster rows).
+
+This guide may be shared freely with the mod.
+
+=================================== END =====================================

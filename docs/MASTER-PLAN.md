@@ -105,7 +105,8 @@ coexistence rules in section 2.
 - Everything FFI has that FFV lacks, for the later phases: every map, NPC / object / event / vehicle sprite,
   battle weapon, battle / event / map effect, field sounds, all master data and text, UI, credits, library and
   gallery pictures (docs/FFI-ASSETS.md). **DONE** (2026-12-11)
-- Windows build. **PLANNED**
+- Windows build. **DONE** (2026-12-13): `.github/workflows/extractor.yml` builds Linux and Windows executables on
+  GitHub Actions; the .exe was checked under Proton's Wine (same 4800 files as the Linux build).
 
 **1.3 Self-test runner** (`tools/autotest.sh`)
 - New Game → party → map, unattended, with a one-line result and an optional screenshot. **DONE**
@@ -124,6 +125,8 @@ coexistence rules in section 2.
 
 **1.4 Docs**
 - This plan, the job spec, engine notes, development guide, magic, monsters, FFI assets. **DONE**
+- README.md and a player's walkthrough, docs/WALKTHROUGH.txt (GameFAQs style; treasure, shops, bosses and
+  teachers taken from the generated data). **DONE** (2026-12-13)
   (merged and pruned 2026-12-11; the milestone trackers live on as git tags m1-* / m2-*)
 
 **1.5 Code cleanup**
@@ -378,7 +381,8 @@ coexistence rules in section 2.
   player would act; a single unbroken playthrough is 7.2)
 - Crystal events trigger the job unlocks (4.4). **DONE** (FfiCrystals)
 - Summon Lv. 4–5 (Carbuncle, Syldra, Odin, Phoenix, Leviathan) and Bahamut as story rewards (docs/ITEMS.md
-  decision 7; the shops sell Lv. 1–3 only). **DONE** (crystal and Bahamut rewards)
+  decision 7; the shops sell Lv. 1–3 only). **DONE** for the crystal and Bahamut rewards. **OPEN:** Syldra (the
+  Sunken Shrine's mermaids, PLAN-PHASE6 decision 6) is not given by anything yet (found 2026-12-13).
 
 **6.5 Ending and credits** **DONE** (2026-12-13): the epilogue and FFI's staff roll. The steps after the roll
 (key wait, save window, back to the title) are FFV's own and not yet watched in a run.
