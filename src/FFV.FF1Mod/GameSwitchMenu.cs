@@ -9,7 +9,7 @@ using Key = Il2CppSystem.Input.Key;
 namespace FFV.FF1Mod;
 
 // The title's Options gets a "Game" row (FINAL FANTASY / FINAL FANTASY V) that sets [Game] Current
-// (GameContext). Nothing of FFV's is replaced: the row is a copy of the BGM Type row (a Left/Right choice) with
+// (GameContext; it applies the next time the game starts: the row reads "Game (after restart)" until then). Nothing of FFV's is replaced: the row is a copy of the BGM Type row (a Left/Right choice) with
 // its own data object and a command type FFV doesn't use (GameRowType), put right after BGM Type. Left/Right on
 // it moves the choice the game's own way; Sync applies it. Title only: a game is chosen before New Game / Load.
 internal static class GameSwitchMenu
@@ -44,14 +44,18 @@ internal static class GameSwitchMenu
         string want = i <= 0 ? "FFI" : "FFV";
         if (GameContext.Setting.Value == want) return;
         GameContext.Setting.Value = want;   // BepInEx writes the cfg file
-        Plugin.L.LogInfo($"[GAMEMENU] game -> {GameContext.Current} (Options)");
+        Show(_row!);
+        Plugin.L.LogInfo($"[GAMEMENU] game -> {GameContext.Saved} (Options; this session stays {GameContext.Current})");
     }
 
+    // the saved choice; the running game is the one the session started with (GameContext): until a restart the
+    // row says so
     private static void Show(ConfigCommandController row)
     {
-        int i = GameContext.Ffi ? 0 : 1;
+        int i = GameContext.Saved == GameId.FFI ? 0 : 1;
         row.SetTargetIndex(i);
         row.SetArrowChangeText(Names[i]);
+        row.SetNameText(GameContext.Saved == GameContext.Current ? "Game" : "Game (after restart)");
         try { row.UpdateArrow(); } catch { }
     }
 
@@ -67,7 +71,7 @@ internal static class GameSwitchMenu
         if (_testAt < 0) { _testAt = Time.unscaledTime + 2f; return; }
         if (Time.unscaledTime < _testAt) return;
         _testAt = Time.unscaledTime + 2f;
-        string seen = $"game {GameContext.Current}, row shows '{_row.GetArrowChangeText()?.text}'";
+        string seen = $"saved {GameContext.Saved}, session {GameContext.Current}, row '{_row.NameText?.text}' = '{_row.GetArrowChangeText()?.text}'";
         if (_testStep == TestPlan.Length) { Plugin.L.LogInfo($"[GAMEMENU] test: done, {seen}"); _testStep++; return; }
         var (name, key) = TestPlan[_testStep++];
         Plugin.L.LogInfo($"[GAMEMENU] test: {name} ({seen})");
@@ -109,12 +113,11 @@ internal static class GameSwitchMenu
             var names = new Il2CppSystem.Collections.Generic.List<string>();
             foreach (var n in Names) names.Add(n);
             row.nameList = names;
-            row.SetNameText("Game");
             row.SetFocus(false, true);
             Show(row);
             list.Insert(at + 1, row);
             _window = d; _row = row;
-            Plugin.L.LogInfo($"[GAMEMENU] 'Game' row added to the title's Options after BGM Type ({list.Count} rows), showing {Names[GameContext.Ffi ? 0 : 1]}");
+            Plugin.L.LogInfo($"[GAMEMENU] 'Game' row added to the title's Options after BGM Type ({list.Count} rows), showing {Names[GameContext.Saved == GameId.FFI ? 0 : 1]}");
         }
         catch (Exception e) { Plugin.L.LogWarning("[GAMEMENU] " + e); }
     }

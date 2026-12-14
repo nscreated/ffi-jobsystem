@@ -106,7 +106,7 @@ public class Plugin : BasePlugin
         NewGameHold.OnSelectReached = PartyTest.OnSelect;
         NewGameHold.Mode = HoldMode.Value;
 
-        StartMap.Mode = StartMapMode.Value;
+        StartMap.Mode = GameContext.Ffi ? StartMapMode.Value : "Off";   // FFV: the stock opening
         if (StartMap.Mode != "Off")
         {
             StartMap.Init();

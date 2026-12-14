@@ -33,7 +33,7 @@ internal static class TitleFadeWhite
             new ConfigDescription(
                 "Duration in seconds of the first splash fade-out (it runs over the blank white splash). -1 = stock (1 s). 0 = instant, as FFI does. Needs TitleFadeWhite=On.",
                 new AcceptableValueRange<float>(-1f, 1f)));
-        if (Mode.Value != "On") return;
+        if (Mode.Value != "On" || !GameContext.Ffi) return;
         try
         {
             SceneManager.sceneLoaded += (UnityAction<Scene, LoadSceneMode>)OnLoaded;

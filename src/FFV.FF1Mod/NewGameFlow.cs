@@ -52,7 +52,7 @@ public class NewGameFlow : MonoBehaviour
                 new AcceptableValueList<string>("Off", "Config", "Menu")));
         Failsafe = cfg.Bind("NewGame", "HoldFailsafeSeconds", 0f,
             "Debug only. 0 = the New Game screen waits forever (normal). >0 = release automatically after that many seconds.");
-        if (Mode.Value == "Off") return;
+        if (Mode.Value == "Off" || !GameContext.Ffi) return;   // FFV: the stock New Game
         try { IL2CPPChainloader.AddUnityComponent<NewGameFlow>(); }
         catch (Exception e) { Plugin.L.LogError("[FLOW] could not start: " + e); }
     }

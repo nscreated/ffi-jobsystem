@@ -15,7 +15,7 @@ namespace FFV.FF1Mod;
 internal static class NewCharacters
 {
     internal static ConfigEntry<string> Roster;
-    internal static bool On => Roster != null && Roster.Value == "New";
+    internal static bool On => GameContext.Ffi && Roster != null && Roster.Value == "New";
 
     internal const int FirstStatus = 7, Members = 4, Rows = Members + 1;   // 7..10 party members, 11 hidden 5th
     internal static int ReserveStatus => FirstStatus + Members;

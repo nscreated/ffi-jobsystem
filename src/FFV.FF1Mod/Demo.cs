@@ -44,7 +44,7 @@ public class DemoWatch : MonoBehaviour
     {
         try
         {
-            bool skipping = JumpTo.Value != "None";
+            bool skipping = GameContext.Ffi && JumpTo.Value != "None";   // FFV: its own title demo
 
             if (_ad == null)
             {

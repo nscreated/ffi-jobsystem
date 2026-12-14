@@ -21,8 +21,8 @@ namespace FFV.FF1Mod;
 internal static class StartEquipment
 {
     internal static ConfigEntry<string> Mode;
-    internal static bool Strip => Mode == null || Mode.Value != "FFV";
-    private static bool Ffi => Mode == null || Mode.Value == "FFI";
+    internal static bool Strip => GameContext.Ffi && (Mode == null || Mode.Value != "FFV");
+    private static bool Ffi => GameContext.Ffi && (Mode == null || Mode.Value == "FFI");
 
     internal const int Clothes = 6134, ClothesArmor = 1005;
     internal static int Knife => FfiItems.On ? FfiItems.Ours(63) : 60;     // FFI content 63 = FFI's Knife

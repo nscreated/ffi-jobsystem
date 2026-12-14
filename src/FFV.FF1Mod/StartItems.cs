@@ -14,7 +14,7 @@ namespace FFV.FF1Mod;
 internal static class StartItems
 {
     internal static ConfigEntry<string> Mode;
-    internal static bool Ffi => Mode == null || Mode.Value == "FFI";
+    internal static bool Ffi => GameContext.Ffi && (Mode == null || Mode.Value == "FFI");
 
     internal static void Bind(ConfigFile cfg)
     {

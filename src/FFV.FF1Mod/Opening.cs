@@ -37,7 +37,7 @@ namespace FFV.FF1Mod;
 internal static class Opening
 {
     internal static ConfigEntry<string> Mode;
-    internal static bool On => WorldMap.On && (Mode == null || Mode.Value == "FFI");
+    internal static bool On => GameContext.Ffi && WorldMap.On && (Mode == null || Mode.Value == "FFI");
     private const string ScriptName = "sc_e_0001", EntitySet = "ev_e_0005";
     internal const int CrystalEntity = 144;
 
