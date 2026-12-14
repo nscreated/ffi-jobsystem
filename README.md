@@ -1,5 +1,7 @@
 # Final Fantasy V.I
 
+The following has been written by the author:
+
 **"What if Final Fantasy I, but Final Fantasy V?"** After seeing a lot of mashups people are creating using modern recomp and reimplementation methods, I wanted to get in on that action. The Final Fantasy Pixel Remaster games are great candidates for this since they are all Unity IL2CPP games sharing a lot of the same DNA. This is the first milestone of a larger project, which is to unite all of the Pixel Remaster games into a multiverse all sharing the Final Fantasy V Job System. 
 
 ## My stance on AI
