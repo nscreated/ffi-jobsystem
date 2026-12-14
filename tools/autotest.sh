@@ -27,6 +27,11 @@
 # RUNDELAY=12  with RUNSCRIPT: start it this many seconds after the start map loads (default 4), e.g. after a PATH_KEYS walk.
 # TRACE=false  with RUNSCRIPT: no instruction trace. The trace's Harmony trampolines swallow an exception the game
 #              would throw (it ends the script there), so check a finished scene untraced too.
+# SAVECHECK=true  a save round trip with every disk and Steam Cloud write blocked (SaveCheck.cs): the game's own
+#           Save runs, the save it would write is checked and loaded back. Without it, tests never save.
+#           SAVEKEEP=<file> also writes that save (JSON) outside the game's save folder; a later run with
+#           SAVECHECK=true SAVELOAD=<file> loads it at the title of a fresh boot instead of New Game.
+# GAMESWITCH=FFV  [Game] Current for this run only (the live value comes back after it)
 # STALL=90  end the run (with a screenshot under SHOT=1) when the game log has been silent this long: a stalled
 #           or idle game state. 0 = off; raise it for a test that is legitimately quiet (a long Wait).
 # RUNPRESS=60  with RUNSCRIPT: press Action every 0.8 s for that long after it starts (messages, its battle;
@@ -88,6 +93,15 @@ python3 tools/setcfg.py AutoTest Trace "${TRACE:-true}" >/dev/null
 python3 tools/setcfg.py AutoTest Flags "${FLAGS:-}" >/dev/null
 python3 tools/setcfg.py AutoTest Gil "${GIL:-0}" >/dev/null
 python3 tools/setcfg.py AutoTest Give "${GIVE:-}" >/dev/null
+python3 tools/setcfg.py AutoTest SaveCheck "${SAVECHECK:-false}" >/dev/null
+python3 tools/setcfg.py AutoTest SaveKeep "${SAVEKEEP:-}" >/dev/null
+python3 tools/setcfg.py AutoTest SaveLoad "${SAVELOAD:-}" >/dev/null
+CFG="$HOME/.steam/root/steamapps/common/FINAL FANTASY V PR/BepInEx/config/com.nscreated.ffv.ff1mod.cfg"
+GAMEWAS=$(awk '/^\[Game\]/{g=1;next} /^\[/{g=0} g && /^Current *=/{sub(/^Current *= */,"");print;exit}' "$CFG")
+if [ -n "${GAMESWITCH:-}" ]; then   # the player's own switch: put back even when the run is cut short
+  python3 tools/setcfg.py Game Current "$GAMESWITCH" >/dev/null
+  trap 'python3 tools/setcfg.py Game Current "${GAMEWAS:-FFI}" >/dev/null' EXIT
+fi
 CASTV="${CAST:-}"; [ -n "${STRONG:-}" ] && CASTV="STRONG${CASTV:+,$CASTV}"
 python3 tools/setcfg.py AutoTest Cast "$CASTV" >/dev/null
 python3 tools/setcfg.py AutoTest BattleWatchSeconds "${WATCH:-25}" >/dev/null
@@ -147,6 +161,9 @@ python3 tools/setcfg.py AutoTest JobLevels "" >/dev/null
 python3 tools/setcfg.py AutoTest RunScript "" >/dev/null
 python3 tools/setcfg.py AutoTest Gil 0 >/dev/null
 python3 tools/setcfg.py AutoTest Give "" >/dev/null
+python3 tools/setcfg.py AutoTest SaveCheck false >/dev/null
+python3 tools/setcfg.py AutoTest SaveKeep "" >/dev/null
+python3 tools/setcfg.py AutoTest SaveLoad "" >/dev/null
 python3 tools/setcfg.py AutoTest Vehicle "" >/dev/null
 python3 tools/setcfg.py AutoTest RunAt "" >/dev/null
 python3 tools/setcfg.py AutoTest RunDelay 4 >/dev/null

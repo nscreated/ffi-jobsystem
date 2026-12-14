@@ -160,6 +160,17 @@ internal static class NewCharacters
         cs[status] = new CharacterStatus(Row(i, job));
     }
 
+    // From boot, once the master data is in (JobSystem's tick). New Game called Ensure only, so after a restart a
+    // save's characters 7..10 had no rows: the title's Load called the save corrupted (CreateSlotListData failed,
+    // seen 2026-12-13) and it could not be loaded. Rows with new ids change nothing for FFV's own roster.
+    internal static void Boot()
+    {
+        if (_done) return;
+        var cs = MasterManager.Instance?.GetList<CharacterStatus>();
+        if (cs == null || !cs.ContainsKey(1)) return;
+        Ensure();
+    }
+
     // Adds the rows and registers the sprites; safe to call more than once.
     internal static bool Ensure()
     {

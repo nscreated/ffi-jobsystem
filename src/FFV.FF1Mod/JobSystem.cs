@@ -203,6 +203,7 @@ internal sealed class JobSystem : MonoBehaviour
         {
             if (!GameContext.Ffi) return;
             KnightWhite();   // as early as the master data exists (FFV caches the job tables)
+            NewCharacters.Boot();   // the new characters' rows from boot: a save loaded at the title needs them
             if (!FfiGame()) return;
             var u = UserDataManager.Instance();
             if (u == null || Last.Interpreter.DataStorage.instance == null) return;

@@ -76,7 +76,8 @@ coexistence rules in section 2.
      character block has room for dozens of characters (section 5).
      - FFI's party follows this too: rows 7–10 are party members 1–4, whatever class each picks (the class
        is only their job); row 11 is the placeholder for FFV's call's fifth id (the character is dropped). Two Knights are two rows (checked in battle).
-   - **Saves.** Save/load tests (7.1) include a save with more than five owned characters.
+   - **Saves.** Save/load tests (7.1) include a save with more than five owned characters (done: 8 owned load
+     intact, 2026-12-13).
 
 ## 3. Status legend
 
@@ -363,8 +364,23 @@ coexistence rules in section 2.
 ### Phase 7 — Whole game and release (PLANNED)
 
 **7.1 Saves** — recon early, before Phase 5 work piles up.
-- Saving after the skipped opening; new ids in save data. **PLANNED**
-- What happens with the mod, or a switch, turned off. **PLANNED**
+- Saving after the skipped opening; new ids in save data. **DONE** (2026-12-13). Test harness SaveCheck
+  (`SAVECHECK=true`): the game's own Save and Load run, every disk and Steam Cloud write is blocked (the save
+  folder's checksums are the same after every run). Checked, all PASS (state = map, gil, every owned character
+  with row/job/name, FFI items, key items, vehicles, FFI flags):
+  - in game: save, change the state, load back (start map 1004 and the world map with the ship);
+  - fresh boot: a real New Game (opening skipped) saved; the next boot loads it through the title's own
+    Load Game window (`SAVEKEEP=` / `SAVELOAD=`);
+  - a save with 8 owned characters (4 reserves; `tools/saves/widen.py`) loads with all 8 (rule 2.5).
+  - **Fixed:** after a restart, saves made with the mod showed "Save data is corrupted" and could not be
+    loaded: the new characters' rows (character_status 7–11) were only added by New Game, and the title's slot
+    list (SaveSlotData.CreateSlotListData) failed without them. They are added at boot now (NewCharacters.Boot).
+- What happens with the mod, or a switch, turned off. **DONE** (2026-12-13, partly inferred)
+  - `[Game] Current = FFV`: FFI saves show as "corrupted" on the title's list and cannot be picked (checked; no
+    crash). FFV's own saves load with the mod on (an FFV quick save loaded to its map 210 in FFI mode; FFV play in
+    FFI mode is not otherwise checked).
+  - Mod removed: not run (nothing would block the test's writes). Inferred: FFI saves show as corrupted the same
+    way (no rows for characters 7–10, no maps 1001+). Saves belong to the game they were made in.
 
 **7.2 Playthrough checks**
 - Self-test scenarios per region and per boss. **PLANNED**

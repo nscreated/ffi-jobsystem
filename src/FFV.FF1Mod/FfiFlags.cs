@@ -39,12 +39,11 @@ internal static class FfiFlags
     // test log (AutoTest): FFI's flags that are on, in FFI's terms, when they change (once a second)
     private static string _last = "";
     private static float _next;
-    internal static void TestLog()
+    // the FFI flags that are on, as tests write them (S1:n, S4:n, Mn, T:n); null while the storage is not there
+    internal static string? OnList()
     {
-        if (UnityEngine.Time.unscaledTime < _next) return;
-        _next = UnityEngine.Time.unscaledTime + 1f;
         var ds = Last.Interpreter.DataStorage.instance;
-        if (ds == null) return;
+        if (ds == null) return null;
         var sb = new System.Text.StringBuilder();
         try
         {
@@ -54,8 +53,16 @@ internal static class FfiFlags
             for (int i = 960; i < 1001; i++)
                 if (ds.Get(Last.Interpreter.DataStorage.Category.kTreasureFlag1, i) != 0) sb.Append($" T:{i}");
         }
-        catch { return; }
-        string s = sb.ToString();
+        catch { return null; }
+        return sb.ToString();
+    }
+
+    internal static void TestLog()
+    {
+        if (UnityEngine.Time.unscaledTime < _next) return;
+        _next = UnityEngine.Time.unscaledTime + 1f;
+        string? s = OnList();
+        if (s == null) return;
         if (s == _last) return;
         _last = s;
         Plugin.L.LogInfo($"[FLAGS] test: FFI flags on:{(s.Length > 0 ? s : " none")}");

@@ -42,6 +42,8 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<string> RunScript, Flags, Vehicle, RunAt;
     internal static ConfigEntry<int> Gil;
     internal static ConfigEntry<string> Give;
+    internal static ConfigEntry<bool> SaveCheckEntry;
+    internal static ConfigEntry<string> SaveKeep, SaveLoad;
     internal static ConfigEntry<float> RunPress, RunDelay;
     internal static ConfigEntry<bool> Trace;
     internal static ConfigEntry<int> OpeningFrom;
@@ -87,6 +89,9 @@ internal sealed class AutoTest : MonoBehaviour
         Vehicle = cfg.Bind("AutoTest", "Vehicle", "", "Test only: id:x:y (tiles) puts that vehicle on the world map once the start map loads, e.g. 1004:203:146 (FfiVehicles).");
         Flags = cfg.Bind("AutoTest", "Flags", "", "Test only: FFI flags to set after the map loads, e.g. S1:7,S4:143,T2:244 (FfiFlags).");
         Gil = cfg.Bind("AutoTest", "Gil", 0, "Test only: when above 0, the party's gil after the map loads (shops).");
+        SaveCheckEntry = cfg.Bind("AutoTest", "SaveCheck", false, "Test only: a save round trip with disk and cloud writes blocked (SaveCheck.cs). Off = tests never save.");
+        SaveKeep = cfg.Bind("AutoTest", "SaveKeep", "", "Test only: with SaveCheck, also write the kept save (JSON) and its state to this file (never the game's save folder).");
+        SaveLoad = cfg.Bind("AutoTest", "SaveLoad", "", "Test only: with SaveCheck, a file SaveKeep wrote: load it at the title instead of New Game, then compare.");
         Give = cfg.Bind("AutoTest", "Give", "", "Test only: content ids to put in the bag after the map loads, e.g. 6059,6052 (key items too).");
         FirstJob = cfg.Bind("AutoTest", "FirstJob", 0, "Test only: after the map loads, switch the first party member to this job id (0 = leave; JobSystem).");
         Items = cfg.Bind("AutoTest", "Items", "", "Test only: after the map loads, all = one of every FFI weapon, armor piece and new item in the bag (FfiItems).");
@@ -106,7 +111,8 @@ internal sealed class AutoTest : MonoBehaviour
         if (Vehicle.Value.Length > 0) XrefRecon.Run();
         if ((Battle.Value > 0 || scripted || PathEntry.Value.Length > 0) && Cast.Value.Length > 0) SpellTest.Patch(Cast.Value);   // a walk can meet a scene's battle
         if (OpenMap.Value) PatchGps();
-        PatchNoSave();
+        if (SaveCheck.On) SaveCheck.Patch(new HarmonyLib.Harmony("ffv.ff1mod.autotest.savecheck"));
+        else PatchNoSave();
         try { IL2CPPChainloader.AddUnityComponent<AutoTest>(); }
         catch (Exception e) { Plugin.L.LogError("[AUTOTEST] could not start: " + e); }
     }
@@ -120,6 +126,7 @@ internal sealed class AutoTest : MonoBehaviour
             if (_start == 0f) { _start = Time.unscaledTime; _stepAt = _start; L("start"); }
             GameInput.Tick();
             FfiMaps.TestPress();
+            SaveCheck.Tick();
             switch (_step)
             {
                 case Step.Title: TitleStep(); break;
@@ -289,12 +296,14 @@ internal sealed class AutoTest : MonoBehaviour
     private float _lastKeyAt;
     private int _newGameTries;
 
+    private bool _titleLoad;
     private void TitleStep()
     {
-        if (Time.unscaledTime - _stepAt > 90f) { Result("failed: title menu not reached in 90 s"); return; }
+        if (Time.unscaledTime - _stepAt > 120f) { Result("failed: title menu not reached in 120 s"); return; }
         if (NewGameFlow.Active) { Go(Step.PartyMenu); return; }
         if (Time.unscaledTime < _next) return;
         _next = Time.unscaledTime + 0.5f;
+        if (_titleLoad && !SceneManager.GetSceneByName("TitleScreen").isLoaded) { L("SaveCheck: the title is gone"); Go(Step.Loading); return; }
         if (!SceneManager.GetSceneByName("TitleScreen").isLoaded) return;
         if (_title == null)
         {
@@ -306,6 +315,14 @@ internal sealed class AutoTest : MonoBehaviour
         string st;
         try { st = _title.stateMachine?.Current.ToString() ?? "?"; } catch { st = "?"; }
         if (st != _lastTitle) { _lastTitle = st; L($"title state {st}"); }
+        if (SaveCheck.LoadAtTitle && _titleLoad) { SaveCheck.TitleKeys(_title); return; }
+        if (st == "Select" && SaveCheck.LoadAtTitle)
+        {
+            L("SaveCheck: load a kept save through the title's Load");
+            SaveCheck.LoadFromFile();
+            _titleLoad = true;
+            return;
+        }
         if (st == "Select")
         {
             // the menu's own New Game command first; with a save present (cursor on Load Game) that call
