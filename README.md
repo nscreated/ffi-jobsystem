@@ -1,30 +1,29 @@
 # Final Fantasy V.I
 
-Play **Final Fantasy I** inside **Final Fantasy V Pixel Remaster**'s engine: FFI's world, towns, dungeons, story,
-monsters and music, with FFV's Active Time Battle, job system and abilities.
+**"What if Final Fantasy I, but Final Fantasy V?"** After seeing a lot of mashups people are creating using modern recomp and reimplementation methods, I wanted to get in on that action. The Final Fantasy Pixel Remaster games are great candidates for this since they are all Unity IL2CPP games sharing a lot of the same DNA. This is the first milestone of a larger project, which is to unite all of the Pixel Remaster games into a multiverse all sharing the Final Fantasy V Job System. 
 
-It's a [BepInEx](https://github.com/BepInEx/BepInEx) (IL2CPP) plugin for the Steam version of FFV Pixel Remaster.
-FFV's own game stays intact. The Options menu on the title screen switches between FFI and plain FFV, and the switch
-applies after a restart.
+## My stance on AI
 
-> Fan project, not affiliated with Square Enix. **No game files are included.** The FFI and FFIII content is read
-> from your own installs by the extractor, on your machine.
+For better or for worse, AI is a part of the landscape and it is not going away. That does not mean I am neutral about how it is used. AI shouldn't be used for expression, full stop. I don't let AI write my emails, I don't like or post AI images, I won't (knowingly) listen to AI generated music for my personal enjoyment.
 
-## What you get
+What is AI useful for? Functional things. Need forms for the HR office? Generate them! Need a script to hunt down a malicious email in Exchange Online? Generate it! We will always need people who know how to code. But coding is engineering, not art, not expression. Have you tried the ArtCraft apps? They're amazing. Do 3D-printing enthusiasts get cussed out in subreddits because they didn't loving hand-craft their models?
 
-- **FFI from start to finish** on FFV's engine: Corneria to the Temple of Chaos, the ship, canoe and airship,
-  FFI's maps, chests, people and scripted scenes, and FFI's monsters and bosses rebalanced for FFV's formulas.
-- **FFV's jobs, unlocked FFI's way.** You start with FFI's six classes (Knight, Monk, Thief, White Mage,
-  Black Mage, Red Mage). Each crystal you relight opens new jobs, two per base class at the Earth Crystal (Dragoon,
-  Samurai, Ninja, Ranger, Bard, Summoner, Blue Mage, Mystic Knight...). The full design is in
-  [docs/JOB-PROGRESSION-SPEC.md](docs/JOB-PROGRESSION-SPEC.md).
-- **FFI's magic on FFV's scale**: FFI's spells join FFV's White, Black and Time Magic. Time Magic, songs and
-  summons are sold by their own sellers in FFI's towns. Spellblades come with their spells, as in FFV.
-- **FFI's equipment and items**, with FFI's names and prices in proportion to FFI's shops, plus FFV pieces where FFI
-  has none.
-- **FFI's look**: FFI's title logo, sprites, map effects, battle backgrounds and soundtrack.
+Sure there are gray areas in this distinction between expression and function. Ads are a big one. Is this project a gray area? Not really. I had an idea, and I had a path to make my idea a reality that didn't require me to learn C# or Python. I'm not creating a game, I'm modding existing commercial games, and if people like this project, it could result in more sales for Square Enix (because you need to buy the games). 
 
-## Requirements
+You don't have to agree with me or like me or like this project. I made it for my own personal enjoyment. If that fact fills you with anger and resentment, that is sooo a you problem. If you cuss out people in subreddits, you are reflecting on the entire anti-AI crowd, and wow, the optics aren't amazing.
+
+## What is this?
+
+This project comes in two parts: (1) A BepInEx plugin for Final Fantasy V Pixel Remaster that completely implements Final Fantasy I on its engine, and (2) an executable that pulls required assets from Final Fantasy (I) Pixel Remaster and Final Fantasy III Pixel Remaster.
+
+How do I smush the two games together?
+
+- Story, characters, art, music, and scripts all come from Final Fantasy I (and some sprites are pulled from Final Fantasy III).
+- All of the Final Fantasy V jobs are added, and **ONLY** whatever weapons, armor, or spells are required to make those jobs work within the Final Fantasy I world. You will NOT find FFV-exclusive Black and White spells in this game.
+- In addition, jobs are locked behind prerequisites (ala Final Fantasy Tactics).
+- The goal is to change Final Fantasy I **as little as possible** to make this work.
+
+## Requirements (AI generated text here on out, because it's just instructions!)
 
 All three games on Steam (Pixel Remaster versions):
 - FINAL FANTASY V: the game you run.
