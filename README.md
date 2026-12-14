@@ -10,7 +10,7 @@ What is AI useful for? Functional things. Need forms for the HR office? Generate
 
 Sure there are gray areas in this distinction between expression and function. Ads are a big one. Is this project a gray area? Not really. I had an idea, and I had a path to make my idea a reality that didn't require me to learn C# or Python. I'm not creating a game, I'm modding existing commercial games, and if people like this project, it could result in more sales for Square Enix (because you need to buy the games). 
 
-You don't have to agree with me or like me or like this project. I made it for my own personal enjoyment. If that fact fills you with anger and resentment, that is sooo a you problem. If you cuss out people in subreddits, you are reflecting on the entire anti-AI crowd, and wow, the optics aren't amazing.
+You don't have to agree with me or like me or like this project. I made it for my own personal enjoyment. If that fact fills you with anger and resentment, that is a you problem. If you cuss out people in subreddits, you are reflecting on the anti-AI crowd, and wow, the optics aren't amazing.
 
 ## What is this?
 
