@@ -13,7 +13,8 @@ namespace FFV.FF1Mod;
 [BepInPlugin(Guid, Name, Version)]
 public class Plugin : BasePlugin
 {
-    public const string Guid = "com.nscreated.ffv.ff1mod";
+    public const string Guid = "com.typingcat.ffv.ff1mod";
+    private const string OldGuid = "com.nscreated.ffv.ff1mod";   // until 2026-12-13 (GitHub user renamed)
     public const string Name = "FFV FF1 Mod";
     public const string Version = "0.1.0";
 
@@ -29,10 +30,28 @@ public class Plugin : BasePlugin
     internal static ConfigEntry<string> PartyTestMode;
     internal static ConfigEntry<string> StartMapMode;
 
+    // BepInEx names the config file after the plugin id: when the id changed, the player's settings were in the old
+    // file. Copied once, before any setting is read (the new file doesn't exist until the first save); the old file
+    // is left as it was.
+    private void MigrateConfig()
+    {
+        try
+        {
+            string now = Config.ConfigFilePath;
+            string old = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(now)!, OldGuid + ".cfg");
+            if (System.IO.File.Exists(now) || !System.IO.File.Exists(old)) return;
+            System.IO.File.Copy(old, now);
+            Config.Reload();
+            Log.LogInfo($"[CONFIG] settings carried over from {OldGuid}.cfg");
+        }
+        catch (Exception e) { Log.LogWarning("[CONFIG] could not carry the old settings over: " + e.Message); }
+    }
+
     public override void Load()
     {
         L = Log;
         Log.LogInfo($"{Name} {Version} loaded");
+        MigrateConfig();
 
         LogoMode = Config.Bind("Title", "TitleLogo", "Swap",
             new ConfigDescription(

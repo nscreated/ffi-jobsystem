@@ -13,7 +13,7 @@ namespace FFV.FF1Mod;
 
 internal static class Plugin
 {
-    public const string Guid = "com.nscreated.ffi.recon";
+    public const string Guid = "com.typingcat.ffi.recon";
     internal static ManualLogSource L;
 }
 

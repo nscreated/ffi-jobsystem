@@ -98,7 +98,7 @@ python3 tools/setcfg.py AutoTest SaveCheck "${SAVECHECK:-false}" >/dev/null
 python3 tools/setcfg.py AutoTest SaveKeep "${SAVEKEEP:-}" >/dev/null
 python3 tools/setcfg.py AutoTest SaveLoad "${SAVELOAD:-}" >/dev/null
 python3 tools/setcfg.py AutoTest TitleConfig "${TITLECONFIG:-false}" >/dev/null
-CFG="$HOME/.steam/root/steamapps/common/FINAL FANTASY V PR/BepInEx/config/com.nscreated.ffv.ff1mod.cfg"
+CFG="$HOME/.steam/root/steamapps/common/FINAL FANTASY V PR/BepInEx/config/com.typingcat.ffv.ff1mod.cfg"
 GAMEWAS=$(awk '/^\[Game\]/{g=1;next} /^\[/{g=0} g && /^Current *=/{sub(/^Current *= */,"");print;exit}' "$CFG")
 # the player's own Game switch (GAMESWITCH, or the Options row in a TITLECONFIG run) is put back on exit, even
 # when the run is cut short

@@ -5,7 +5,12 @@ import os, re, sys
 
 section, key, value = sys.argv[1:4]
 cfg = sys.argv[4] if len(sys.argv) > 4 else os.path.expanduser(
-    "~/.steam/root/steamapps/common/FINAL FANTASY V PR/BepInEx/config/com.nscreated.ffv.ff1mod.cfg")
+    "~/.steam/root/steamapps/common/FINAL FANTASY V PR/BepInEx/config/com.typingcat.ffv.ff1mod.cfg")
+# the plugin id (and so the file name) changed 2026-12-13: carry the old settings over first, as the plugin does
+old = os.path.join(os.path.dirname(cfg), "com.nscreated.ffv.ff1mod.cfg")
+if not os.path.exists(cfg) and os.path.exists(old):
+    import shutil
+    shutil.copyfile(old, cfg)
 lines = open(cfg, encoding="utf-8").read().splitlines()
 cur, hdr, done = None, None, False
 for n, l in enumerate(lines):

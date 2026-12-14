@@ -292,7 +292,7 @@ internal sealed class NewCharsProbe : MonoBehaviour
     {
         if (_hooked) return;
         _hooked = true;
-        var h = new HarmonyLib.Harmony("com.nscreated.ffv.ff1mod.newchars");
+        var h = new HarmonyLib.Harmony(Plugin.Guid + ".newchars");
         var types = new[]
         {
             typeof(Il2CppSystem.Asset.AssetBundlePathMatch), typeof(Last.Data.CharacterAssetLoader),
