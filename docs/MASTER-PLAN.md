@@ -51,7 +51,8 @@ coexistence rules in section 2.
    plug in later.
 4. **FFV's engine is the common engine.** Mechanics stay FFV's. Other games' numbers are scaled into
    FFV's ranges: monsters by rank, and prices, equipment and so on the same way.
-5. **Switches.** Every feature sits behind a config switch, Off (stock) by default until it is accepted.
+5. **Switches.** Every feature sits behind a config switch, Off (stock) by default until it is accepted. Accepted
+   features default to the FFI experience (since 2026-12-13).
    With everything Off, the game is plain FFV.
 6. **Game-aware data.** Characters, maps, items and flags carry their game of origin, by id block or name
    prefix, so travel between games can be added later without migrating data.
@@ -398,7 +399,9 @@ coexistence rules in section 2.
 
 **7.4 Packaging**
 - Windows extractor, install guide. **PLANNED**
-- Config defaults switched to the FFI experience. **OPEN** (when to switch them)
+- Config defaults switched to the FFI experience. **DONE** (2026-12-13, user decision): every play switch
+  defaults to the FFI experience (Map World FFI, Monsters On, NewGame Flow Menu and StartMap WorldMap, Title
+  TitleLogo Swap, Opening DemoJumpTo kEndFade; the rest already were). Recon / Debug / AutoTest stay Off.
 
 **7.5 Large owned roster**
 - Dozens of owned characters, with a party selector for swapping reserves in and out at set times (as in FFVI).
@@ -476,7 +479,7 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | FFI items as new rows (decided: new rows, docs/ITEMS.md) | 5.0 |
 | How closely to follow FFI's story text vs FFV-style event pacing | 6.3 / 6.4 |
 | Id-registry scheme for future games | section 5 |
-| When to switch config defaults to the FFI experience | 7.4 |
+| When to switch config defaults to the FFI experience (decided 2026-12-13: now) | 7.4 |
 
 ## 7. How we work
 

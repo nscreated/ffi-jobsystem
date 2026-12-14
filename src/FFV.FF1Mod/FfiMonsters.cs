@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace FFV.FF1Mod;
 
-// FFI monsters added to FFV (switch [Monsters] Ffi = Off | On, default Off). Nothing of FFV's is replaced:
+// FFI monsters added to FFV (switch [Monsters] Ffi = Off | On, default On). Nothing of FFV's is replaced:
 // every row has a new id. Data comes from BepInEx/ff1-cache/monsters/ (tools/monsters/gen.py):
 //   rows/<table>.csv   master rows in FFV's format -> MasterManager lists (monster 1001+, party 1001+,
 //                      monster_asset 1001+, monster_ai_script 1001+, ability 3001+, content 5001+,
@@ -37,7 +37,7 @@ internal sealed class FfiMonsters : MonoBehaviour
 
     internal static void Start(ConfigFile cfg)
     {
-        Mode = cfg.Bind("Monsters", "Ffi", "Off",
+        Mode = cfg.Bind("Monsters", "Ffi", "On",
             new ConfigDescription("On = add FFI's monsters (new ids, FFV's own untouched); needs ff1-cache/monsters.",
                 new AcceptableValueList<string>("Off", "On")));
         if (!On) return;

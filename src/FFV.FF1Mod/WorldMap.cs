@@ -13,7 +13,7 @@ using UnityEngine;
 
 namespace FFV.FF1Mod;
 
-// FFI world map as its own map, next to FFV's (switch [Map] World = FFV | FFI, default FFV).
+// FFI world map as its own map, next to FFV's (switch [Map] World = FFV | FFI, default FFI).
 // FFV's world map (map 1) and everything it uses stay untouched. The FFI map is map row 1001 with
 //   asset group  map_10010_ff1      files at Res/Map/Map_10010_ff1/...   (FFV: map_10010, Res/Map/Map_10010/)
 //   far BG       map_far_world_ff1  FFI's coastline mask + ripples; FFV's generic water textures shared
@@ -205,7 +205,7 @@ internal sealed class WorldMap : MonoBehaviour
 
     internal static void Start(ConfigFile cfg)
     {
-        Mode = cfg.Bind("Map", "World", "FFV",
+        Mode = cfg.Bind("Map", "World", "FFI",
             new ConfigDescription(
                 "FFI = start on FFI's world map (map 1001, from ff1-cache/map, run the extractor) outside Corneria; " +
                 "FFV's world map stays as it is. Towns, events and encounters stay out for now. FFV = stock start.",

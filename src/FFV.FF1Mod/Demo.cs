@@ -26,7 +26,7 @@ public class DemoWatch : MonoBehaviour
     {
         Watch = cfg.Bind("Debug", "WatchDemo", true,
             "Log every state change of the Advertisement demo.");
-        JumpTo = cfg.Bind("Opening", "DemoJumpTo", "None",
+        JumpTo = cfg.Bind("Opening", "DemoJumpTo", "kEndFade",
             "None, or an Advertisement state to jump to: kSoaring, kEndFade, kTitleFadeIn, kExit.");
         JumpWhen = cfg.Bind("Opening", "DemoJumpWhen", "kStartFade",
             "Jump as soon as the demo first enters this state.");

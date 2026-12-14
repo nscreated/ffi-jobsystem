@@ -46,9 +46,9 @@ public class NewGameFlow : MonoBehaviour
 
     internal static void Start(ConfigFile cfg)
     {
-        Mode = cfg.Bind("NewGame", "Flow", "Off",
+        Mode = cfg.Bind("NewGame", "Flow", "Menu",
             new ConfigDescription(
-                "Off = stock New Game. Config = after New Game, build the party from BepInEx/ff1-party.txt (created with a default party if missing). Menu = after New Game, show the FFI-style party screen (choose classes and names), then start with that party. Do not save while testing.",
+                "Off = stock New Game. Config = after New Game, build the party from BepInEx/ff1-party.txt (created with a default party if missing). Menu = after New Game, show the FFI-style party screen (choose classes and names), then start with that party.",
                 new AcceptableValueList<string>("Off", "Config", "Menu")));
         Failsafe = cfg.Bind("NewGame", "HoldFailsafeSeconds", 0f,
             "Debug only. 0 = the New Game screen waits forever (normal). >0 = release automatically after that many seconds.");

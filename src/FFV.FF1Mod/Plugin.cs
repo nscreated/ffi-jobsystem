@@ -34,7 +34,7 @@ public class Plugin : BasePlugin
         L = Log;
         Log.LogInfo($"{Name} {Version} loaded");
 
-        LogoMode = Config.Bind("Title", "TitleLogo", "Log",
+        LogoMode = Config.Bind("Title", "TitleLogo", "Swap",
             new ConfigDescription(
                 "Off = nothing. Log = log the title logo layout only. Swap = use the FFI logo from BepInEx/ff1-cache.",
                 new AcceptableValueList<string>("Off", "Log", "Swap")));
@@ -74,9 +74,9 @@ public class Plugin : BasePlugin
             new ConfigDescription(
                 "Off = nothing. Try = once, when the stock flow reaches Select, call CreateSpecifyPlayerCharacters(1,2,3,4,5) and log owned counts. Experimental: do not save afterwards.",
                 new AcceptableValueList<string>("Off", "Try")));
-        StartMapMode = Config.Bind("NewGame", "StartMap", "Off",
+        StartMapMode = Config.Bind("NewGame", "StartMap", "WorldMap",
             new ConfigDescription(
-                "Off = stock opening. Log = log the player position after the field loads, change nothing. WorldMap = skip the unskippable opening: new games start on the world map (Map_10010), on foot. Do not save while testing.",
+                "Off = stock opening. Log = log the player position after the field loads, change nothing. WorldMap = skip the unskippable opening: new games start on the world map (Map_10010), on foot.",
                 new AcceptableValueList<string>("Off", "Log", "WorldMap")));
 
         SceneManager.sceneLoaded += (UnityAction<Scene, LoadSceneMode>)OnSceneLoaded;
