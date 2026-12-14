@@ -278,6 +278,9 @@ coexistence rules in section 2.
   fixed Wyrmkiller and Coral Sword Ⅰ, which had lost it with the Rune Blade's look). Blades are not sold: each comes
   with its spell (FFV's spell->blade table; ours linked to Dark / Hold / Quake by `FfiSpellblade`; tested: given
   only spells, the party owns Fire's blade and Dark's / Hold's / Quake's).
+- Corneria's fountain (FFI map effect ef_ff1_m_008) drew solid magenta (playthrough 2026-12-13): its particles
+  draw only trails, with the bundle's unprepared material. **DONE** (2026-12-13): `FfiEffectShaders` gives such
+  trails a copy of the material FFV prepared; tested: the fountain sprays, the shops' torches unchanged.
 - Optimal (equip menu): FFV's SetStrongestEquip takes the equippable piece with the highest sort_id, not the
   most defense or attack. Ours were 1000 + FFI's, above every FFV piece, so Optimal never chose a merged or
   FFV-only piece (playthrough note 2026-12-13: Leather Armor ignored). **DONE** (2026-12-13): in FFI mode every
