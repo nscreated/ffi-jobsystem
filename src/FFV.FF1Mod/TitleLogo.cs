@@ -26,6 +26,8 @@ public class TitleLogo : MonoBehaviour
     private static float _armedAt;
     private static int _armedFrame;
 
+    private static Sprite _origSprite;
+    private static Vector2 _origSize;
     private float _next;
     private int _loggedId;
     private int _swappedId;
@@ -44,6 +46,7 @@ public class TitleLogo : MonoBehaviour
 
     private void Update()
     {
+        GameSwitchMenu.Tick();   // the title's Options "Game" row (title only)
         if (Mode == "Off") return;
         if (Time.unscaledTime < _next) return;
         _next = Time.unscaledTime + 0.5f;
@@ -74,11 +77,25 @@ public class TitleLogo : MonoBehaviour
 
         if (Mode != "Swap") return;
 
+        // the logo follows the game (GameContext, switchable in the title's Options): FFV's own sprite back for FFV
+        if (!GameContext.Ffi)
+        {
+            if (_swappedId == id && _origSprite != null)
+            {
+                img.sprite = _origSprite;
+                img.rectTransform.sizeDelta = _origSize;
+                Plugin.L.LogInfo("[LOGO] FFV's logo back (game FFV)");
+            }
+            _swappedId = 0;
+            return;
+        }
+
         if (_swappedId != id)
         {
             if (!LoadCustom()) return;
             var rt = img.rectTransform;
             var old = img.sprite;
+            if (old != null && old.name != SpriteName) { _origSprite = old; _origSize = rt.sizeDelta; }
             if (rt.anchorMin == rt.anchorMax && old != null && old.rect.width > 0f)
             {
                 float scale = rt.rect.width / old.rect.width;

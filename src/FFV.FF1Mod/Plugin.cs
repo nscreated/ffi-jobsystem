@@ -84,6 +84,7 @@ public class Plugin : BasePlugin
 
         StartModules(Config);
         FfiMusic.PatchVictory(new Harmony(Guid + ".victory"));
+        GameSwitchMenu.Patch(new Harmony(Guid + ".gamemenu"));
 
         TitleLogo.Mode = LogoMode.Value;
         TitleLogo.Fast = LogoFast.Value == "On";

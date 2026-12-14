@@ -31,6 +31,7 @@
 #           Save runs, the save it would write is checked and loaded back. Without it, tests never save.
 #           SAVEKEEP=<file> also writes that save (JSON) outside the game's save folder; a later run with
 #           SAVECHECK=true SAVELOAD=<file> loads it at the title of a fresh boot instead of New Game.
+# TITLECONFIG=true  open the title's Options config window instead of New Game (and stay there)
 # GAMESWITCH=FFV  [Game] Current for this run only (the live value comes back after it)
 # STALL=90  end the run (with a screenshot under SHOT=1) when the game log has been silent this long: a stalled
 #           or idle game state. 0 = off; raise it for a test that is legitimately quiet (a long Wait).
@@ -96,12 +97,13 @@ python3 tools/setcfg.py AutoTest Give "${GIVE:-}" >/dev/null
 python3 tools/setcfg.py AutoTest SaveCheck "${SAVECHECK:-false}" >/dev/null
 python3 tools/setcfg.py AutoTest SaveKeep "${SAVEKEEP:-}" >/dev/null
 python3 tools/setcfg.py AutoTest SaveLoad "${SAVELOAD:-}" >/dev/null
+python3 tools/setcfg.py AutoTest TitleConfig "${TITLECONFIG:-false}" >/dev/null
 CFG="$HOME/.steam/root/steamapps/common/FINAL FANTASY V PR/BepInEx/config/com.nscreated.ffv.ff1mod.cfg"
 GAMEWAS=$(awk '/^\[Game\]/{g=1;next} /^\[/{g=0} g && /^Current *=/{sub(/^Current *= */,"");print;exit}' "$CFG")
-if [ -n "${GAMESWITCH:-}" ]; then   # the player's own switch: put back even when the run is cut short
-  python3 tools/setcfg.py Game Current "$GAMESWITCH" >/dev/null
-  trap 'python3 tools/setcfg.py Game Current "${GAMEWAS:-FFI}" >/dev/null' EXIT
-fi
+# the player's own Game switch (GAMESWITCH, or the Options row in a TITLECONFIG run) is put back on exit, even
+# when the run is cut short
+trap 'python3 tools/setcfg.py Game Current "${GAMEWAS:-FFI}" >/dev/null' EXIT
+[ -n "${GAMESWITCH:-}" ] && python3 tools/setcfg.py Game Current "$GAMESWITCH" >/dev/null
 CASTV="${CAST:-}"; [ -n "${STRONG:-}" ] && CASTV="STRONG${CASTV:+,$CASTV}"
 python3 tools/setcfg.py AutoTest Cast "$CASTV" >/dev/null
 python3 tools/setcfg.py AutoTest BattleWatchSeconds "${WATCH:-25}" >/dev/null
@@ -164,6 +166,7 @@ python3 tools/setcfg.py AutoTest Give "" >/dev/null
 python3 tools/setcfg.py AutoTest SaveCheck false >/dev/null
 python3 tools/setcfg.py AutoTest SaveKeep "" >/dev/null
 python3 tools/setcfg.py AutoTest SaveLoad "" >/dev/null
+python3 tools/setcfg.py AutoTest TitleConfig false >/dev/null
 python3 tools/setcfg.py AutoTest Vehicle "" >/dev/null
 python3 tools/setcfg.py AutoTest RunAt "" >/dev/null
 python3 tools/setcfg.py AutoTest RunDelay 4 >/dev/null

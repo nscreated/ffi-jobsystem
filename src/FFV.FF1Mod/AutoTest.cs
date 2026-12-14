@@ -44,6 +44,7 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<string> Give;
     internal static ConfigEntry<bool> SaveCheckEntry;
     internal static ConfigEntry<string> SaveKeep, SaveLoad;
+    internal static ConfigEntry<bool> TitleConfig;
     internal static ConfigEntry<float> RunPress, RunDelay;
     internal static ConfigEntry<bool> Trace;
     internal static ConfigEntry<int> OpeningFrom;
@@ -92,6 +93,7 @@ internal sealed class AutoTest : MonoBehaviour
         SaveCheckEntry = cfg.Bind("AutoTest", "SaveCheck", false, "Test only: a save round trip with disk and cloud writes blocked (SaveCheck.cs). Off = tests never save.");
         SaveKeep = cfg.Bind("AutoTest", "SaveKeep", "", "Test only: with SaveCheck, also write the kept save (JSON) and its state to this file (never the game's save folder).");
         SaveLoad = cfg.Bind("AutoTest", "SaveLoad", "", "Test only: with SaveCheck, a file SaveKeep wrote: load it at the title instead of New Game, then compare.");
+        TitleConfig = cfg.Bind("AutoTest", "TitleConfig", false, "Test only: at the title, open Options' config window instead of New Game (GameSwitchMenu).");
         Give = cfg.Bind("AutoTest", "Give", "", "Test only: content ids to put in the bag after the map loads, e.g. 6059,6052 (key items too).");
         FirstJob = cfg.Bind("AutoTest", "FirstJob", 0, "Test only: after the map loads, switch the first party member to this job id (0 = leave; JobSystem).");
         Items = cfg.Bind("AutoTest", "Items", "", "Test only: after the map loads, all = one of every FFI weapon, armor piece and new item in the bag (FfiItems).");
@@ -316,6 +318,11 @@ internal sealed class AutoTest : MonoBehaviour
         try { st = _title.stateMachine?.Current.ToString() ?? "?"; } catch { st = "?"; }
         if (st != _lastTitle) { _lastTitle = st; L($"title state {st}"); }
         if (SaveCheck.LoadAtTitle && _titleLoad) { SaveCheck.TitleKeys(_title); return; }
+        if (TitleConfig.Value && st != "None")   // "press any button" first (below), then the config window
+        {
+            if (st == "Select") { L("TitleConfig: title state -> Config"); _title.stateMachine.Change(Last.UI.KeyInput.TitleWindowController.State.Config); }
+            return;
+        }
         if (st == "Select" && SaveCheck.LoadAtTitle)
         {
             L("SaveCheck: load a kept save through the title's Load");
