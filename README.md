@@ -6,7 +6,7 @@
 
 For better or for worse, AI is a part of the landscape and it is not going away. That does not mean I am neutral about how it is used. AI shouldn't be used for expression, full stop. I don't let AI write my emails, I don't like or post AI images, I won't (knowingly) listen to AI generated music for my personal enjoyment.
 
-What is AI useful for? Functional things. Need forms for the HR office? Generate them! Need a script to hunt down a malicious email in Exchange Online? Generate it! We will always need people who know how to code. But coding is engineering, not art, not expression. Have you tried the ArtCraft apps? They're amazing. Do 3D-printing enthusiasts get cussed out in subreddits because they didn't loving hand-craft their models?
+What is AI useful for? Functional things. Need forms for the HR office? Generate them! Need a script to hunt down a malicious email in Exchange Online? Generate it! Need technical documentation of a system? You get the idea. We will always need people who know how to code. But coding is engineering, not art, not expression. Have you tried the ArtCraft apps? They're amazing. Do 3D-printing enthusiasts get cussed out in subreddits because they didn't loving hand-craft their models?
 
 Sure there are gray areas in this distinction between expression and function. Ads are a big one. Is this project a gray area? Not really. I had an idea, and I had a path to make my idea a reality that didn't require me to learn C# or Python. I'm not creating a game, I'm modding existing commercial games, and if people like this project, it could result in more sales for Square Enix (because you need to buy the games). 
 
