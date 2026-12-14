@@ -92,7 +92,7 @@ for _f in _glob.glob(os.path.join(CACHE_MAPS, "Map_*", "*", "sc_*.json")):
 # shop, a dark knight Spellblades in the weapon shop, a bard songs in the White Magic shop, a hooded figure summons
 # in the church (tools/items/sellers.json: kind, where, FFI's group there, our product group). Each stands on the
 # reachable back-row tile farthest from the shop's clerk (or the priest), with a free tile below to talk from
-# (collision 0 = walkable; object x, y = tile top-left). The seller is a copy of a shopkeeper (Corneria's Black
+# (collision 0 = walkable; a tile object's x is its left edge, y its bottom edge). The seller is a copy of a shopkeeper (Corneria's Black
 # Magic clerk) with its sprite, group and position; FfiMaps adds it with new object / entity ids.
 SELLER_SPRITE = {"time": 1913, "blade": 1920, "song": 1919, "summon": 1084}   # FFIII Magus / Dark Knight / Bard (1900 + FFIII job), FFI's hooded figure 84
 SELLER_NAME = {"time": "Time Magic seller", "blade": "Spellblade seller", "song": "song seller", "summon": "summon seller"}
@@ -124,8 +124,9 @@ for _s in _sellers_in:
     _mapname, _dir, _o, _objs = _anchors[(_s["where"], _s["ffi_group"])]
     _col = _json.load(open(os.path.join(_dir, "collision.json"), encoding="utf-8"))["layers"][0]
     _w, _d = _col["width"], _col["data"]
-    _cx, _cy = int(_o["x"]) // 16, int(_o["y"]) // 16
-    _tile = lambda o: (int(o["y"]) // 16, int(o["x"]) // 16)
+    # a tile object's y is its bottom edge: its cell's row is y/16 - 1
+    _cx, _cy = int(_o["x"]) // 16, int(_o["y"]) // 16 - 1
+    _tile = lambda o: (int(o["y"]) // 16 - 1, int(o["x"]) // 16)
     _busy = {_tile(o) for o in _objs if _props(o).get("object_type") in (3, 5, 6, 7, 16, 17)}
     _talk = {(_tile(o)[0] + 1, _tile(o)[1]) for o in _objs if _props(o).get("object_type") in (6, 16, 17)}
     _exits = {_tile(o) for o in _objs if _props(o).get("object_type") == 3}
@@ -159,13 +160,13 @@ for _s in _sellers_in:
     _r, _c = _ok[0]
     _taken[_mapname] |= {(_r, _c), (_r + 1, _c)}
     _obj = _json.loads(_json.dumps(_template))
-    _obj["name"] = SELLER_NAME[_s["kind"]]; _obj["x"] = _c * 16; _obj["y"] = _r * 16
+    _obj["name"] = SELLER_NAME[_s["kind"]]; _obj["x"] = _c * 16; _obj["y"] = (_r + 1) * 16
     for _q in _obj["properties"]:
         if _q["name"] == "asset_id": _q["value"] = SELLER_SPRITE[_s["kind"]]
         elif _q["name"] == "product_group_id": _q["value"] = _s["group"]
         elif _q["name"] in ("message_key", "close_message_key") and _q["value"]: _q["value"] = "MSG_FF1_" + _q["value"][4:]
         elif _q["name"] in ("link_object_id", "script_id"): _q["value"] = 0
-    sellers.append((_mapname, _s["kind"], _c * 16, _r * 16, _json.dumps(_obj, ensure_ascii=False, separators=(",", ":"))))
+    sellers.append((_mapname, _s["kind"], _c * 16, (_r + 1) * 16, _json.dumps(_obj, ensure_ascii=False, separators=(",", ":"))))
 assert len(sellers) == len(_sellers_in)
 
 # churches (5.3): the priests give up healing and sell counsel instead, one random hint per visit (FfiScripts

@@ -273,8 +273,11 @@ coexistence rules in section 2.
   Throwing weapons and chest-only pieces keep FFV's. **DONE** (tested: Melmond's weapon shop).
 - Spellblade: Dark / Hold / Quake blades (ability 7132–7134, `tools/magic/gen.py`; on-hit blind / 35% paralysis
   in `FfiSpellRules.Blade`, keyed on the active blade). **DONE** (tested: Dark blinds, Hold paralyzes; Quake's earth
-  element is the row's attribute, untested against an earth-weak enemy). FFI weapons join FFV's weapon groups, so
-  FFI knives and swords take blades. FFV's blades and ours are sold in the Black Magic shops by level (5.3).
+  element is the row's attribute, untested against an earth-weak enemy). FFI knives and swords take blades, katanas
+  and the rest don't, as in FFV (the Spellblade group follows the weapon's own kind, not its look: 2026-12-13
+  fixed Wyrmkiller and Coral Sword Ⅰ, which had lost it with the Rune Blade's look). Blades are not sold: each comes
+  with its spell (FFV's spell->blade table; ours linked to Dark / Hold / Quake by `FfiSpellblade`; tested: given
+  only spells, the party owns Fire's blade and Dark's / Hold's / Quake's).
 - Chest fairness: analysis of what each job finds; FFV-only ladders (plus a Samurai katana ladder) in Melmond /
   Crescent Lake / Gaia shops and in 22 of FFI's 106 gil chests (generated tables in docs/ITEMS.md,
   `FfiItemRows.ChestSwaps`). **DONE**, applied in the chests (5.4).
@@ -304,16 +307,17 @@ coexistence rules in section 2.
   has the one row). FFI has no save points.
 
 **5.3 Services**
-- Shops (lists and prices): FFI's lists with our item and spell ids; FFV-only ladders, Spellblade and Mix
+- Shops (lists and prices): FFI's lists with our item and spell ids; FFV-only ladders and Mix
   ingredients added (`tools/items/gen.py` shops(), product groups 1001+; table in docs/ITEMS.md); shopkeepers
   open them (FfiMaps). **DONE** (2026-12-12; tested Corneria's weapon and Black Magic shops). Spellblades are
-  priced through the product coefficient (FFV's blade rows have no price; the coefficient adds to it).
+  not sold (2026-12-13): a blade comes with its spell, as in FFV (`FfiSpellblade`, docs/ITEMS.md decision 5).
 - Special sellers (docs/ITEMS.md decision 7): a magus sells Time Magic in the Black Magic shop (groups
-  1301–1307), a dark knight Spellblades in the weapon shop (1401+), a bard songs in the White Magic shop
+  1301–1307), a bard songs in the White Magic shop
   (1501+), a hooded figure summons in the church (1601+); FFV's White / Black spells FFI never sold join the
   town of their level. **DONE** (2026-12-12): tools/items/gen.py writes the lists and sellers.json,
   tools/maps/gen.py places each seller (FfiMapRows.Sellers), FfiMaps.Sellers adds them. Tested in Corneria:
-  each of the four opens its list (Time Magic, Spellblade, Songs, Summons).
+  each of the four opens its list (Time Magic, Spellblade, Songs, Summons). The Spellblade seller was removed
+  2026-12-13. Sellers stood one tile too high, in the wall (y is a tile object's bottom edge); fixed 2026-12-13.
 - Inns: FFI's inn scripts (sc_sty_*) run with our ids (`FfiScripts`: price group 1000 + FFI's, maps, tracks,
   sounds as se_asset 1000 + FFI's, text `MSG_FF1_*`); prices through the shop curve (inns 1101–1107 70–1500 gil,
   **DONE** (2026-12-12; tested: Corneria's inn charges 70 gil, the party sleeps and walks out to Corneria).

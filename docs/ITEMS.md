@@ -66,8 +66,10 @@ the shops sell. Status per part: MASTER-PLAN Phase 5. FFI's data: `ff1-cache/dat
 
    Besides these and the merged pieces (decision 1), no FFV equipment or items appear (no Genji gear, no Brave
    Blade).
-5. **Spellblade.** FFV's Spellblade spells are sold in the Black Magic shops, after that town's black spells,
-   by level (FFV's Lv. 1–6 blades). The magic plan's three new blades join them:
+5. **Spellblade.** Not sold (user decision 2026-12-13, as FFV: the fandom page "Spellblade (Final Fantasy V)").
+   A blade joins the !Spellblade list when the party gets its white or black spell: FFV's table
+   `MagicSwordData.magicSwordIdList` (Fire -> Fire blade, 18 pairs). The magic plan's three new blades are linked
+   the same way to FFI's spells of the same name (`FfiSpellblade`):
    - Dark (Lv. 1): weapon hits blind.
    - Hold (Lv. 2): weapon hits paralyze, 35%.
    - Quake (Lv. 4): weapon hits deal earth damage (×2 on weak foes, miss floating ones).
@@ -83,8 +85,7 @@ the shops sell. Status per part: MASTER-PLAN Phase 5. FFI's data: `ff1-cache/dat
    the clerk that blocks no one's way). Lufenia has none.
 7. **Special sellers** (user design, 2026-12-12): each kind of
    magic FFI has no shop for is sold by its own figure, product groups 1000 + 100·kind + 1 + town index:
-   - Spellblade: a dark knight (FFIII) in the weapon shop, groups 1401+; each blade in the first town of its
-     level, priced `SPELL_PRICE` by level.
+   - Spellblade: no seller (decision 5; the dark knight was removed 2026-12-13).
    - Songs: a bard (FFIII) in the White Magic shop, groups 1501+ (FFV teaches them at pianos). Levels: Sinewy
      Etude and Swift Song 1, Mighty March and Mana's Paean 2, Hero's Rime 3, Requiem 4, Romeo's Ballad 5,
      Alluring Air 6; price `SPELL_PRICE` by level.
@@ -161,8 +162,7 @@ item:
 - Added: the FFV-only ladders (the town's shop of the piece's kind; Melmond has no item shop, so its scrolls
   and Mix ingredients are in the weapon shop), the special sellers (decision 7).
 - Town spell levels on FFV's scale, in travel order: Corneria 1, Pravoka 2, Elfheim 3, Melmond 4, Crescent Lake
-  and Onrac 5, Gaia and Lufenia 6. FFV's Time spells and the Spellblades of a level are sold in the first town
-  of that level; a Time spell in two FFI lists (Exit / Teleport, Warp / Banish) is sold once.
+  and Onrac 5, Gaia and Lufenia 6. FFV's Time spells of a level are sold in the first town of that level; a Time spell in two FFI lists (Exit / Teleport, Warp / Banish) is sold once.
 - A spell of the other school (FFI's black Confuse is FFV's white Confuse) moves to that town's shop of its
   school.
 - Merged pieces keep FFV's price (Knife 150, Staff 200 next to FFI's 20-gil pieces).
@@ -470,7 +470,7 @@ Merged pieces cost FFI's price; FFV-only pieces cost what an FFI piece of their 
 ### Shops
 
 FFI's lists with our rows. Time spells (with FFV's Time spells up to the town's level, each in the first
-town) are sold by a magus in the Black Magic shop; Spellblades by a dark knight in the weapon shop; songs by
+town) are sold by a magus in the Black Magic shop; songs by
 a bard in the White Magic shop; summons by a hooded figure in the church. FFV's White / Black spells FFI
 never sold are not sold (decision 7); then the FFV-only ladders.
 
@@ -536,12 +536,6 @@ never sold are not sold (decision 7); then the FFV-only ladders.
 | Crescent Lake | Time Magic (Black Magic shop) | 1305 | Stun, Graviga, Hastega, Old |
 | Onrac | Time Magic (Black Magic shop) | 1306 | Saber |
 | Gaia | Time Magic (Black Magic shop) | 1307 | Meteor, Quick, Banish |
-| Corneria | Spellblade (weapon shop) | 1401 | Fire (blade), Blizzard (blade), Thunder (blade), Dark (blade) |
-| Pravoka | Spellblade (weapon shop) | 1402 | Poison (blade), Silence (blade), Sleep (blade), Hold (blade) |
-| Elfheim | Spellblade (weapon shop) | 1403 | Fira (blade), Blizzara (blade), Thundara (blade) |
-| Melmond | Spellblade (weapon shop) | 1404 | Drain (blade), Break (blade), Bio (blade), Quake (blade) |
-| Crescent Lake | Spellblade (weapon shop) | 1405 | Firaga (blade), Blizzaga (blade), Thundaga (blade) |
-| Gaia | Spellblade (weapon shop) | 1407 | Holy (blade), Flare (blade), Osmose (blade) |
 | Corneria | Songs (White Magic shop) | 1501 | Sinewy Etude, Swift Song |
 | Pravoka | Songs (White Magic shop) | 1502 | Mighty March, Mana's Paean |
 | Elfheim | Songs (White Magic shop) | 1503 | Hero's Rime |

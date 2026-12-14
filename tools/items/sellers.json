@@ -1,21 +1,9 @@
 [
  {
-  "kind": "blade",
-  "where": "weapon",
-  "ffi_group": 1,
-  "group": 1401
- },
- {
   "kind": "time",
   "where": "black",
   "ffi_group": 5,
   "group": 1301
- },
- {
-  "kind": "blade",
-  "where": "weapon",
-  "ffi_group": 6,
-  "group": 1402
  },
  {
   "kind": "time",
@@ -24,34 +12,16 @@
   "group": 1302
  },
  {
-  "kind": "blade",
-  "where": "weapon",
-  "ffi_group": 11,
-  "group": 1403
- },
- {
   "kind": "time",
   "where": "black",
   "ffi_group": 16,
   "group": 1303
  },
  {
-  "kind": "blade",
-  "where": "weapon",
-  "ffi_group": 18,
-  "group": 1404
- },
- {
   "kind": "time",
   "where": "black",
   "ffi_group": 21,
   "group": 1304
- },
- {
-  "kind": "blade",
-  "where": "weapon",
-  "ffi_group": 22,
-  "group": 1405
  },
  {
   "kind": "time",
@@ -64,12 +34,6 @@
   "where": "black",
   "ffi_group": 29,
   "group": 1306
- },
- {
-  "kind": "blade",
-  "where": "weapon",
-  "ffi_group": 30,
-  "group": 1407
  },
  {
   "kind": "time",

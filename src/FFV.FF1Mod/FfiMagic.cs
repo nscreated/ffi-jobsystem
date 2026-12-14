@@ -61,6 +61,7 @@ public class FfiMagic : MonoBehaviour
             SpellTest.Tick();
             FfiSpellEffects.Ensure();
             FfiBlueMagic.Sync();
+            FfiSpellblade.Sync();
             if (!GameContext.Ffi) return;
             if (!_rows) _rows = Rows();
             if (_rows) FfiBattleEffects.Ensure();

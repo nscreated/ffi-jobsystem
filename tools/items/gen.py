@@ -416,7 +416,11 @@ def weapons():
         for k in STATS: new[k] = fr[k]
         emit("weapon", new)
         WEAPON_LOOK.append((1000 + fid, W_FORMULA[cat]))
-        for g in sorted(WGROUPS.get(num(base, "id"), ())):
+        # group 1 (can hold a Spellblade) follows the weapon's own kind, as in FFV: knives, swords and knight swords
+        # (FFI's categories 5 and 1), never katanas or the rest; the look's other groups (2 = Two-Handed) as before
+        groups_ = set(WGROUPS.get(num(base, "id"), ())) - {1}
+        if cat in ("1", "5"): groups_.add(1)
+        for g in sorted(groups_):
             ROWS["weapon_group"].append(csv_line([next_wg[0], g, 1000 + fid])); next_wg[0] += 1
         fc = FCONT[("2", str(fid))]
         add_content(fc, 2, 1000 + fid)
@@ -957,19 +961,7 @@ def shops():
         if secret in groups:
             groups[secret].sort(key=lambda c: (school(c)[1], c))
             names[secret] = "MSG_FF1_SHOP_TIME"; MESSAGES["MSG_FF1_SHOP_TIME"] = "Time Magic"
-        # Spellblades (FFV's group 4 and ours) up to the town's level, each in the first town that reaches it:
-        # sold by a dark knight in the weapon shop (group BLADE_BASE + 1 + i)
-        if wg:
-            blade_group = BLADE_BASE + 1 + i
-            for a in sorted(V["ability"], key=lambda a: (int(a["ability_lv"]), int(a["id"]))):
-                if a["ability_group_id"] == "4" and ("4", a["id"]) in VCONT and int(a["ability_lv"]) <= lv:
-                    c = int(VCONT[("4", a["id"])]["id"])
-                    if c not in SOLD_BLADES: add(blade_group, c); SOLD_BLADES.add(c)
-            for c, ab, blv, n in MAGIC_BLADES:
-                if blv <= lv and c not in SOLD_BLADES: add(blade_group, c); SOLD_BLADES.add(c)
-            if blade_group in groups:
-                names[blade_group] = "MSG_FF1_SHOP_BLADE"; MESSAGES["MSG_FF1_SHOP_BLADE"] = "Spellblade"
-                SELLERS.append(("blade", "weapon", wg, blade_group))
+        # Spellblades are not sold (user decision 2026-12-13, as FFV): a blade comes with its spell (FfiSpellblade)
         if secret in groups: SELLERS.append(("time", "black", blacks[0], secret))
     # FFV's White and Black spells FFI's shops do not sell: the town of their level (its first list of the school)
     sold = {c for g in groups.values() for c in g}
@@ -1176,7 +1168,6 @@ def write():
     open(DOC, "w", encoding="utf-8").write(doc)
 
 
-SOLD_BLADES = set()
 _mtext = open(MAGIC, encoding="utf-8").read()
 MAGIC_SPELLS = [(int(a), int(b), c, int(d), e) for a, b, c, d, e in
                 re.findall(r'\((\d+), (\d+), \'([WBT])\', (\d), "([^"]+)"\)', _mtext)]
