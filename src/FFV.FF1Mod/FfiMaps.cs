@@ -86,6 +86,8 @@ internal static class FfiMaps
         FfiSysCalls.Ensure();
         FfiRoofs.Tick();
         if (_rows) Messages();
+        FfiSpeakers.Tick();
+        FfiLoadingIcon.Tick();
         if (AutoTest.On) { TestChests(); FfiFlags.TestLog(); TestScript(); FfiVehicles.TestTick(); }
     }
 

@@ -370,7 +370,15 @@ coexistence rules in section 2.
 - Self-test scenarios per region and per boss. **PLANNED**
 
 **7.3 UI polish**
-- Menu skins, and FFI fonts and colours where they fit. **PLANNED**
+- Menu skins, and FFI fonts and colours where they fit. **DONE** (2026-12-13). Checked texture by texture: FFI's
+  and FFV's menu and window graphics are the same pictures (236 shared, identical). What differs, now FFI's in FFI
+  mode:
+  - speaker name plates over story lines: FFI's speaker table (story_cha, 82 lines) goes into FFV's
+    speakerDictionary under our keys (FfiSpeakers; checked: Garland's "???" then "Garland");
+  - the loading icon: FFI's crystal frames loaded into FFV's UI_FF0_LoadingIcon textures in memory
+    (FfiLoadingIcon; the swap is logged, the icon itself not yet caught on screen: short map changes show none).
+  FFI's coloured speaker plates (UI_Common_speaker_c01..14) are not used by any line seen so far; FFI's loading
+  dots (UI_Common_Loading01) have no place in FFV's loading screen.
 
 **7.4 Packaging**
 - Windows extractor, install guide. **PLANNED**
