@@ -469,7 +469,37 @@ def armor_kind(fr, jobs_ffi):
     return "helm" if part == "4" else "gauntlet"
 
 
+def merged_armor():
+    """the merged armor (FFV's row kept): (slot, FFI defense, FFV defense, jobs) for keeping FFI's order"""
+    out = []
+    for fr in FA:
+        name = clean(fname("3", num(fr, "id")))
+        if name not in MERGE["3"]: continue
+        group = num(fr, "equip_job_group_id")
+        _, vr = vrow("3", MERGE["3"][name])
+        jobs = ffi_side(FGROUP.get(group, frozenset()), group) | (VGROUP[num(vr, "equip_job_group_id")] - FFI6)
+        out.append((fr["parts_group_id"], num(fr, "defense"), num(vr, "defense"), frozenset(jobs), num(vr, "id")))
+    return out
+
+
+def keep_order(part, ffi_def, defense, jobs, merged, ladder):
+    """a new piece's defense between the merged pieces of its own FFV ladder (same slot, a job can wear both):
+    above every one FFI makes weaker, below every one FFI makes stronger (Clothes 1 < Leather Armor 4 in FFI; both
+    came out 1). Other families (armlets: low defense, other strengths) are not compared."""
+    ids = {num(r, "id") for r in ladder}
+    near = [(fd, vd) for p, fd, vd, j, vid in merged if p == part and j & jobs and vid in ids]
+    lo = max((vd for fd, vd in near if fd < ffi_def), default=None)
+    hi = min((vd for fd, vd in near if fd > ffi_def), default=None)
+    if hi is not None and defense >= hi: defense = hi - 1
+    if lo is not None and defense <= lo: defense = lo + 1
+    return max(0, defense)
+
+
+ORDER_FIXES = []                                # (name, defense before, after): written to the report
+
+
 def armors():
+    merged = merged_armor()
     for fr in FA:
         fid = num(fr, "id")
         name = clean(fname("3", fid))
@@ -504,6 +534,8 @@ def armors():
             others = frozenset(others) - FFI6
         jobs = set(ffi_side(jobs_ffi, group) | others)
         if pair: ffv_jobs("3", vr, jobs)
+        kept = keep_order(fr["parts_group_id"], num(fr, "defense"), defense, frozenset(jobs), merged, ladder)
+        if kept != defense: ORDER_FIXES.append((name, defense, kept)); defense = kept
         ag, cg, words = resists(fr)
         trig, trig_name = cast_ability(num(fr, "trigger_ability_id"))
         price_ = price(num(fr, "buy"))
@@ -785,6 +817,31 @@ def ffv_rows():
         if (t, vid) in FFV_PRICE: r["buy"] = str(FFV_PRICE[(t, vid)]); r["sell"] = str(FFV_PRICE[(t, vid)] // 2)
         r.update({k: str(v) for k, v in FFV_STATS.get((t, vid), {}).items()})
         ROWS["ffv_weapon" if t == "2" else "ffv_armor"].append(csv_line([r[c] for c in COLS["weapon" if t == "2" else "armor"]]))
+
+# FFV's Optimal (OwnedCharacterClient.SetStrongestEquip) takes the equippable piece with the highest sort_id, not
+# the highest defense or attack (tested 2026-12-13: FFV's Bronze Armor, defense 4, lost to our Clothes, defense 0;
+# Leather Armor won once its sort_id was 1006). FFV numbers its pieces weakest to strongest inside each kind; ours
+# were 1000 + FFI's, above every FFV piece. In FFI mode every weapon and armor (FFV's through FfvWeapon / FfvArmor,
+# swapped back in FFV sessions) gets a sort_id by kind (FFV's order of kinds), then power, then FFV's own order.
+def resort():
+    def parse(line): return next(csv.reader(io.StringIO(line)))
+    for t, power in (("weapon", ("attack",)), ("armor", ("defense", "ability_defense", "evasion_rate"))):
+        cols = COLS[t]; ix = {c: i for i, c in enumerate(cols)}
+        ours = [parse(l) for l in ROWS[t]]
+        over = {int(r[0]): r for r in (parse(l) for l in ROWS["ffv_" + t])}
+        ffv = [over.get(num(r, "id")) or [r[c] for c in cols] for r in V[t] if num(r, "id") > 0]
+        kind = "category_type" if t == "weapon" else "parts_group_id"
+        # FFV's order of kinds: the lowest FFV sort_id of each kind
+        first = {}
+        for r in V[t]:
+            if num(r, "id") > 0: first[r[kind]] = min(first.get(r[kind], 10 ** 9), num(r, "sort_id"))
+        def key(r):
+            return (first.get(r[ix[kind]], 10 ** 8), *[int(r[ix[c]]) for c in power], int(r[ix["sort_id"]]))
+        allr = sorted(ffv + ours, key=key)
+        for n, r in enumerate(allr, 1): r[ix["sort_id"]] = str(n)
+        ROWS[t] = [csv_line(r) for r in ours]
+        ROWS["ffv_" + t] = [csv_line(r) for r in ffv]
+
 
 TIERS = {2: ["Cavern of Earth", "Mount Duergar", "Elven Castle", "Giant's Cave", "Marsh Cave", "Western Keep"],
          3: ["Mount Gulg", "Cavern of Ice", "Citadel of Trials", "Dragon Caves"],
@@ -1181,6 +1238,7 @@ ladder_permissions()
 ffi_prices()
 items()
 ffv_rows()                                   # after items(): FFI-mode consumable prices
+resort()                                     # after ffv_rows(): Optimal goes by sort_id
 item_abilities()
 spells_map()
 chests()

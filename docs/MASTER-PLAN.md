@@ -278,6 +278,13 @@ coexistence rules in section 2.
   fixed Wyrmkiller and Coral Sword Ⅰ, which had lost it with the Rune Blade's look). Blades are not sold: each comes
   with its spell (FFV's spell->blade table; ours linked to Dark / Hold / Quake by `FfiSpellblade`; tested: given
   only spells, the party owns Fire's blade and Dark's / Hold's / Quake's).
+- Optimal (equip menu): FFV's SetStrongestEquip takes the equippable piece with the highest sort_id, not the
+  most defense or attack. Ours were 1000 + FFI's, above every FFV piece, so Optimal never chose a merged or
+  FFV-only piece (playthrough note 2026-12-13: Leather Armor ignored). **DONE** (2026-12-13): in FFI mode every
+  weapon and armor gets a sort_id by kind, then power (`tools/items/gen.py` resort(); FFV's rows through the
+  FFI-mode swap). New pieces also keep FFI's order against the merged pieces of their FFV ladder (Clothes 0 <
+  Leather Armor; Mythril Mail 5 < Iron Armor 6). Tested: Optimal puts Bronze Armor on the Knight and Leather
+  Armor on the Thief.
 - Chest fairness: analysis of what each job finds; FFV-only ladders (plus a Samurai katana ladder) in Melmond /
   Crescent Lake / Gaia shops and in 22 of FFI's 106 gil chests (generated tables in docs/ITEMS.md,
   `FfiItemRows.ChestSwaps`). **DONE**, applied in the chests (5.4).

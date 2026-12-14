@@ -39,7 +39,8 @@
 #   STRONG / CAST apply to a script's battle too).
 # VEHICLE=1004:203:146  put that vehicle on the world map at tile (x, y) once the start map loads (FfiVehicles).
 # GIL=50000  the party's gil after the map loads (shops).
-# GIVE=6059,6052  put these contents (our ids; key items too) in the bag after the map loads.
+# GIVE=6059,6052  put these contents (our ids; key items too) in the bag after the map loads; add ,optimal to then
+#           run the equip menu's Optimal for everyone and log the equipment before and after.
 # FLAGS=S1:7,S4:143,T2:244  set FFI flags (FFI's category and index, FfiFlags) after the map loads.
 # FIRSTJOB=5  switch the first party member to that job after loading (menus open on the first member).
 # STRONG=1  with BATTLE: the party is level 50, 9999 HP, high defense for the battle (adds STRONG to CAST).

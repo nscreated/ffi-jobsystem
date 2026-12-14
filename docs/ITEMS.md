@@ -226,12 +226,12 @@ item:
 
 | Armor | Slot (kind) | FFI defense | Defense / M.def / evasion | Based on | FFI price | Price | Jobs (besides Freelancer) | Effects |
 |---|---|---|---|---|---|---|---|---|
-| Clothes | body (body) | 1 | 1 / 1 / 0 | Leather Armor | 8 | 20 | all |  |
+| Clothes | body (body) | 1 | 0 / 1 / 0 | Leather Armor | 8 | 20 | all |  |
 | White Robe | body (robe) | 24 | 8 / 10 / 0 | Gaia Gear | 25000 | 11000 | White Mage, Geomancer, Bard, Summoner, Time Mage, Chemist, Dancer, Blue Mage, Mime | ½ fire, blocks death, casts Invisira |
 | Black Robe | body (robe) | 24 | 8 / 10 / 0 | Gaia Gear | 25000 | 11000 | Black Mage, Geomancer, Bard, Summoner, Time Mage, Chemist, Dancer, Blue Mage, Mime | ½ ice, blocks slow/stop, casts Blizzara |
 | Leather Armor | body | 4 | 1 / 1 / 0 | FFV's Leather Armor (merged) | 40 | 80 | Thief, Monk, Red Mage, Knight, Ninja, Ranger, Geomancer, Dragoon, Bard, Summoner, Berserker, Samurai, Time Mage, Chemist, Dancer, Blue Mage, Mystic Knight, Beastmaster, Mime |  |
 | Chain Mail | body (heavy) | 15 | 4 / 2 / 0 | Bronze Armor | 65 | 380 | Red Mage, Knight, Dragoon, Berserker, Samurai, Mystic Knight, Mime |  |
-| Mythril Mail | body (heavy) | 18 | 9 / 2 / 0 | Mythril Armor | 6000 | 4800 | Red Mage, Knight, Dragoon, Berserker, Samurai, Mystic Knight, Mime |  |
+| Mythril Mail | body (heavy) | 18 | 5 / 2 / 0 | Mythril Armor | 6000 | 4800 | Red Mage, Knight, Dragoon, Berserker, Samurai, Mystic Knight, Mime |  |
 | Iron Armor | body | 24 | 6 / 2 / 0 | FFV's Iron Armor (merged) | 640 | 500 | Knight, Dragoon, Berserker, Samurai, Mystic Knight, Mime |  |
 | Ice Armor | body (heavy) | 34 | 13 / 2 / 0 | Golden Armor | 30000 | 11000 | Knight, Dragoon, Berserker, Samurai, Mystic Knight, Mime | ½ fire |
 | Flame Mail | body (heavy) | 34 | 13 / 2 / 0 | Golden Armor | 30000 | 11000 | Knight, Dragoon, Berserker, Samurai, Mystic Knight, Mime | ½ ice |
@@ -444,20 +444,20 @@ Merged pieces cost FFI's price; FFV-only pieces cost what an FFI piece of their 
 | Leather Armor | 80 | 70 | FFI's price (merged) |
 | Leather Cap | 50 | 380 | FFI's price (merged) |
 | Leather Shield | 90 | 20 | FFI's price (merged) |
-| Luminous Robe | 4000 | 6400 | power 11 |
+| Luminous Robe | 4000 | 5100 | power 11 |
 | Mythril Hammer | 1050 | 3300 | FFI's price (merged) |
 | Mythril Knife | 450 | 1600 | FFI's price (merged) |
 | Mythril Shield | 590 | 3300 | FFI's price (merged) |
 | Mythril Spear | 790 | 500 | power 30 |
-| Ninja Suit | 3000 | 3700 | power 9 |
+| Ninja Suit | 3000 | 3300 | power 9 |
 | Osafune | 8800 | 2100 | power 51 |
 | Poison Rod | 1500 | 16000 | power 32, within Gaia's 8000-16000, special, at least Gaia's middle plain price 16000 |
 | Power Sash | 4500 | 6200 | power 11, within Crescent Lake's 1650-4800, special |
-| Sage's Surplice | 1000 | 3300 | power 6, within Crescent Lake's 1650-4800, special, at least Crescent Lake's middle plain price 3300 |
+| Sage's Surplice | 1000 | 3700 | power 6, special |
 | Silk Robe | 500 | 1100 | power 4 |
 | Silver Bow | 1500 | 640 | power 38 |
 | Silver Harp | 800 | 200 | power 15, within Melmond's 200-2500 |
-| Silver Plate | 600 | 2300 | power 7 |
+| Silver Plate | 600 | 3100 | power 7 |
 | Spear | 100 | 250 | power 25 |
 | Staff | 200 | 20 | FFI's price (merged) |
 | Thunder Bow | 2500 | 4000 | power 39, within Crescent Lake's 800-4000, special, at least Crescent Lake's middle plain price 4000 |
@@ -470,7 +470,7 @@ Merged pieces cost FFI's price; FFV-only pieces cost what an FFI piece of their 
 ### Shops
 
 FFI's lists with our rows. Time spells (with FFV's Time spells up to the town's level, each in the first
-town) are sold by a magus in the Black Magic shop; songs by
+town) are sold by a magus in the Black Magic shop; Spellblades by a dark knight in the weapon shop; songs by
 a bard in the White Magic shop; summons by a hooded figure in the church. FFV's White / Black spells FFI
 never sold are not sold (decision 7); then the FFV-only ladders.
 

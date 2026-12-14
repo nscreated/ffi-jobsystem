@@ -176,6 +176,19 @@ internal static class FfiMaps
             if (int.TryParse(part, out int id))
                 try { items.AddOwnedItem(id, 1); Plugin.L.LogInfo($"[MAPS] test: gave content {id}"); }
                 catch (Exception e) { Plugin.L.LogWarning($"[MAPS] test give {id}: {e.Message}"); }
+        // GIVE=...,optimal: then the equip menu's Optimal (FFV's SetStrongestEquip) for each party member
+        if (list.Contains("optimal"))
+            try
+            {
+                var jobs = string.Join(" ", Last.Management.UserDataManager.Instance().GetOwnedCharactersClone(false).ToArray()
+                    .Where(c => c != null).Select(c => $"[{c.Id}] job {c.JobId}"));
+                Plugin.L.LogInfo($"[MAPS] test: before Optimal ({jobs}): {StartEquipment.Summary()}");
+                var client = new Last.Management.OwnedCharacterClient();
+                foreach (var c in Last.Management.UserDataManager.Instance().GetOwnedCharactersClone(false))
+                    if (c != null) client.SetStrongestEquip(c.Id);
+                Plugin.L.LogInfo($"[MAPS] test: after Optimal: {StartEquipment.Summary()}");
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[MAPS] test optimal: " + e.Message); }
     }
 
     private static bool _placed;
