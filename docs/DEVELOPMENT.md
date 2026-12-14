@@ -11,7 +11,7 @@ How to work on the mod. The engine itself: docs/ENGINE-NOTES.md. The plan: docs/
 | Steam launch option | `WINEDLLOVERRIDES="winhttp=n,b" %command%` |
 | Game folder | `~/.steam/root/steamapps/common/FINAL FANTASY V PR` (FFI: `FINAL FANTASY PR`, FFIII: `FINAL FANTASY III PR`) |
 | .NET SDK | 10.x, building `net6.0` (BepInEx's bundled runtime) |
-| Repo | `nscreated/ffi-jobsystem` (private) |
+| Repo | `typing-cat/Final-Fantasy-V.I` (renamed 2026-12-13 from `nscreated/ffi-jobsystem`). The plugin id `com.nscreated.ffv.ff1mod` stays: BepInEx names the config file after it, so changing it would orphan players' settings. |
 
 ## BepInEx
 
