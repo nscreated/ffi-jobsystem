@@ -29,7 +29,11 @@ How to work on the mod. The engine itself: docs/ENGINE-NOTES.md. The plan: docs/
 - `extracted/` (gitignored): decompiled interop of FFV and FFI (`ilspycmd -p -o extracted/ffv-interop
   libs/interop/Assembly-CSharp.dll`), master tables, text, AI and map dumps used by the generators and recon.
 - `tools/extractor/` builds `BepInEx/ff1-cache/` from the player's own FFI / FFIII installs (docs/FFI-ASSETS.md).
-  `build.sh` makes the single-file executable `dist/ff1-extract`.
+  `build.sh` makes the single-file executable `dist/ff1-extract`. CI (`.github/workflows/extractor.yml`, run by
+  hand: `gh workflow run extractor.yml`, then `gh run download <id>`) builds the Linux and Windows executables;
+  ship the CI's Linux build (Ubuntu's older glibc). Test the Windows .exe under Proton's own Wine with a throwaway
+  prefix: `WINEPREFIX=<tmp>/wp "<Proton 10.0>/files/bin/wine64" ff1-extract.exe --ffi "Z:<path>" ... --out
+  "Z:<tmp>/out"`, then `wineserver -k` with the same prefix. Checked 2026-12-13: same 4800 files as Linux.
 - `tools/monsters/gen.py`, `tools/magic/gen.py`: generate the monster rows (run by the extractor) and
   `FfiMagicRows.cs`.
 - `tools/recon/`: bundle and interop helpers (list_container, dump_text, members, has_setter, ...).
