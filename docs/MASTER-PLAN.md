@@ -291,13 +291,17 @@ coexistence rules in section 2.
 - People with FFI field sprites: FFI's mo_* bundles loaded whole (`FfiMapObjects`, extractor `mapobject/`) as
   mapobject 1000 + FFI id; plain-message people say FFI's lines (story text as `MSG_FF1_*`). **DONE**
   (2026-12-12; tested in Corneria: sprites walk, a townsperson's line shown). People who talk through a script
-  (110) are silent until 6.3. The party's FFI field sprites in towns: seen working (FieldSprites). **DONE**
+  (110) talk since Phase 6. The party's FFI field sprites in towns: seen working (FieldSprites). **DONE**
 - Doors (type 8, kept with their tile animations) and chests (5.4): **DONE**. Inspected spots (wells, signs,
   gravestones: 64, type 5 with a plain message): **DONE** (2026-12-12; tested: "It's a gravestone." in Crescent
   Lake). Torches, light shafts, glows (types 10 / 11 without a script): FFI's ef_ff1_m_* bundles as mapobject
   1000 + id (FfiMapObjects, with FfiDeps), the five FFV ships through FFV's rows. **DONE** (2026-12-12; test log:
   the torch effect EF_FF1_M_001 is built with FFV's effect shader, as FFV's own EF_FF1_M_002). FFI's warp tiles
-  and forced battles (scripted, type 2), floor damage: **PLANNED** (6.3). FFI has no save points.
+  and forced battles (scripted, type 2): **DONE** in Phase 6 (docs/PLAN-PHASE6.md). Floor damage: **DONE**
+  (2026-12-13): FFI's damage floors (Gurgu Volcano's six floors, the Ice Cavern's B3) use FFI's tile_damage row,
+  1 HP a step, added as row 1001 (FFV's row 1 is 50 HP a step: the first test took the party from full to 1 HP in
+  two steps); tested on both maps by a real step (2 steps = 2 HP each). FFI has no poison floors (its tile_damage
+  has the one row). FFI has no save points.
 
 **5.3 Services**
 - Shops (lists and prices): FFI's lists with our item and spell ids; FFV-only ladders, Spellblade and Mix
@@ -327,7 +331,7 @@ coexistence rules in section 2.
 - FFI chest contents mapped to items, with new treasure flags. **DONE** (2026-12-12): every chest's contents from
   `FfiItemRows.Chests` (our rows; gil through the shop-price curve; the FFV-only pieces in 22 gil chests),
   treasure flag 300 + FFI's (300–812). Tested: a chest gives "The chest contained Clothes!". FFI's 47 scripted
-  chests (guarded or event chests) open without their event until 6.3.
+  chests (guarded or event chests) run their events since Phase 6 (tested: the Marsh Cave's guarded chest).
 
 **5.5 Dungeon encounters**
 - Each dungeon's random battles → FFI monster sets: FFI's 47 dungeon maps name a set (1000 + FFI's) and steps

@@ -119,6 +119,19 @@ internal sealed class AutoTest : MonoBehaviour
         catch (Exception e) { Plugin.L.LogError("[AUTOTEST] could not start: " + e); }
     }
 
+    // the party's field HP (owned characters), for walk tests (damage floors)
+    private static string FieldHp()
+    {
+        try
+        {
+            var hp = new List<string>();
+            foreach (var c in Last.Management.UserDataManager.Instance().GetOwnedCharactersClone(false))
+                if (c?.Parameter != null) hp.Add($"{c.Parameter.CurrentHP}/{c.Parameter.ConfirmedMaxHp()}");
+            return string.Join(" ", hp);
+        }
+        catch (Exception e) { return "? " + e.Message; }
+    }
+
     private static void L(string s) => Plugin.L.LogInfo($"[AUTOTEST {Time.realtimeSinceStartup:F1}] " + s);
 
     public void Update()
@@ -525,7 +538,7 @@ internal sealed class AutoTest : MonoBehaviour
         _player = null;      // a map change makes a new player object
         foreach (var p in Resources.FindObjectsOfTypeAll<Last.Entity.Field.FieldPlayer>())
             if (p != null && p.gameObject.scene.IsValid()) { _player = p; break; }
-        Result($"path: map {_pathFrom} -> {CurMap()} pos {(_player != null ? _player.GetEntityPosition().ToString() : "-")}{_pathLog}");
+        Result($"path: map {_pathFrom} -> {CurMap()} pos {(_player != null ? _player.GetEntityPosition().ToString() : "-")}; party hp {FieldHp()}{_pathLog}");
     }
 
     private int _walkDir;

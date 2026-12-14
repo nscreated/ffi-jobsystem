@@ -339,6 +339,7 @@ internal static class FfiMaps
                     if (k == "name" || v is not JsonValue jv || !jv.TryGetValue<string>(out var asset)) continue;
                     string text = File.ReadAllText(Path.Combine(dir, asset + ".json"));
                     if (k == "entity_default") text = TrimEntities(text, (string)map["name"]!, out _);
+                    if (k == "damage") text = DamageCells(text);
                     if (k == "tilemap") { text = FarGroups(text, pm, cacheDir); FfiRoofs.Note((string)map["name"]!, text); }
                     Put(asset, Text(asset, text));
                 }
@@ -413,6 +414,47 @@ internal static class FfiMaps
         return text;
     }
 
+    // FFI's damage floors (lava): FFI's tile_damage has one row, id 1 = 1 HP a step with sound 5 (ff0_field
+    // "pain_ground", in both games' tables). FFV's own row 1 is far stronger (a test party went from full HP to 1 in
+    // two lava steps, 2026-12-13), so FFI's row is added as 1000 + its id and FFI's damage.json cells point there
+    // (DamageCells). FFV's rows are never touched.
+    internal const int TileDamageBase = 1000;
+    private static readonly string[] FfiTileDamage = { "1,1,0,5" };
+    private static void AddTileDamage(MasterManager mm)
+    {
+        var td = mm.GetList<TileDamage>();
+        if (td == null) return;
+        var ffv = new List<string>();
+        foreach (var kv in td) if (kv.Key < TileDamageBase) ffv.Add($"{kv.Key}: {kv.Value.DamageValue} hp, condition {kv.Value.ConditionId}, se {kv.Value.FieldSeAssetId}");
+        int n = 0;
+        foreach (var line in FfiTileDamage)
+        {
+            var p = line.Split(',');
+            int id = TileDamageBase + int.Parse(p[0]);
+            if (td.ContainsKey(id)) continue;
+            p[0] = id.ToString();
+            td[id] = new TileDamage(string.Join(",", p));
+            n++;
+        }
+        Plugin.L.LogInfo($"[MAPS] tile_damage: {n} FFI row(s) as {TileDamageBase}+ (1 hp a step); FFV's: {string.Join("; ", ffv)}");
+    }
+
+    // a damage.json (Tiled tile layers, cell = tile_damage id): FFI's ids -> ours
+    private static string DamageCells(string text)
+    {
+        var j = JsonNode.Parse(text)!;
+        void Walk(JsonNode? n)
+        {
+            if (n is not JsonObject o) return;
+            if (o["data"] is JsonArray data)
+                for (int i = 0; i < data.Count; i++)
+                    if (data[i] is JsonValue v && v.TryGetValue<int>(out int id) && id > 0) data[i] = TileDamageBase + id;
+            if (o["layers"] is JsonArray layers) foreach (var l in layers) Walk(l);
+        }
+        Walk(j);
+        return j.ToJsonString();
+    }
+
     private static bool AddRows()
     {
         var mm = MasterManager.Instance;
@@ -451,6 +493,7 @@ internal static class FfiMaps
             if (!ms.ContainsKey(id)) { ms[id] = new MapScript(line); nms++; }
         }
         Plugin.L.LogInfo($"[MAPS] {nms} map_script rows (1000 + FFI's)");
+        AddTileDamage(mm);
         var dict = MessageManager.Instance?.GetMessageDictionary();
         if (dict != null) foreach (var (k, v) in FfiMapRows.Messages) if (!dict.ContainsKey(k)) dict[k] = v;
         var c = maps[1002];
