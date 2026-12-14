@@ -1,0 +1,57 @@
+# Builds the asset extractor (tools/extractor/ff1_extract.py) as single-file executables for Linux and Windows.
+# Run it by hand (Actions -> extractor -> Run workflow) or push a tag v*; the executables are the run's artifacts
+# (and, for a tag, files of that tag's release).
+name: extractor
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: ff1-extract-linux
+            file: ff1-extract
+          - os: windows-latest
+            name: ff1-extract-windows
+            file: ff1-extract.exe
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: tools/extractor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install --upgrade pip && python -m pip install UnityPy pillow pyinstaller
+      - name: Build
+        run: |
+          ARGS=()
+          for pkg in UnityPy fmod_toolkit pyfmodex astc_encoder archspec texture2ddecoder etcpak; do
+            if python -c "import importlib.util,sys; sys.exit(0 if importlib.util.find_spec('$pkg') else 1)"; then
+              ARGS+=(--collect-all "$pkg")
+            fi
+          done
+          python -m PyInstaller --onefile --clean --name ff1-extract --paths ../monsters \
+            --hidden-import gen --hidden-import data "${ARGS[@]}" ff1_extract.py
+      - name: Smoke test
+        run: ./dist/${{ matrix.file }} --help
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: tools/extractor/dist/${{ matrix.file }}
+      - name: Attach to the tag's release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: tools/extractor/dist/${{ matrix.file }}

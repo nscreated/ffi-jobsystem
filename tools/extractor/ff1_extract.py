@@ -101,7 +101,8 @@ GPS_ROOT = "Assets/GameAssets/Serial/Res/World/Gps/"
 MAP_ROOT = "Assets/GameAssets/Serial/Res/Map/"
 
 MASTER = "Assets/GameAssets/Serial/Data/Master/"
-MONSTER_TABLES = ["ability", "attribute_group", "condition_group", "content", "encount_area", "encount_area_grid",
+# every table tools/monsters/gen.py reads or writes rows for (its header comes from FFV's)
+MONSTER_TABLES = ["ability", "attribute_group", "command", "command_group", "condition_group", "content", "encount_area", "encount_area_grid",
                   "function_group", "monster", "monster_ai_script", "monster_asset", "monster_party", "monster_set",
                   "species_group"]
 TEXT = "Assets/GameAssets/Serial/Data/Message/system_en.txt"
@@ -110,13 +111,26 @@ TEXT = "Assets/GameAssets/Serial/Data/Message/system_en.txt"
 
 def steam_common_dirs():
     home = os.path.expanduser("~")
-    return [
-        os.path.join(home, ".steam", "root", "steamapps", "common"),
-        os.path.join(home, ".local", "share", "Steam", "steamapps", "common"),
-        os.path.join(home, ".var", "app", "com.valvesoftware.Steam", ".local",
-                     "share", "Steam", "steamapps", "common"),
-        r"C:\Program Files (x86)\Steam\steamapps\common",
+    roots = [
+        os.path.join(home, ".steam", "root"),
+        os.path.join(home, ".local", "share", "Steam"),
+        os.path.join(home, ".var", "app", "com.valvesoftware.Steam", ".local", "share", "Steam"),
+        r"C:\Program Files (x86)\Steam",
+        r"C:\Program Files\Steam",
     ]
+    dirs = [os.path.join(r, "steamapps", "common") for r in roots]
+    # other Steam libraries (a second drive): steamapps/libraryfolders.vdf lists them as "path" "<folder>"
+    for r in roots:
+        vdf = os.path.join(r, "steamapps", "libraryfolders.vdf")
+        try:
+            with open(vdf, encoding="utf-8", errors="replace") as f:
+                for lib in re.findall(r'"path"\s+"([^"]+)"', f.read()):
+                    d = os.path.join(lib.replace("\\\\", "\\"), "steamapps", "common")
+                    if d not in dirs:
+                        dirs.append(d)
+        except OSError:
+            pass
+    return dirs
 
 
 def detect(dirname):
