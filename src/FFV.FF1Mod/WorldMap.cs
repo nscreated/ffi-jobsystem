@@ -1,3 +1,4 @@
+using HarmonyLib;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -133,17 +134,14 @@ internal sealed class WorldMap : MonoBehaviour
         return true;
     }
 
-    // FFV draws a map point's icon only once the place is visited (GpsPoint.IsTraverse, from its map flag).
-    // FFI's towns cannot be entered yet, so FFI's points (ids > PointBase) are shown as visited when the
-    // full-screen map opens. FFV's own points are left as they are.
-    private static void PatchMapMenu()
+    // A map point's icon shows once the place is visited: GpsPoint.IsTraverse = MapUIManager.GetGpsPointFlag(map_flag),
+    // which reads the scenario flag space (ScenarioFlag1 index = map_flag; ScenarioFlag3 n is index 512 + n, probed).
+    // FFI's map entry scripts set FFI's ScenarioFlag4 133-159 (map_flag 901-927 = 768 + n), which FfiFlags moves
+    // to our ScenarioFlag3 n: so our points carry map_flag 512 + n, and FFI's own scripts mark places visited.
+    private static int MapFlag(int ffi)
     {
-        var h = new HarmonyLib.Harmony("ffv.ff1mod.worldmap.gps");
-        var prefix = new HarmonyLib.HarmonyMethod(typeof(WorldMap).GetMethod(nameof(ShowPrefix),
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static));
-        foreach (var m in typeof(GpsMenuUIManager).GetMethods())
-            if (m.Name == "Show" && m.GetParameters().Any(p => p.ParameterType == typeof(Last.UI.GpsData)))
-                h.Patch(m, prefix: prefix);
+        int n = ffi - 768;
+        return n >= 128 && n < 192 ? 512 + n : 0;
     }
 
     // FFV caches gps row 1 for map 1001 during map setup (CacheGpsData(IMapAccessor, MapModel); it does not find our
@@ -174,14 +172,6 @@ internal sealed class WorldMap : MonoBehaviour
         catch (Exception e) { Plugin.L.LogWarning("[WORLD] gps cache: " + e.Message); }
     }
 
-    private static void ShowPrefix(Last.UI.GpsData gpsData)
-    {
-        var pts = gpsData?.GpsPoints;
-        if (pts == null) return;
-        foreach (var p in pts)
-            if (p != null && p.Id > PointBase && !p.IsTraverse) p.IsTraverse = true;
-    }
-
     // Adds FFI's world-map points and their areas (names into the message dictionary). Returns the count.
     private static int AddPoints(Last.Data.Master.MasterManager mm)
     {
@@ -206,7 +196,7 @@ internal sealed class WorldMap : MonoBehaviour
             }
             int pid = PointBase + (int)p["id"]!;
             pts[pid] = new Last.Data.Master.GpsPoint(
-                $"{pid},{Area("area_id")},{Area("parent_area_id")},{(int)p["pos_x"]!},{(int)p["pos_y"]!},{(int)p["icon_type"]!},0,{(int)p["display_flag"]!}");
+                $"{pid},{Area("area_id")},{Area("parent_area_id")},{(int)p["pos_x"]!},{(int)p["pos_y"]!},{(int)p["icon_type"]!},{MapFlag((int)p["map_flag"]!)},{(int)p["display_flag"]!}");
             n++;
         }
         Plugin.L.LogInfo($"[WORLD] map points: {n} ({string.Join(", ", names)})");
@@ -224,7 +214,7 @@ internal sealed class WorldMap : MonoBehaviour
         if (!On) return;
         try { IL2CPPChainloader.AddUnityComponent<WorldMap>(); }
         catch (Exception e) { Plugin.L.LogError("[WORLD] could not start: " + e); }
-        try { PatchMapMenu(); PatchGpsCache(); }
+        try { PatchGpsCache(); }
         catch (Exception e) { Plugin.L.LogError("[WORLD] map menu patch failed: " + e); }
     }
 

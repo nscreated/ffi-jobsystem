@@ -169,8 +169,13 @@ coexistence rules in section 2.
 **3.2 Navigation UI**
 - Minimap shows FFI's world. **DONE**
 - Full-screen map with FFI's 33 town and dungeon icons and names. **DONE**
-- Minimap icons. **PLANNED** (they come from map entrances, 3.3)
-- Icons revealed as places are visited, instead of all shown. **PLANNED** (needs FFI flags, 6.2)
+- Minimap icons: FFI's shop and inn markers on town minimaps (object type 18, kept since 5.2). **DONE** (checked
+  in Cornelia 2026-12-13). The world minimap shows the party only, as FFV's does.
+- Icons revealed as places are visited, instead of all shown. **DONE** (2026-12-13): a point shows when
+  GetGpsPointFlag(map_flag) is set, read from the scenario flag space (ScenarioFlag3 n = index 512 + n, probed).
+  FFI's map entry scripts set their place's ScenarioFlag4 133–159, moved to our ScenarioFlag3 (FfiFlags), so
+  our points carry map_flag 512 + n. Checked: walking through Castle Cornelia sets it; with Castle Cornelia and
+  Cornelia visited the full-screen map lists and shows exactly those two.
 
 **3.3 Entrances**
 - Map-change entities from the world map into FFI towns and dungeons, and between their floors: FFI's type-3
