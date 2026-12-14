@@ -152,7 +152,7 @@ for _s in _sellers_in:
         reach = _reach(_blocked | {(r, c)})
         if (_needed - {(r, c)}) <= reach and (r + 1, c) in reach: _ok.append((r, c)); break
     if _s["where"] == "church":
-        # FFI's churches are one aisle wide: the hooded figure stands beside the aisle (on a pew tile), and the
+        # FFI's churches are one aisle wide: the summoner stands beside the aisle (on a pew tile), and the
         # player talks to them from the aisle, two tiles below the priest's talk tile
         _ok = [(r, c) for r in range(_cy + 3, _H) for c in (_cx + 1, _cx - 1)
                if _d[r * _w + c] != 0 and (r, _cx) in _seen and (r, _cx) not in _busy and (r, c) not in _busy][:1]
@@ -238,10 +238,10 @@ CHURCH_HINTS = [
     "Some spells are never sold in any shop. Where do mages learn them, then?",
     "Have you ever wondered why Time Magic is so hard to find in the shops?",
     "Have you noticed the mage in the corner of the Black Magic shop? I wonder what they sell.",
-    "Why would a dark knight linger in a weapon shop, unless steel is not all they have to offer?",
+    "A mystic knight's blade drinks the spells the party knows. Learn a spell, and the blade learns it too.",
     "A bard keeps company with the White Magic shop. Do they sing for coin, or teach?",
-    "There is a hooded one who prays in the pews, though not, I think, to any god of mine.",
-    "The hooded one sells only the gentler names. The mighty ones must be earned, not bought.",
+    "There is an old wizard who sits in the pews, though not, I think, to pray to any god of mine.",
+    "The old wizard sells only the gentler names. The mighty ones must be earned, not bought.",
     "There is a prayer that mends every wound and every ailment at once, though only for one soul at a time.",
     "Darken a foe's eyes and its blows go astray. Some black mages can darken a whole crowd at once.",
     "Before you climb to the dragons, ask the mages of Crescent Lake about a trick of shadows.",

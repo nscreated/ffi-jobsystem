@@ -323,7 +323,7 @@ coexistence rules in section 2.
   not sold (2026-12-13): a blade comes with its spell, as in FFV (`FfiSpellblade`, docs/ITEMS.md decision 5).
 - Special sellers (docs/ITEMS.md decision 7): a magus sells Time Magic in the Black Magic shop (groups
   1301–1307), a bard songs in the White Magic shop
-  (1501+), a hooded figure summons in the church (1601+); FFV's White / Black spells FFI never sold join the
+  (1501+), an old wizard (FFI's sprite; was a hooded figure) summons in the church (1601+); FFV's White / Black spells FFI never sold join the
   town of their level. **DONE** (2026-12-12): tools/items/gen.py writes the lists and sellers.json,
   tools/maps/gen.py places each seller (FfiMapRows.Sellers), FfiMaps.Sellers adds them. Tested in Corneria:
   each of the four opens its list (Time Magic, Spellblade, Songs, Summons). Summoner (2026-12-13, user's

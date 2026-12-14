@@ -1048,7 +1048,7 @@ def shops():
         names[g] = "MSG_FF1_SHOP_SONG"; MESSAGES["MSG_FF1_SHOP_SONG"] = "Songs"
     for i, t in enumerate(TOWNS):
         if SONG_BASE + 1 + i in groups: SELLERS.append(("song", "white", t[5][0], SONG_BASE + 1 + i))
-    # summons Lv. 1-3: a hooded figure in the church of the town SUMMON_TOWNS names for their level
+    # summons Lv. 1-3: an old wizard (FFI's mapobject 28) in the church of the town SUMMON_TOWNS names for their level
     for a in V["ability"]:
         if a["ability_group_id"] != "5" or ("4", a["id"]) not in VCONT: continue
         c = int(VCONT[("4", a["id"])]["id"]); lv = int(a["ability_lv"])
@@ -1210,8 +1210,8 @@ def write():
     for n, a, b, why in sorted(PRICE_REPORT): lines.append(f"| {n} | {a} | {b} | {why} |")
     lines += ["", "### Shops", "",
               "FFI's lists with our rows. Time spells (with FFV's Time spells up to the town's level, each in the first",
-              "town) are sold by a magus in the Black Magic shop; Spellblades by a dark knight in the weapon shop; songs by",
-              "a bard in the White Magic shop; summons by a hooded figure in the church. FFV's White / Black spells FFI",
+              "town) are sold by a magus in the Black Magic shop; songs by a bard in the White Magic shop; summons by an",
+              "old wizard in the church. Spellblades are not sold: each comes with its spell. FFV's White / Black spells FFI",
               "never sold are not sold (decision 7); then the FFV-only ladders.", "",
               "| Town | Shop | Group | Sells |", "|---|---|---|---|"]
     for town, kind, g, ns in SHOP_REPORT: lines.append(f"| {town} | {kind} | {g} | {', '.join(ns)} |")

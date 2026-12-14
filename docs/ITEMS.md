@@ -89,7 +89,8 @@ the shops sell. Status per part: MASTER-PLAN Phase 5. FFI's data: `ff1-cache/dat
    - Songs: a bard (FFIII) in the White Magic shop, groups 1501+ (FFV teaches them at pianos). Levels: Sinewy
      Etude and Swift Song 1, Mighty March and Mana's Paean 2, Hero's Rime 3, Requiem 4, Romeo's Ballad 5,
      Alluring Air 6; price `SPELL_PRICE` by level.
-   - Summons: a hooded figure (FFI's mapobject 84) beside the church aisle, groups 1601+: Lv. 1 Corneria,
+   - Summons: an old wizard (FFI's mapobject 28; was the hooded mapobject 84 until 2026-12-13) beside the church
+     aisle, with a scene with the priest at the first talk (FfiSummoner), groups 1601+: Lv. 1 Corneria,
      2 Pravoka, 3 Elfheim. Lv. 1 keep FFV's prices, Lv. 2–3 `SPELL_PRICE` by level. Lv. 4–5 and Bahamut
      are story rewards (Phase 6).
    - FFV's White and Black spells FFI never sold (Libra, Mini, Shell, Reflect, Berserk, Esuna, Poison, Toad,
@@ -470,8 +471,8 @@ Merged pieces cost FFI's price; FFV-only pieces cost what an FFI piece of their 
 ### Shops
 
 FFI's lists with our rows. Time spells (with FFV's Time spells up to the town's level, each in the first
-town) are sold by a magus in the Black Magic shop; Spellblades by a dark knight in the weapon shop; songs by
-a bard in the White Magic shop; summons by a hooded figure in the church. FFV's White / Black spells FFI
+town) are sold by a magus in the Black Magic shop; songs by a bard in the White Magic shop; summons by an
+old wizard in the church. Spellblades are not sold: each comes with its spell. FFV's White / Black spells FFI
 never sold are not sold (decision 7); then the FFV-only ladders.
 
 | Town | Shop | Group | Sells |
