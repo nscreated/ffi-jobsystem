@@ -115,6 +115,7 @@ internal sealed class AutoTest : MonoBehaviour
         bool scripted = RunScript.Value.Length > 0;              // a script's own battle (FfiMaps.TestScript)
         if (Battle.Value > 0 || Walk.Value || scripted) BattleLog.Patch();
         Recon.EncountProbe.PatchSteps();
+        Recon.MusicProbe.Patch();
         if ((scripted || Vehicle.Value.Length > 0) && Trace.Value) ScriptTrace.Patch();
         if (Vehicle.Value.Length > 0) XrefRecon.Run();
         if ((Battle.Value > 0 || scripted || PathEntry.Value.Length > 0) && Cast.Value.Length > 0) SpellTest.Patch(Cast.Value);   // a walk can meet a scene's battle
@@ -142,6 +143,7 @@ internal sealed class AutoTest : MonoBehaviour
 
     public void Update()
     {
+        Recon.PinkProbe.Tick();
         if (On && ShotEvery.Value > 0 && ShotDir.Value.Length > 0 && Time.unscaledTime >= _nextShot)
         {
             _nextShot = Time.unscaledTime + ShotEvery.Value;

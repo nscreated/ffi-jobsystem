@@ -50,13 +50,27 @@ internal static class SaveCheck
         return false;
     }
 
+    private static string? _auto;
     private const int QuickSaveId = 22;   // 21 = Autosave, 22 = Quick Save (SuspendedSlot), 1..20 = files
 
     // the load re-reads the slot from disk by id: once Load Game is chosen, the Quick Save's decrypted text
     // becomes the kept save (the file is only read)
     private static void DecryptPost(ref string __result)
     {
+        // SAVELOAD=auto: the player's autosave (slot 21, read at boot) stands in for whichever save the title loads
+        if (AutoTest.SaveLoad.Value == "auto" && __result != null)
+        {
+            if (__result.StartsWith("{\"id\":21,")) { _auto = __result; return; }
+            if (_titleKeysAt < 0 || _auto == null || !__result.StartsWith("{\"id\":") || !__result.Contains("userData")) return;
+            var a = System.Text.Json.Nodes.JsonNode.Parse(_auto)!;
+            a["id"] = System.Text.Json.Nodes.JsonNode.Parse(__result)!["id"]!.GetValue<int>();
+            __result = a.ToJsonString();
+            Plugin.L.LogInfo($"[SAVECHECK] the autosave stands in for slot {a["id"]} ({__result.Length} chars)");
+            if (!_fromFile) { _fromFile = true; _phase = 2; _at = -1f; }   // no save-and-reload round of its own
+            return;
+        }
         if (_titleKeysAt < 0 || __result == null || !__result.StartsWith("{\"id\":" + QuickSaveId + ",")) return;
+        if (AutoTest.SaveLoad.Value == "slot") return;   // SAVELOAD=slot: the player's own save, loaded as it is
         var j = System.Text.Json.Nodes.JsonNode.Parse(System.IO.File.ReadAllText(AutoTest.SaveLoad.Value))!;
         j["id"] = QuickSaveId;
         __result = j.ToJsonString();
@@ -167,7 +181,8 @@ internal static class SaveCheck
 
     private const int Slot = 19;
 
-    // a fresh boot (AutoTest SaveLoad = a file SaveKeep wrote in an earlier run): at the title, instead of New Game,
+    // a fresh boot (AutoTest SaveLoad = a file SaveKeep wrote in an earlier run, or "slot": the newest save on disk
+    // as it is, read only): at the title, instead of New Game,
     // the title's own Load; the slots as the game read them are logged (a slot it cannot list shows "corrupted")
     internal static bool LoadAtTitle => On && (AutoTest.SaveLoad?.Value ?? "").Length > 0;
     private static bool _fromFile;

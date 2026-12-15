@@ -125,6 +125,12 @@ internal static class FfiMusic
                     if (p == null) continue;
                     var a = p.asset;
                     sb.Append($" [{i}] {a?.masterId} {a?.assetName}{(p.IsPaused() ? " paused" : "")}{(p.IsFinished() ? " finished" : "")}");
+                    try
+                    {
+                        var pi = p.TryCast<Last.Management.Audio.PlayInstance>();
+                        if (pi != null) sb.Append($" {pi.state} t {pi.GetElapsedTime():F1}/{pi.GetPlayLength():F1}{(pi.sead == null ? " no sead" : "")}{(pi.isRequestSuspend ? " suspend" : "")}");
+                    }
+                    catch { }
                 }
             return sb.ToString();
         }

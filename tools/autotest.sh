@@ -31,6 +31,8 @@
 #           Save runs, the save it would write is checked and loaded back. Without it, tests never save.
 #           SAVEKEEP=<file> also writes that save (JSON) outside the game's save folder; a later run with
 #           SAVECHECK=true SAVELOAD=<file> loads it at the title of a fresh boot instead of New Game.
+#           SAVECHECK=true SAVELOAD=slot loads the newest save on disk as it is (the player's own; writes stay blocked).
+#           SAVECHECK=true SAVELOAD=auto loads the autosave (read only).
 # TITLECONFIG=true  open the title's Options config window instead of New Game (and stay there)
 # GAMESWITCH=FFV  [Game] Current for this run only (the live value comes back after it)
 # STALL=90  end the run (with a screenshot under SHOT=1) when the game log has been silent this long: a stalled
