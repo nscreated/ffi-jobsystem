@@ -26,8 +26,8 @@ namespace FFV.FF1Mod;
 // own files). Row 1001: area of FFV's world, no map script (see MapRow), FFI's world theme; random battles only with FFI's
 // monsters ([Monsters] Ffi = On: FFI's encounter grid and steps), otherwise none (steps 30000).
 // Trimmed for now (no towns, no story): the package keeps no event entities / scripts, and the default
-// entities drop object types 3 and 11 (see TrimEntities); buildings get FFI sprites (Buildings). The
-// Corneria bridge is shown built.
+// entities drop object types 3 and 11 (see TrimEntities); buildings get FFI sprites (Buildings). Without FFI's
+// story the Corneria bridge is shown built; with it, FFI's flags build it.
 // Start: map 1001, FFI's start point, object_id 2 = outside Corneria (StartMap reads MapId / StartPoint).
 // Test: tools/autotest.sh (AutoTest) reports "loaded map=1001 ... gps ... id=1001".
 internal sealed class WorldMap : MonoBehaviour
@@ -332,7 +332,9 @@ internal sealed class WorldMap : MonoBehaviour
                 text = FfiVehicles.RemapTargets(text, out int remapped);
                 Plugin.L.LogInfo($"[VEHICLES] world objects: {remapped} vehicle id lists in FFV's ids");
             }
-            if (name == "tilemap") text = FarToOwnGroup(FinalFrames(RenameTileset(text), bridge, "bridge"));
+            // the bridge: built only without FFI's story; with it, FFI's own state (unbuilt until ScenarioFlag1 6, then
+            // sc_map_10010 cues its tile animation and ev_e_0006+ show the drawbridge object; issue #7)
+            if (name == "tilemap") text = FarToOwnGroup(FfiMaps.On ? RenameTileset(text) : FinalFrames(RenameTileset(text), bridge, "bridge"));
             if (name == "transportation") { _transport = text; text = FfiMaps.On ? FfiVehicles.Transport(text, false) : PadTransportation(text); }
             if (name == "encount_grid") text = EncounterCells(text);
             if (name == "attribute" && FfiMaps.On) text = FfiVehicles.Attributes(text);
@@ -454,11 +456,12 @@ internal sealed class WorldMap : MonoBehaviour
     //   0 entry points, 1 tile-animation areas (bridge, canal, rotting earth: without them those tiles
     // cycle through all frames), 19 building collisions, 20 teleport points.
     private static readonly HashSet<int> Dropped = new() { 3, 11 };
-    // FFI building objects: mapobject asset id -> sprite bundle (FFI mapobject 163..168).
+    // FFI building objects: mapobject asset id -> sprite bundle (FFI mapobject 163..168, 194).
     private static readonly Dictionary<int, string> BuildingBundle = new()
     {
         [163] = "mo_ff1_b030_c00", [164] = "mo_ff1_b031_c00", [165] = "mo_ff1_b032_c00",
         [166] = "mo_ff1_b033_c00", [167] = "mo_ff1_b034_c00", [168] = "mo_ff1_b035_c00",
+        [194] = "mo_ff1_b036_c00",                                               // Corneria's drawbridge (ev_e_0006+)
     };
     private sealed class Building { public string Name, Bundle; public Vector2 Expected; public Sprite Sprite; public FieldMapObjectDefault Entity; }
     private static readonly List<Building> _buildings = new();

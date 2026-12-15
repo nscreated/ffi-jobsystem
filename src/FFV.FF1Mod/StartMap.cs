@@ -40,6 +40,8 @@ internal static class StartMap
         try
         {
             if (scene.name == "TitleScreen" && Mode == "WorldMap" && !_written) Write();
+            if (scene.name == "FieldMap" && !FieldLoaded && AutoTest.On)
+                FfiFlags.TestSet(AutoTest.Flags?.Value ?? "");   // test FLAGS before the start map's entry script runs
             if (scene.name == "FieldMap") FieldLoaded = true;
         }
         catch (Exception e)

@@ -41,7 +41,9 @@
 # GIL=50000  the party's gil after the map loads (shops).
 # GIVE=6059,6052  put these contents (our ids; key items too) in the bag after the map loads; add ,optimal to then
 #           run the equip menu's Optimal for everyone and log the equipment before and after.
-# FLAGS=S1:7,S4:143,T2:244  set FFI flags (FFI's category and index, FfiFlags) after the map loads.
+# FLAGS=S1:7,S4:143,T2:244  set FFI flags (FFI's category and index, FfiFlags) when the field first loads (before the
+#              start map's entry script, which picks entity sets by flags) and again after the map loads. On the world map
+#              use STARTPOINT=2 too: the skipped opening ends by setting ev_e_0005 (the unbuilt bridge) over them.
 # FIRSTJOB=5  switch the first party member to that job after loading (menus open on the first member).
 # STRONG=1  with BATTLE: the party is level 50, 9999 HP, high defense for the battle (adds STRONG to CAST).
 #   CAST tokens: WEAK (enemies start at 1 HP, no defense or evasion), STRONG, ST<n> (allies start with condition n, e.g. ST9,ST6 = blind, mute; ST11/1 = only the

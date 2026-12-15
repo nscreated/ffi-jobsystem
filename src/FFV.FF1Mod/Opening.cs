@@ -29,7 +29,7 @@ namespace FFV.FF1Mod;
 //   - sound: PlaySE n -> 1000 + n, se_asset rows naming FFI's sounds in FFV's own ff1_se bundle
 //   - the crystal effect: entity 144 (screen effect, FFI mapobject 184 = ef_ff1_e_015) -> mapobject 1184, FFI's
 //     effect bundle from ff1-cache/opening (FfiEffect)
-//   - entity set ev_e_0005 (set at the end) without FFI's "bridge not built" block (the mod shows it built)
+//   - entity set ev_e_0005 (set at the end); without FFI's towns its "bridge not built" block goes (bridge shown built)
 // Skip: a key bar entry "Skip" while the opening plays; the skip key (Done: Tab / Triangle / Y, as on FFI's
 // new-game screen)
 // jumps the script to its own ending (the part that places the party, plays the world theme and fades in).
@@ -135,12 +135,15 @@ internal static class Opening
         Add(Ins("Jump", new[] { EndAddress }));
     }
 
-    // FFI's ev_e_0005 without the "bridge not passable" collision (object type 19 at the bridge)
+    // FFI's ev_e_0005. Without FFI's story (FfiMaps off) the bridge is shown built (WorldMap), so its "bridge not
+    // passable" collision (object type 19) goes; with the story the bridge is FFI's: unbuilt until ScenarioFlag1 6
+    // (issue #7), so the collision stays.
     internal static string Entities(string dir)
     {
         string file = Path.Combine(dir, "Map_10010", EntitySet + ".json");
         if (!File.Exists(file)) return null;
         var js = JsonNode.Parse(File.ReadAllText(file))!;
+        if (FfiMaps.On) return js.ToJsonString();
         foreach (var layer in js["layers"]!.AsArray())
         {
             var objs = layer!["objects"]?.AsArray();
