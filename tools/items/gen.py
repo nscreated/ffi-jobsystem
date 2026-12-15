@@ -832,8 +832,12 @@ def resort():
         first = {}
         for r in V[t]:
             if num(r, "id") > 0: first[r[kind]] = min(first.get(r[kind], 10 ** 9), num(r, "sort_id"))
+        # Armor: kind (= slot) first, then power. Weapons all share one hand slot, so a job that can wield
+        # several kinds must see attack first: kind first made a weak hammer outrank Masamune (issue #4).
         def key(r):
-            return (first.get(r[ix[kind]], 10 ** 8), *[int(r[ix[c]]) for c in power], int(r[ix["sort_id"]]))
+            k = first.get(r[ix[kind]], 10 ** 8)
+            pw = [int(r[ix[c]]) for c in power]
+            return (*pw, k, int(r[ix["sort_id"]])) if t == "weapon" else (k, *pw, int(r[ix["sort_id"]]))
         allr = sorted(ffv + ours, key=key)
         for n, r in enumerate(allr, 1): r[ix["sort_id"]] = str(n)
         ROWS[t] = [csv_line(r) for r in ours]

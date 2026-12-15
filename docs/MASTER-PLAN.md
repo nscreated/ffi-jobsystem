@@ -291,6 +291,9 @@ coexistence rules in section 2.
   FFI-mode swap). New pieces also keep FFI's order against the merged pieces of their FFV ladder (Clothes 0 <
   Leather Armor; Mythril Mail 5 < Iron Armor 6). Tested: Optimal puts Bronze Armor on the Knight and Leather
   Armor on the Thief.
+  Issue #4 (2026-12-15): weapons all go in one hand slot, so kind-first let a weak hammer outrank Masamune for
+  jobs that wield several kinds. Weapons now sort by attack first, kind second (0 inversions over all 22 jobs);
+  armor stays slot first, then defense.
 - Chest fairness: analysis of what each job finds; FFV-only ladders (plus a Samurai katana ladder) in Melmond /
   Crescent Lake / Gaia shops and in 22 of FFI's 106 gil chests (generated tables in docs/ITEMS.md,
   `FfiItemRows.ChestSwaps`). **DONE**, applied in the chests (5.4).
