@@ -102,7 +102,7 @@ MAP_ROOT = "Assets/GameAssets/Serial/Res/Map/"
 
 MASTER = "Assets/GameAssets/Serial/Data/Master/"
 # every table tools/monsters/gen.py reads or writes rows for (its header comes from FFV's)
-MONSTER_TABLES = ["ability", "attribute_group", "command", "command_group", "condition_group", "content", "encount_area", "encount_area_grid",
+MONSTER_TABLES = ["ability", "attribute_group", "command", "command_group", "condition_group", "content", "encount_area", "encount_area_grid", "exp_table",
                   "function_group", "monster", "monster_ai_script", "monster_asset", "monster_party", "monster_set",
                   "species_group"]
 TEXT = "Assets/GameAssets/Serial/Data/Message/system_en.txt"

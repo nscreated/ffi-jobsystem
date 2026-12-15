@@ -83,8 +83,10 @@ internal sealed class WorldMap : MonoBehaviour
     internal const int MapScriptId = 1051;
     private const string MapScriptRow = "1051,sc_map_10010";
     // encounters: without FFI monsters none (steps 30000, FFV's grid 1); with [Monsters] Ffi = On FFI's own
-    // world encounters: FFI's steps (150-200, -5) and grid 11 (FFI's grid 1 under a new id, FfiMonsters)
-    private static string Steps => FfiMonsters.On ? "150,200,5" : "30000,30000,0";
+    // world encounters: FFI's steps and grid 11 (FFI's grid 1 under a new id, FfiMonsters). FFI's range is 150-200,
+    // but the counter grows by the terrain's subtract_steps (FFI's foot_information 6, FFV's 5; the map row's value
+    // is not used), so 5/6 of it keeps FFI's ~25-33 steps between battles (issue #14b)
+    private static string Steps => FfiMonsters.On ? "125,167,5" : "30000,30000,0";
     private static int EncounterGrid => FfiMonsters.On ? 6 : 1;
     private const string GpsRow = "{0},{0},{0}," + GpsGroup + ",gps_overlay_1,gps_screen_1,256,256";
     // minimap images: FFI's, in a path-table group of their own (FFV's world1 stays as it is)

@@ -14,8 +14,8 @@ Design (docs/ITEMS.md, section 2):
     and FFI's own element, slayer, resistances and spell; FFV's own effects on the copied row are cleared.
   * attack: rank among all FFI weapons -> the same rank among all FFV weapons (FFI's order across kinds kept);
     the kind decides only which FFV piece it looks and hits like.
-  * prices: through the monster gil curve (tools/monsters/gen.py maps FFI gil to FFV gil by rank): a piece costs
-    20 x curve(FFI price / 20), so it takes about as many fights to buy as in FFI.
+  * prices: FFI's own (monsters drop FFI's gil too, tools/monsters/gen.py), so a piece takes as many fights to
+    buy as in FFI.
   * who equips: FFI's classes -> their FFV jobs, plus FFV's own rule for that kind of equipment (FFV's job group
     for its swords, helms ...); FFI's "every class" stays every job.
   * consumables FFV also has (same name) are FFV's own rows (Mix, Pharmacology and !Drink key on FFV's ids);
@@ -78,14 +78,11 @@ def at_q(q, pool, log=False):
     return a + (b - a) * f
 
 
-# the monster gil curve: regular monsters' gil, FFI -> FFV, by rank in log space (as tools/monsters/gen.py)
-_FG = [int(r["gill"]) for r in table("ffi", "monster") if r["boss"] == "0" and int(r["gill"] or 0) > 0]
-_VG = [int(r["gill"]) for r in table("ffv", "monster") if r["boss"] == "0" and int(r["gill"] or 0) > 0]
-
-
+# Prices are FFI's own (issue #5, 2026-12-14). They went through the monster gil curve (FFI gil -> FFV gil by rank),
+# which bent FFI's ratios: Potion 40 and Sleeping Bag 50 both cost 70, Hi-Potion 150 cost 400 and 200 cost 400
+# too. Monster gil is FFI's own as well now (tools/monsters/gen.py), so FFI's economy holds as it was.
 def price(ffi_buy):
-    if ffi_buy <= 2: return ffi_buy                      # FFI's "not for sale" marker stays
-    return nice_price(20 * at_q(mid_rank(ffi_buy / 20, _FG), _VG, log=True))
+    return ffi_buy
 
 
 def nice_price(v):

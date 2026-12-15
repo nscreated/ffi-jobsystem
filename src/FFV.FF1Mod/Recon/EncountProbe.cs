@@ -1,0 +1,61 @@
+using System.Collections.Generic;
+using System.Linq;
+using Last.Data.Master;
+using Last.Management;
+using Last.Map;
+using HarmonyLib;
+
+namespace FFV.FF1Mod.Recon;
+
+/// <summary>Test only: how FFV's engine turns a monster set's rates into a party. For each set listed in the
+/// file tmp/enc_probe (ids, one line, comma-separated), every draw 0..EncountRondomMax-1 goes through
+/// EncountTable.GetFractionNumber / GetEncountData; the log gives each party's share.</summary>
+internal static class EncountProbe
+{
+    private static int _last = -1, _checks;
+    /// <summary>Test only (file tmp/enc_steps): logs EncounterLot's counter at each step check.</summary>
+    internal static void PatchSteps()
+    {
+        if (!AutoTest.On || !System.IO.File.Exists("/home/jeff/.claude/jobs/92afb078/tmp/enc_steps")) return;
+        var h = new Harmony(Plugin.Guid + ".encsteps");
+        h.Patch(AccessTools.Method(typeof(EncounterLot), nameof(EncounterLot.CheckEncount)),
+            postfix: new HarmonyMethod(typeof(EncountProbe), nameof(After)));
+        Plugin.L.LogInfo("[ENCSTEPS] on");
+    }
+    private static void After(EncounterLot __instance, bool __result)
+    {
+        int mc = __instance.moveCounter;
+        if (mc == _last && !__result) return;
+        _last = mc; _checks++;
+        var r = __instance.stepsRange;
+        Plugin.L.LogInfo($"[ENCSTEPS] check {_checks} move {mc} subtract {__instance.subtractSteps} range {r.Min}-{r.Max} -> {__result}");
+    }
+
+    internal static void Run()
+    {
+        const string f = "/home/jeff/.claude/jobs/92afb078/tmp/enc_probe";
+        if (!AutoTest.On || !System.IO.File.Exists(f)) return;
+        var mm = MasterManager.Instance;
+        int max = EncounterLot.EncountRondomMax;
+        Plugin.L.LogInfo($"[ENCPROBE] EncountRondomMax {max}");
+        foreach (var s in System.IO.File.ReadAllText(f).Split(',').Select(x => x.Trim()).Where(x => x.Length > 0))
+        {
+            var set = mm.GetData<MonsterSet>(int.Parse(s));
+            if (set == null) { Plugin.L.LogInfo($"[ENCPROBE] set {s} missing"); continue; }
+            var t = EncountTable.Create(set);
+            var fr = new List<string>();
+            foreach (var kv in t.fractionDic) fr.Add($"{kv.Key}:{kv.Value}");
+            var tally = new Dictionary<int, int>();
+            int n = System.Math.Max(max, 1);
+            for (int v = 0; v < n; v++)
+            {
+                int idx = t.GetFractionNumber(v);
+                var p = t.GetEncountData(idx);
+                int id = p == null ? -1 : p.Id;
+                tally[id] = tally.GetValueOrDefault(id) + 1;
+            }
+            Plugin.L.LogInfo($"[ENCPROBE] set {s} fractions [{string.Join(" ", fr)}] -> " +
+                string.Join(" ", tally.OrderBy(kv => kv.Key).Select(kv => $"{kv.Key}:{100.0 * kv.Value / n:0.0}%")));
+        }
+    }
+}

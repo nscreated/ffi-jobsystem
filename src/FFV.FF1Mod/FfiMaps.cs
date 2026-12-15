@@ -221,7 +221,7 @@ internal static class FfiMaps
         try { map = UserDataManager.Instance().CurrentMapId; } catch { return; }
         if (map < 1001 || UnityEngine.Object.FindObjectOfType<FieldMap>() == null) return;
         if (_seenMap < 0 && AutoTest.StartMap > 0 && map != AutoTest.StartMap) return;      // the start map first
-        if (_seenMap < 0) { _seenMap = Time.unscaledTime; FfiFlags.TestSet(AutoTest.Flags?.Value ?? ""); TestGil(); TestGive(); FfiVehicles.TestPut(AutoTest.Vehicle?.Value ?? "", map); }
+        if (_seenMap < 0) { _seenMap = Time.unscaledTime; FfiFlags.TestSet(AutoTest.Flags?.Value ?? ""); TestGil(); TestGive(); Recon.EncountProbe.Run(); FfiVehicles.TestPut(AutoTest.Vehicle?.Value ?? "", map); }
         string name = AutoTest.RunScript?.Value ?? "", at = AutoTest.RunAt?.Value ?? "";
         if (!_placed && Time.unscaledTime - _seenMap >= 2f) { _placed = true; TestPlace(at); }
         if (name.Length == 0) { if (at.Length == 0 || _placed) _ran = true; return; }

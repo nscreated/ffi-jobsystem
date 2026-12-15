@@ -27,6 +27,7 @@ import collections, csv, io, json, math, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from data import table, by_id, text, ai_scripts, acts  # noqa: E402
+import party_model  # noqa: E402
 
 # ---- id ranges for everything added (FFV's own max ids in brackets) ----
 IDS = dict(
@@ -154,6 +155,20 @@ def qmap(v, src, dst, log=False):
     return at_q(mid_rank(v, src), dst, log)
 
 
+# ---- stage scaling (issue #14, 2026-12-14) ----
+# Rank mapping (qmap per stat) kept each stat's order but bent FFI's proportions: an Ogre had 50x a Goblin's HP
+# (FFI 12.5x) and ~100 damage a hit against a level-3 party. Now a regular monster gets the party level FFI fights
+# it at, L (its EXP x STAGE_B = FFI's EXP to the next level at L). Its HP and attack are solved from a reference
+# party at L in both games (party_model.py: both games' damage formulas, growth and the gear of that point of the
+# game): a fight takes as many rounds and costs as large a share of the party's HP as in FFI. EXP follows FFV's
+# level table: FFI's EXP x (FFV's EXP to the next level / FFI's) at L. Gil is FFI's own (shop prices are FFI's
+# too: tools/items/gen.py). Check: tools/monsters/balance.py.
+STAGE_B = 2.0
+# FFI's bosses: the party level of their story battle (FFI walkthrough levels)
+BOSS_LEVEL = {106: 2, 114: 10, 129: 12, 120: 16, 122: 22, 124: 27, 126: 32, 121: 40, 123: 41, 125: 42, 127: 43,
+              128: 45}
+
+
 def num(r, k):
     try: return int(r.get(k) or 0)
     except ValueError: return 0
@@ -197,6 +212,22 @@ class Gen:
         return out
 
     # ---------- pools ----------
+    def stage_level(self, exp):
+        """the party level FFI fights a monster with this EXP at: its EXP x STAGE_B reaches FFI's EXP to the next level"""
+        fe = self.exp_tables[0]
+        for L in range(1, 98):
+            if fe[L + 1] - fe[L] >= STAGE_B * max(exp, 1): return min(L, 50)
+        return 50                                                           # Warmech's 32000
+
+    def exp_ratio(self, L):
+        fe, ve = self.exp_tables
+        return (ve[L + 1] - ve[L]) / max(fe[L + 1] - fe[L], 1)
+
+    def ffv_count(self, L):
+        """FFV's median hit multiplier (attack_count) of its regular monsters within 3 levels of L"""
+        xs = sorted(num(r, "attack_count") for r in self.vpool[False] if abs(num(r, "lv") - L) <= 3) or [2]
+        return max(1, xs[len(xs) // 2])
+
     def _pools(self):
         vn = {int(r["id"]): clean(self.tv.get(r["mes_id_name"], "")) for r in self.vm}
         seen, v = set(), []
@@ -211,6 +242,8 @@ class Gen:
             seen.add(key); v.append(r)
         self.vpool = {b: [r for r in v if (r["boss"] == "1") == b] for b in (False, True)}
         self.fpool = {b: [r for r in self.fm if (r["boss"] == "1") == b] for b in (False, True)}
+        self.exp_tables = tuple({num(r, "lv"): num(r, "total_exp") for r in table(g, "exp_table")
+                                 if r["type_id"] == "1" and r["group_id"] == "1"} for g in ("ffi", "ffv"))
         # casters: FFV monsters whose AI uses any magic/skill, FFI monsters with any non-attack action
         vsc = {int(r["id"]): r["script_name"] for r in table("ffv", "monster_ai_script")}
         vai = ai_scripts("ffv")
@@ -372,14 +405,17 @@ class Gen:
         fp, vp = self.fpool[boss], self.vpool[boss]
         col = lambda pool, k: [num(r, k) for r in pool]
         q = lambda k, vk=None, log=False: qmap(num(m, k), col(fp, k), col(vp, vk or k), log)
-        hp = q("hp", log=True)
-        dq = mid_rank(num(m, "hp"), col(fp, "hp"))                  # difficulty = HP rank
-        lv = at_q(dq, col(vp, "lv")); mp = at_q(dq, col(vp, "mp"), log=True)
-        atk = q("attack")
-        fpow = [num(r, "attack") * max(num(r, "attack_count"), 1) for r in fp]
-        vpow = [num(r, "attack") * max(num(r, "attack_count"), 1) for r in vp]
-        power = qmap(num(m, "attack") * max(num(m, "attack_count"), 1), fpow, vpow)
-        mult = max(1, min(round(power / max(atk, 1)), max(col(vp, "attack_count"))))
+        dq = mid_rank(num(m, "hp"), col(fp, "hp"))                  # difficulty = HP rank (MP only)
+        mp = at_q(dq, col(vp, "mp"), log=True)
+        # stage scaling (see STAGE_B): the party level L, HP and power from FFI's own numbers
+        lv = BOSS_LEVEL.get(fid) if boss else self.stage_level(num(m, "exp"))
+        lv = lv or self.stage_level(num(m, "exp"))
+        defense = round(q("defense"))
+        hp = party_model.solve_hp(lv, num(m, "hp"), num(m, "defense"), defense)
+        mult = self.ffv_count(lv)                                       # FFV's hit multiplier at this level
+        atk = party_model.solve_attack(lv, num(m, "attack"), num(m, "attack_count"), mult)
+        exp_ = num(m, "exp") * self.exp_ratio(lv)
+        gil_ = num(m, "gill")
         acts_ = self.f_acts(m)
         name = clean(self.ti.get(m["mes_id_name"], m["mes_id_name"]))
         caster = any(a not in (1, 95) for a, _ in acts_) or name in BLUE_TEACH
@@ -412,9 +448,9 @@ class Gen:
                    species=self.species_group(species), resistance_attribute=self.attr_group(pairs),
                    resistance_condition=self.cond_group(conds), initial_condition=initial,
                    lv=max(1, round(lv)), hp=max(1, round(hp)), mp=round(mp),
-                   exp=round(q("exp", log=True)), gill=round(q("gill", log=True)),
+                   exp=max(1, round(exp_)) if num(m, "exp") > 0 else 0, gill=gil_,
                    attack_count=mult, agility=round(q("agility")), magic=round(magic), attack=max(1, round(atk)),
-                   defense=round(q("defense")), ability_defense=round(q("magic_evasion_rate", "ability_defense")),
+                   defense=defense, ability_defense=round(q("magic_evasion_rate", "ability_defense")),
                    accuracy_rate=75, evasion_rate=round(q("evasion_rate")),
                    magic_evasion_rate=round(q("magic_evasion_rate")), boss=m["boss"],
                    drop_rate=100 if drop else 0, drop_content_id1=drop or 0, drop_content_id1_value=1 if drop else 0,

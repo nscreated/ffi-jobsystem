@@ -53,8 +53,11 @@ for r in table("ffi", "map"):
         used_areas.add(r["area_id"]); row["area_id"] = 1000 + int(r["area_id"])
     # random battles: with FFI's monsters on, FfiMaps applies FFI's steps and monster set (1000 + FFI's set,
     # tools/monsters/gen.py); otherwise none
+    # The counter grows by the terrain's foot_information.subtract_steps a step (measured: the map row's value is
+    # not used) until it reaches a random target in [min, max]: FFI's terrain adds 6, FFV's 5, so FFI's targets
+    # are scaled by 5/6 to keep FFI's steps between battles (issue #14b, 2026-12-14)
     if r["monster_set_id"] != "0":
-        encounters.append((row["id"], int(r["required_steps_min"]), int(r["required_steps_max"]),
+        encounters.append((row["id"], round(int(r["required_steps_min"]) * 5 / 6), round(int(r["required_steps_max"]) * 5 / 6),
                            int(r["subtract_steps"]), 1000 + int(r["monster_set_id"])))
     row["required_steps_min"] = row["required_steps_max"] = 30000
     row["subtract_steps"] = 0

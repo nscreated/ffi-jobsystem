@@ -45,39 +45,70 @@ Map 1001's `encount_grid.json` cells and its `unique_grid_number` list get +500 
 (WorldMap.cs). Map 1001's row then uses grid 6 and FFI's steps (150–200, −5). With monsters off it
 keeps the old values (steps 30000, no random battles).
 
-## Stat scaling (decision: rank / quantile mapping)
+## Stat scaling (decision: stage scaling, 2026-12-14)
 
-Each stat moves a monster from its rank among FFI monsters to the same rank among FFV monsters.
-Regular monsters and bosses are ranked separately.
-- The weakest FFI monster lands where FFV's weakest is, and the hardest where FFV's hardest is.
-- Order inside FFI is kept, so every monster stays recognisable relative to the others.
-- HP, exp and gil interpolate in log space; the other stats interpolate linearly.
+Before (2026-12-11 to 12-14) each stat was mapped by rank: a monster's rank among FFI monsters became the same
+rank among FFV's. That kept every stat's order but bent FFI's proportions: an Ogre had 50× a Goblin's HP (FFI
+12.5×) and hit a level-3 party for ~100, while Goblins and Garland were pushovers (issue #14). Now FFI's own
+numbers are kept and multiplied by one factor for the point of the game where the monster is met, so monsters
+met together keep FFI's ratios.
 
-FFV pools, and what is left out of them:
-- **Regular:** real random encounters (exp > 0). Left out: Magic Pot and Crystelle (gimmicks).
-- **Bosses:** attack ≥ 5 (no inert parts).
+- **Stage level L** (regular monsters): the party level FFI fights the monster at. A monster's EXP × 2 equals
+  FFI's EXP to the next level at L. Goblin 1, Wolf 3, Crazy Horse 5, Warg Wolf 6, Ogre 8, Hill Gigas 14,
+  Tyrannosaur 38. Capped at 50 (Warmech). It becomes the monster's `lv`, so FFV's level-based spells work.
+- **Bosses:** L is the party level of the story battle (`BOSS_LEVEL`): Garland 2, Astos 10, Vampire 12,
+  Lich 16, Marilith 22, Kraken 27, Tiamat 32, the four refights 40–43, Chaos 45.
+- **HP and attack are solved, not scaled by rank** (`tools/monsters/party_model.py`). A reference party at L,
+  two fighters and two black mages, is modelled in both games:
+  - each game's growth (FFI's growth_curve, FFV's base HP × vitality);
+  - the gear the party has by then (FFI's value and the mod's);
+  - each game's physical damage formula, as an expectation:
+    - FFI: max(1, rand(A, 2A) − D) × hits;
+    - FFV: max(1, A + rand(0, A/8) − D) × multiplier.
 
-| FFV stat | from FFI |
-|---|---|
-| hp | hp |
-| lv, mp | HP rank (FFI has neither) |
-| attack | attack |
-| attack_count (FFV's damage multiplier) | FFI hits × attack ranked against FFV attack × multiplier, then divided by the new attack. FFI's multi-hit becomes a bigger multiplier, since FFV monsters don't hit several times. |
-| defense | defense |
-| ability_defense | FFI magic defense (`magic_evasion_rate`) |
-| evasion_rate, magic_evasion_rate, agility | same-named FFI stat |
-| magic | intelligence, ranked among monsters that cast or use skills, mapped onto FFV casters' magic. FFV's top 5 % is left out. Non-casters get 0. |
-| exp, gil | same-named FFI stat |
-| accuracy 75, critical 0 | FFV's constants |
+  The rules:
+  - HP is set so the mod's party needs as many rounds to kill the monster as FFI's party does.
+    - Capped at 2× the factor of an unarmored monster. FFI expects magic for monsters its weapons barely
+      scratch, such as Iron Golem.
+  - Attack is set so the monster's attacks take the same share of a member's HP as in FFI.
+    - The hit multiplier is FFV's usual one at L: the median `attack_count` of FFV's regular monsters near L.
+  - The result is about 3–6× FFI's HP, because the mod's characters hit much harder than FFI's.
+- **Check:** `python3 tools/monsters/balance.py` prints each first-continent party: rounds, HP lost per round
+  and share of a level, FFI next to the mod.
+- **EXP** = FFI's × (FFV's EXP to the next level at L / FFI's). The level table stays FFV's; a fight is worth
+  the same share of a level as in FFI. The ratio is ~0.7 early, ~1.2 at 30 and ~2.4 at 50.
+- **Gil** is FFI's own. Shop prices are FFI's too (docs/ITEMS.md).
+- Still by rank (FFV's distribution): defense, ability defense, evasion, magic evasion, agility, MP, magic.
+  The solve uses the mod's defense, so the defense is already accounted for.
+
+FFV's magic is a caster's intelligence ranked among monsters that cast or use skills and mapped onto FFV
+casters' magic (FFV's top 5% left out); non-casters get 0. Accuracy is 75 and critical 0 (FFV's constants).
 
 Anchor results (report.tsv has them all):
 
-| monster | HP | lv | attack × multiplier | note |
-|---|---|---|---|---|
-| Goblin | 16 | 1 | 5 × 2 | FFV's Goblin is 16 HP, 5 × 1 |
-| Garland (first boss) | 250 | 1 | 7 × 2 | like Wing Raptor |
-| Warmech (top regular) | 39,393 | 63 | | FFV's top regular is Tonberry, 39,393 |
-| Chaos (top boss) | 60,000 | 99 | 175 × 5 | magic 60 |
+| monster | L | HP | attack × multiplier | EXP | gil |
+|---|---|---|---|---|---|
+| Goblin | 1 | 22 | 3 × 2 | 4 | 6 |
+| Wolf | 3 | 55 | 8 × 2 | 18 | 6 |
+| Warg Wolf | 6 | 304 | 11 × 3 | 61 | 22 |
+| Ogre | 8 | 957 | 13 × 3 | 139 | 195 |
+| Garland (boss) | 2 | 833 | 14 × 2 | 107 | 250 |
+| Astos (boss) | 10 | 3,065 | 23 × 3 | 1,320 | 2,000 |
+| Iron Golem | 37 | 3,150 | 73 × 8 | 10,136 | |
+| Warmech | 50 | 18,666 | 154 × 12 | 76,138 | |
+| Chaos (boss) | 45 | 173,698 | 219 × 10 | | |
+
+Only physical attacks are modelled. Spells and abilities keep FFV's formulas and are not part of the solve
+(open: compare spell damage against these HP totals).
+
+## Encounter rate
+
+FFI's monster sets and their rates are copied as they are. FFV's engine draws a party the way FFI's does
+(measured: each party's share = its rate / 1000). The steps between battles differ: the counter grows by the
+terrain's `foot_information.subtract_steps` each step until it reaches a random target in the map's
+[required_steps_min, max]. The map row's own `subtract_steps` is not used (measured). FFI's terrain adds 6 a
+step and FFV's 5, so FFI's targets are scaled by 5/6. The world's 150–200 becomes 125–167: 25–33 steps, as in
+FFI.
 
 ## Elements, statuses, species
 
