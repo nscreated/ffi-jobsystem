@@ -214,6 +214,20 @@ internal static class FfiMaps
 
     private static float _ranAt, _press;
     private static int _presses;
+    // AutoTest Leader: R1 (SwitchRight) n times from 1 s after the start map, 0.5 s apart: another member leads
+    private static int _leaderPresses;
+    private static float _leaderNext;
+    private static void TestLeader()
+    {
+        int want = AutoTest.Leader?.Value ?? 0;
+        float t = Time.unscaledTime;
+        if (_leaderPresses >= want || t - _seenMap < 1f || t < _leaderNext) return;
+        _leaderNext = t + 0.5f;
+        _leaderPresses++;
+        GameInput.Hold(Il2CppSystem.Input.Key.SwitchRight, "leader", 0.12f);
+        Plugin.L.LogInfo($"[MAPS] test: leader switch {_leaderPresses}/{want}");
+    }
+
     private static void TestScript()
     {
         if (_ran) return;
@@ -224,6 +238,7 @@ internal static class FfiMaps
         if (_seenMap < 0) { _seenMap = Time.unscaledTime; FfiFlags.TestSet(AutoTest.Flags?.Value ?? ""); TestGil(); TestGive(); Recon.EncountProbe.Run(); FfiVehicles.TestPut(AutoTest.Vehicle?.Value ?? "", map); }
         string name = AutoTest.RunScript?.Value ?? "", at = AutoTest.RunAt?.Value ?? "";
         if (!_placed && Time.unscaledTime - _seenMap >= 2f) { _placed = true; TestPlace(at); }
+        TestLeader();
         if (name.Length == 0) { if (at.Length == 0 || _placed) _ran = true; return; }
         if (Time.unscaledTime - _seenMap < (AutoTest.RunDelay?.Value ?? 4f)) return;
         _ran = true;

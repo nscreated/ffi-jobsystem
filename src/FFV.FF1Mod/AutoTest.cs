@@ -46,6 +46,7 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<string> SaveKeep, SaveLoad;
     internal static ConfigEntry<bool> TitleConfig;
     internal static ConfigEntry<float> RunPress, RunDelay;
+    internal static ConfigEntry<int> Leader;
     internal static ConfigEntry<bool> Trace;
     internal static ConfigEntry<int> OpeningFrom;
     internal static ConfigEntry<float> ShotEvery;
@@ -89,6 +90,7 @@ internal sealed class AutoTest : MonoBehaviour
         RunAt = cfg.Bind("AutoTest", "RunAt", "", "Test only: x:y[:z] (the map's cells, Tiled's tiles; z the level: 349 Bottom, 149 Upper) puts the party there 2 s after the start map loads, before RunScript starts (a script's walk then starts where the player would talk).");
         Trace = cfg.Bind("AutoTest", "Trace", true, "Test only: with RunScript or Vehicle, log every script instruction (ScriptTrace). Its Harmony trampolines catch an exception the game would throw (an Il2CppInterop log line instead), so a script that dies in the game goes on while traced: check a scene untraced too.");
         RunDelay = cfg.Bind("AutoTest", "RunDelay", 4f, "Test only: RunScript starts this many seconds after the start map loads (time for PathKeys to walk up to the script's entity).");
+        Leader = cfg.Bind("AutoTest", "Leader", 0, "Test only: press SwitchRight (R1) this many times 1 s after the start map loads, so another member leads.");
         RunPress = cfg.Bind("AutoTest", "RunPress", 0f, "Test only: with RunScript, press Action every 0.8 s for this many seconds after the script starts (messages, battles).");
         Vehicle = cfg.Bind("AutoTest", "Vehicle", "", "Test only: id:x:y (tiles) puts that vehicle on the world map once the start map loads, e.g. 1004:203:146 (FfiVehicles).");
         Flags = cfg.Bind("AutoTest", "Flags", "", "Test only: FFI flags to set after the map loads, e.g. S1:7,S4:143,T2:244 (FfiFlags).");

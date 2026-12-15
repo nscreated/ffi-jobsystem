@@ -50,6 +50,7 @@ internal static class FfiSysCalls
         ["エンディングメッセージ"] = FfiEnding.Epilogue,
         ["スタッフロールテキスト生成"] = FfiEnding.CreateText,
         ["スタッフロールメッセージ"] = FfiEnding.Message,
+        [FfiSceneSkip.Call] = FfiSceneSkip.Mark,
     };
 
     private static readonly List<External.Instruction> Keep = new();   // our delegates stay alive

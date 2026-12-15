@@ -40,6 +40,7 @@ internal static class FfiScripts
         _se ??= new HashSet<int>(FfiMapRows.Se.Select(l => int.Parse(l.Substring(0, l.IndexOf(','))) - IdBase));
         var js = JsonNode.Parse(text)!;
         if (name.StartsWith("sc_sty_")) Inn(js["Mnemonics"]!.AsArray(), name);
+        if (FfiSceneSkip.IsScene(name, js["Mnemonics"]!.AsArray())) SceneMark(js["Mnemonics"]!.AsArray()[0]!);
         foreach (var m in js["Mnemonics"]!.AsArray())
         {
             if (m?["operands"]?["iValues"] is not JsonArray iv) continue;          // Nop / Exit carry no operands
@@ -108,6 +109,19 @@ internal static class FfiScripts
             return;
         }
         Plugin.L.LogWarning($"[SCRIPTS] {name}: no FFI inn rest (RecoveryHP, RecoveryMP, RemoveCondition) to rewrite");
+    }
+
+    // a story scene's first instruction (Nop "Main") -> the skip's system call (FfiSceneSkip); same address, so
+    // no jump target moves
+    private static void SceneMark(JsonNode m)
+    {
+        m["mnemonic"] = "SysCall";
+        m["operands"] = new JsonObject
+        {
+            ["iValues"] = new JsonArray(0, 0, 0, 0, 0, 0, 0, 0),
+            ["rValues"] = new JsonArray(0, 0, 0, 0, 0, 0, 0, 0),
+            ["sValues"] = new JsonArray(FfiSceneSkip.Call, "", "", "", "", "", "", ""),
+        };
     }
 
     private static void Set(JsonNode m, string mnemonic, params int[] v)

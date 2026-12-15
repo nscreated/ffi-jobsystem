@@ -37,6 +37,7 @@
 # GAMESWITCH=FFV  [Game] Current for this run only (the live value comes back after it)
 # STALL=90  end the run (with a screenshot under SHOT=1) when the game log has been silent this long: a stalled
 #           or idle game state. 0 = off; raise it for a test that is legitimately quiet (a long Wait).
+# LEADER=3  press R1 (SwitchRight) that many times 1 s after the start map loads: another member leads.
 # RUNPRESS=60  with RUNSCRIPT: press Action every 0.8 s for that long after it starts (messages, its battle;
 #   STRONG / CAST apply to a script's battle too).
 # VEHICLE=1004:203:146  put that vehicle on the world map at tile (x, y) once the start map loads (FfiVehicles).
@@ -98,6 +99,7 @@ python3 tools/setcfg.py AutoTest Vehicle "${VEHICLE:-}" >/dev/null
 python3 tools/setcfg.py AutoTest RunPress "${RUNPRESS:-0}" >/dev/null
 python3 tools/setcfg.py AutoTest RunAt "${RUNAT:-}" >/dev/null
 python3 tools/setcfg.py AutoTest RunDelay "${RUNDELAY:-4}" >/dev/null
+python3 tools/setcfg.py AutoTest Leader "${LEADER:-0}" >/dev/null
 python3 tools/setcfg.py AutoTest Trace "${TRACE:-true}" >/dev/null
 python3 tools/setcfg.py AutoTest Flags "${FLAGS:-}" >/dev/null
 python3 tools/setcfg.py AutoTest Gil "${GIL:-0}" >/dev/null
@@ -190,6 +192,7 @@ python3 tools/setcfg.py AutoTest TitleConfig false >/dev/null
 python3 tools/setcfg.py AutoTest Vehicle "" >/dev/null
 python3 tools/setcfg.py AutoTest RunAt "" >/dev/null
 python3 tools/setcfg.py AutoTest RunDelay 4 >/dev/null
+python3 tools/setcfg.py AutoTest Leader 0 >/dev/null
 python3 tools/setcfg.py AutoTest Trace true >/dev/null
 python3 tools/setcfg.py AutoTest RunPress 0 >/dev/null
 python3 tools/setcfg.py AutoTest Flags "" >/dev/null
