@@ -13,6 +13,7 @@ namespace FFV.FF1Mod.Recon;
 internal static class EncountProbe
 {
     private static int _last = -1, _checks;
+    private static bool _hurt;
     /// <summary>Test only (file tmp/enc_steps): logs EncounterLot's counter at each step check.</summary>
     internal static void PatchSteps()
     {
@@ -31,8 +32,52 @@ internal static class EncountProbe
         Plugin.L.LogInfo($"[ENCSTEPS] check {_checks} move {mc} subtract {__instance.subtractSteps} range {r.Min}-{r.Max} -> {__result}");
     }
 
+    // Test only (file tmp/inn_probe): hurt the party before a RUNSCRIPT inn script (HP 1, MP 0, the second member
+    // KO), and log every member's HP / MP / conditions (Party()) before and after.
+    internal static bool InnTest => AutoTest.On && System.IO.File.Exists("/home/jeff/.claude/jobs/92afb078/tmp/inn_probe");
+    internal static void Hurt()
+    {
+        if (!InnTest) return;
+        if (_hurt) return;
+        _hurt = true;
+        var h = new Harmony(Plugin.Guid + ".innprobe");
+        h.Patch(AccessTools.Method(typeof(Last.Interpreter.Instructions.External.Character), "RecoveryMp"),
+            postfix: new HarmonyMethod(typeof(EncountProbe), nameof(AfterMp)));
+        int i = 0;
+        foreach (var c in Last.Management.UserDataManager.Instance().OwnedCharacterList)
+        {
+            if (c?.Parameter == null) continue;
+            c.Parameter.CurrentMP = 0;
+            if (i++ == 1) { c.Parameter.CurrentHP = 0; Last.Interpreter.Instructions.External.Character.AddCondition(c.Id, 5); }
+            else c.Parameter.CurrentHP = 1;
+        }
+        Plugin.L.LogInfo("[INNPROBE] hurt: " + Party());
+    }
+    private static void AfterMp(int characterId) => Plugin.L.LogInfo($"[INNPROBE] after RecoveryMp({characterId}): " + Party());
+
+    internal static string Party()
+    {
+        var o = new List<string>();
+        foreach (var c in Last.Management.UserDataManager.Instance().OwnedCharacterList)
+        {
+            if (c?.Parameter == null) continue;
+            var cs = new List<string>();
+            foreach (var k in c.Parameter.CurrentConditionList) cs.Add(k.Id.ToString());
+            o.Add($"{c.Id}: {c.Parameter.CurrentHP}/{c.Parameter.ConfirmedMaxHp()} mp {c.Parameter.CurrentMP}/{c.Parameter.ConfirmedMaxMp()} [{string.Join(",", cs)}]");
+        }
+        return string.Join("; ", o);
+    }
+
     internal static void Run()
     {
+        Hurt();
+        if (AutoTest.On && System.IO.File.Exists("/home/jeff/.claude/jobs/92afb078/tmp/inn_probe"))
+        {
+            var C = typeof(Last.Interpreter.Instructions.External.Character);
+            foreach (var pr in C.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+                if (pr.PropertyType == typeof(int) || pr.PropertyType == typeof(string))
+                    Plugin.L.LogInfo($"[INNPROBE] {pr.Name} = {pr.GetValue(null)}");
+        }
         const string f = "/home/jeff/.claude/jobs/92afb078/tmp/enc_probe";
         if (!AutoTest.On || !System.IO.File.Exists(f)) return;
         var mm = MasterManager.Instance;

@@ -39,6 +39,7 @@ internal static class FfiScripts
         if (name.StartsWith("sc_chu_")) text = Church(text);
         _se ??= new HashSet<int>(FfiMapRows.Se.Select(l => int.Parse(l.Substring(0, l.IndexOf(','))) - IdBase));
         var js = JsonNode.Parse(text)!;
+        if (name.StartsWith("sc_sty_")) Inn(js["Mnemonics"]!.AsArray(), name);
         foreach (var m in js["Mnemonics"]!.AsArray())
         {
             if (m?["operands"]?["iValues"] is not JsonArray iv) continue;          // Nop / Exit carry no operands
@@ -89,6 +90,31 @@ internal static class FfiScripts
             }
         }
         return js.ToJsonString();
+    }
+
+    // FFI's inn rest: RecoveryHP [0], RecoveryMP [0], RemoveCondition [4]. On FFV's engine the bare operands restore
+    // nothing (measured: HP 1, MP 0 and KO all stayed; issue #3), and FFV's condition 4 is Dying, not KO. FFV's own
+    // inns (sc_sty_20011_5) run RemoveCondition [0] (every condition, KO included) first, then RecoveryHP [0,1,1]
+    // and RecoveryMP [0,1,1,1]: the three slots are rewritten to that, in that order.
+    private static void Inn(JsonArray ms, string name)
+    {
+        for (int i = 0; i + 2 < ms.Count; i++)
+        {
+            if ((string?)ms[i]?["mnemonic"] != "RecoveryHP" || (string?)ms[i + 1]?["mnemonic"] != "RecoveryMP"
+                || (string?)ms[i + 2]?["mnemonic"] != "RemoveCondition") continue;
+            Set(ms[i]!, "RemoveCondition", 0, 0, 0, 0);
+            Set(ms[i + 1]!, "RecoveryHP", 0, 1, 1, 0);
+            Set(ms[i + 2]!, "RecoveryMP", 0, 1, 1, 1);
+            return;
+        }
+        Plugin.L.LogWarning($"[SCRIPTS] {name}: no FFI inn rest (RecoveryHP, RecoveryMP, RemoveCondition) to rewrite");
+    }
+
+    private static void Set(JsonNode m, string mnemonic, params int[] v)
+    {
+        m["mnemonic"] = mnemonic;
+        if (m["operands"]?["iValues"] is not JsonArray iv) return;
+        for (int k = 0; k < iv.Count; k++) iv[k] = k < v.Length ? v[k] : 0;
     }
 
     // a flag operand: the category in sValues[cat], the index in iValues[idx], both to FFI's block (FfiFlags)
