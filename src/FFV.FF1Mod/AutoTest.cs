@@ -48,6 +48,9 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<float> RunPress, RunDelay;
     internal static ConfigEntry<bool> Trace;
     internal static ConfigEntry<int> OpeningFrom;
+    internal static ConfigEntry<float> ShotEvery;
+    internal static ConfigEntry<string> ShotDir;
+    private float _nextShot; private int _shotN;
     private bool _skipSent;
     // test only: start map for StartMap (0 = normal); applies only while Run is on
     internal static int StartMap => On && StartMapEntry != null ? StartMapEntry.Value : 0;
@@ -102,6 +105,8 @@ internal sealed class AutoTest : MonoBehaviour
         MenuKeys = cfg.Bind("AutoTest", "MenuKeys", "", "Test only: comma-separated party-screen keys (MenuKey names, e.g. Down,Confirm) to press instead of the scripted ones; the result is given on the screen they lead to (a last key Go carries on into the game).");
         OpenMap = cfg.Bind("AutoTest", "OpenMap", false, "Test only: after the map loads, open the full-screen world map (the minimap button) and give the result there.");
         OpeningFrom = cfg.Bind("AutoTest", "OpeningFrom", 0, "Test only: jump FFI's opening script to this instruction right after it starts (0 = from the beginning).");
+        ShotEvery = cfg.Bind("AutoTest", "ShotEvery", 0f, "Test only: the game saves a screenshot every this many seconds (0 = off) to ShotDir as sNNN.png (the log is written late, so a script outside the game cannot time them).");
+        ShotDir = cfg.Bind("AutoTest", "ShotDir", "", "Test only: folder for ShotEvery's screenshots.");
         SkipOpeningAt = cfg.Bind("AutoTest", "SkipOpeningAt", 0f, "Test only: press Skip this many seconds into FFI's opening (0 = watch it all).");
         OpenMenu = cfg.Bind("AutoTest", "OpenMenu", false, "Test only: after the map loads, open the main menu (menu key), close it again, and give the result after.");
         PathEntry = cfg.Bind("AutoTest", "Path", "", "Test only: after the map loads, hold these directions (Up:2,Left:0.5 = seconds each), then report the map the party is on (map changes).");
@@ -137,6 +142,13 @@ internal sealed class AutoTest : MonoBehaviour
 
     public void Update()
     {
+        if (On && ShotEvery.Value > 0 && ShotDir.Value.Length > 0 && Time.unscaledTime >= _nextShot)
+        {
+            _nextShot = Time.unscaledTime + ShotEvery.Value;
+            string dir = ShotDir.Value.StartsWith("/") ? "Z:" + ShotDir.Value.Replace('/', '\\') : ShotDir.Value;   // Proton: Unix paths on Z:
+            try { System.IO.Directory.CreateDirectory(dir); ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"s{++_shotN:000}.png")); if (_shotN == 1) L($"shots every {ShotEvery.Value} s to {dir}"); }
+            catch (Exception e) { Plugin.L.LogWarning("[AUTOTEST] shot: " + e.Message); }
+        }
         try
         {
             if (_start == 0f) { _start = Time.unscaledTime; _stepAt = _start; L("start"); }
@@ -167,6 +179,7 @@ internal sealed class AutoTest : MonoBehaviour
                             var veh = new List<string>();
                             foreach (var v in ud.OwnedTransportationList)
                                 if (v != null && v.Enable) veh.Add($"{v.Id}@{v.MapId} {v.Position}");
+                            if (Recon.EncountProbe.InnTest) L("[INNPROBE] after: " + Recon.EncountProbe.Party());
                             L($"after the script: {StartItems.Summary()}; gil {ud.OwendGil}; vehicles [{string.Join("; ", veh)}]; party at map {CurMap()} {(_player != null ? _player.GetEntityPosition().ToString() : "-")}");
                             if (_player != null)
                             {

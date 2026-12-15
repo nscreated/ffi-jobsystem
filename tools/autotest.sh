@@ -58,6 +58,7 @@
 # MENUKEYS=Down,Confirm  press these party-screen keys instead and stop where they lead (end with ,Go to carry on into the game).
 # SHOT=1 tools/autotest.sh ...  also saves a half-size screenshot at the result to $SHOTDIR/autotest.png
 #   (SHOTDELAY=<s>: that many seconds after the result, e.g. at the end of a RUNSCRIPT test).
+# SHOTEVERY=2  the game itself saves a full-size screenshot every 2 s to $SHOTDIR/every/sNNN.png (scenes, walks).
 # Config is restored to Run = Off afterwards, so a normal launch is never automated by accident.
 set -u
 cd "$(dirname "$0")/.."
@@ -80,6 +81,8 @@ python3 tools/setcfg.py AutoTest OpenMap "${MAP:-false}" >/dev/null
 python3 tools/setcfg.py AutoTest OpenMenu "${MAINMENU:-false}" >/dev/null
 python3 tools/setcfg.py AutoTest SkipOpeningAt "${SKIPAT:-0.5}" >/dev/null
 python3 tools/setcfg.py AutoTest OpeningFrom "${OPFROM:-0}" >/dev/null
+python3 tools/setcfg.py AutoTest ShotEvery "${SHOTEVERY:-0}" >/dev/null
+python3 tools/setcfg.py AutoTest ShotDir "${SHOTEVERY:+${SHOTDIR:-/tmp/claude-1000/s/361572701470/scratchpad}/every}" >/dev/null
 python3 tools/setcfg.py AutoTest MenuShot "${MENU:--1}" >/dev/null
 python3 tools/setcfg.py AutoTest MenuKeys "${MENUKEYS:-}" >/dev/null
 python3 tools/setcfg.py AutoTest MainMenuKeys "${MMKEYS:-}" >/dev/null
@@ -111,9 +114,20 @@ CASTV="${CAST:-}"; [ -n "${STRONG:-}" ] && CASTV="STRONG${CASTV:+,$CASTV}"
 python3 tools/setcfg.py AutoTest Cast "$CASTV" >/dev/null
 python3 tools/setcfg.py AutoTest BattleWatchSeconds "${WATCH:-25}" >/dev/null
 python3 tools/setcfg.py AutoTest BattleKeys "${BATTLEKEYS:-}" >/dev/null
+LOGWAS=$(stat -c %Y "$LOG" 2>/dev/null || echo 0)
 steam steam://rungameid/1173810 >/dev/null 2>&1 & disown
-# the old log is only replaced once the game starts writing
-timeout 20 tail -f /dev/null
+# the old log is only replaced once the game starts writing: wait for that (90 s), or a stale log's RESULT line
+# would pass for this run's (it did, 2026-12-14, while Steam ignored the launch)
+for i in $(seq 1 45); do
+  [ "$(stat -c %Y "$LOG" 2>/dev/null || echo 0)" != "$LOGWAS" ] && break
+  timeout 2 tail -f /dev/null
+done
+if [ "$(stat -c %Y "$LOG" 2>/dev/null || echo 0)" = "$LOGWAS" ]; then
+  echo "LAUNCH FAILED: the game did not start (no new log in 90 s; is Steam showing a dialog?)"
+  python3 tools/setcfg.py AutoTest Run Off >/dev/null
+  exit 3
+fi
+timeout 5 tail -f /dev/null
 start=$(date +%s)
 result=""
 # watchdog: the log silent for STALL s (default 90; 0 = off) means a stalled or idle game (a map that never
@@ -158,6 +172,7 @@ python3 tools/setcfg.py AutoTest OpenMap false >/dev/null
 python3 tools/setcfg.py AutoTest OpenMenu false >/dev/null
 python3 tools/setcfg.py AutoTest SkipOpeningAt 0 >/dev/null
 python3 tools/setcfg.py AutoTest OpeningFrom 0 >/dev/null
+python3 tools/setcfg.py AutoTest ShotEvery 0 >/dev/null
 python3 tools/setcfg.py AutoTest MenuShot -1 >/dev/null
 python3 tools/setcfg.py AutoTest MenuKeys "" >/dev/null
 python3 tools/setcfg.py AutoTest MainMenuKeys "" >/dev/null
