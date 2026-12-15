@@ -144,6 +144,7 @@ internal sealed class AutoTest : MonoBehaviour
     public void Update()
     {
         Recon.PinkProbe.Tick();
+        if (RunScript.Value.Length > 0) Recon.EncountProbe.EnemyHp();
         if (On && ShotEvery.Value > 0 && ShotDir.Value.Length > 0 && Time.unscaledTime >= _nextShot)
         {
             _nextShot = Time.unscaledTime + ShotEvery.Value;

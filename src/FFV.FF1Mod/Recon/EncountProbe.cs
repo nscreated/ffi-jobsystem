@@ -71,6 +71,51 @@ internal static class EncountProbe
     internal static void Run()
     {
         Hurt();
+        Ko();
+        RunRest();
+    }
+
+    // test only: ENEMYHP for any battle (a scene's too): once per battle, each enemy's HP to that % of max
+    private static bool _hpSet;
+    internal static void EnemyHp()
+    {
+        int pct = AutoTest.EnemyHpPercent?.Value ?? 0;
+        if (!AutoTest.On || pct <= 0) return;
+        var bp = Last.Battle.BattlePlugManager.instance;
+        var list = bp?.BattleStatusControl?.BattleStatusControlInfo?.BattleEnemyDatasList;
+        if (bp == null || !bp.isBattle || list == null || list.Count == 0) { _hpSet = false; return; }
+        if (_hpSet) return;
+        _hpSet = true;
+        foreach (var e in list)
+        {
+            var p = e?.BattleUnitDataInfo?.Parameter;
+            if (p != null) p.CurrentHP = System.Math.Max(1, p.ConfirmedMaxHp() * pct / 100);
+        }
+        Plugin.L.LogInfo($"[KOPROBE] battle: {list.Count} enemies at {pct}% HP");
+    }
+
+    private static bool _ko;
+    internal static void Ko()
+    {
+        if (_ko) return;
+        // test only (file tmp/ko_probe = member indices, e.g. "0,1"): those members start KO (issue #13: the lead)
+        const string ko = "/home/jeff/.claude/jobs/92afb078/tmp/ko_probe";
+        if (AutoTest.On && System.IO.File.Exists(ko) && Last.Management.UserDataManager.Instance()?.OwnedCharacterList?.Count > 0)
+        {
+            _ko = true;
+            var idx = new HashSet<int>(System.IO.File.ReadAllText(ko).Split(',', System.StringSplitOptions.RemoveEmptyEntries).Select(x => int.Parse(x.Trim())));
+            int i = 0;
+            foreach (var c in Last.Management.UserDataManager.Instance().OwnedCharacterList)
+            {
+                if (c?.Parameter != null && idx.Contains(i)) { c.Parameter.CurrentHP = 0; Last.Interpreter.Instructions.External.Character.AddCondition(c.Id, 5); }
+                i++;
+            }
+            Plugin.L.LogInfo("[KOPROBE] " + Party());
+        }
+    }
+
+    private static void RunRest()
+    {
         if (AutoTest.On && System.IO.File.Exists("/home/jeff/.claude/jobs/92afb078/tmp/inn_probe"))
         {
             var C = typeof(Last.Interpreter.Instructions.External.Character);

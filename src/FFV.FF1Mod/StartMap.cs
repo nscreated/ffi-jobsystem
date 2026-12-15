@@ -42,6 +42,7 @@ internal static class StartMap
             if (scene.name == "TitleScreen" && Mode == "WorldMap" && !_written) Write();
             if (scene.name == "FieldMap" && !FieldLoaded && AutoTest.On)
                 FfiFlags.TestSet(AutoTest.Flags?.Value ?? "");   // test FLAGS before the start map's entry script runs
+                Recon.EncountProbe.Ko();                         // test KO before the lead sprite is chosen
             if (scene.name == "FieldMap") FieldLoaded = true;
         }
         catch (Exception e)
