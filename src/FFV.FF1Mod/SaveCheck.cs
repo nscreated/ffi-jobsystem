@@ -51,7 +51,7 @@ internal static class SaveCheck
     }
 
     private static string? _auto;
-    private const int QuickSaveId = 22;   // 21 = Autosave, 22 = Quick Save (SuspendedSlot), 1..20 = files
+    // slot ids: 21 = Autosave, 22 = Quick Save (SuspendedSlot), 1..20 = files
 
     // the load re-reads the slot from disk by id: once Load Game is chosen, the Quick Save's decrypted text
     // becomes the kept save (the file is only read)
@@ -69,15 +69,16 @@ internal static class SaveCheck
             if (!_fromFile) { _fromFile = true; _phase = 2; _at = -1f; }   // no save-and-reload round of its own
             return;
         }
-        if (_titleKeysAt < 0 || __result == null || !__result.StartsWith("{\"id\":" + QuickSaveId + ",")) return;
+        if (_titleKeysAt < 0 || __result == null || !__result.StartsWith("{\"id\":") || !__result.Contains("userData")) return;
+        // a file stands in for whichever slot the title loads (it opens on the newest, not always the Quick Save)
         if (AutoTest.SaveLoad.Value == "slot") return;   // SAVELOAD=slot: the player's own save, loaded as it is
         var j = System.Text.Json.Nodes.JsonNode.Parse(System.IO.File.ReadAllText(AutoTest.SaveLoad.Value))!;
-        j["id"] = QuickSaveId;
+        j["id"] = System.Text.Json.Nodes.JsonNode.Parse(__result)!["id"]!.GetValue<int>();
         __result = j.ToJsonString();
         string state = AutoTest.SaveLoad.Value + ".state";
         _before = System.IO.File.Exists(state) ? System.IO.File.ReadAllText(state) : "";
         if (!_fromFile) { _fromFile = true; _phase = 2; _at = -1f; }
-        Plugin.L.LogInfo($"[SAVECHECK] fresh boot: the Quick Save read from disk is now the kept save ({__result.Length} chars)");
+        Plugin.L.LogInfo($"[SAVECHECK] fresh boot: slot {j["id"]} read from disk is now the kept save ({__result.Length} chars)");
     }
 
     private static string Describe(string what, SaveSlotData? d)
@@ -192,16 +193,22 @@ internal static class SaveCheck
         Plugin.L.LogInfo($"[SAVECHECK] {Describe("autosave", sm.AutoSlot)}");
         Plugin.L.LogInfo($"[SAVECHECK] {Describe("quick save", sm.SuspendedSlot)}");
         Plugin.L.LogInfo("[SAVECHECK] fresh boot: Load Game, then Action on the Quick Save and the confirmation");
-        _titleKeysAt = Time.unscaledTime;
+        _titleKeysAt = _titleSince = Time.unscaledTime;
     }
 
     // after LoadFromFile, every 1.5 s until the title is gone: Load Game, Action on the Quick Save, Left + Action (Yes)
-    private static float _titleKeysAt = -1f;
+    private static float _titleKeysAt = -1f, _titleSince;
     private static int _titleKeys;
     private static bool _leftDone;
     internal static void TitleKeys(Last.UI.KeyInput.TitleWindowController title)
     {
         if (_titleKeysAt < 0 || _titleKeys >= 10 || Time.unscaledTime < _titleKeysAt) return;
+        // the title reads the slots in the background: opened before that, the load window lists only empty files
+        if (_titleKeys == 0 && Time.unscaledTime - _titleSince < 30f)
+        {
+            int auto = 0; try { auto = SaveSlotManager.Instance().AutoSlot?.Id ?? 0; } catch { }
+            if (auto == 0) { _titleKeysAt = Time.unscaledTime + 0.5f; return; }
+        }
         _titleKeysAt = Time.unscaledTime + 1.5f;
         string st; try { st = title.stateMachine?.Current.ToString() ?? "?"; } catch { st = "?"; }
         string lw; try { lw = title.loadGameController?.stateMachine?.Current.ToString() ?? "-"; } catch { lw = "?"; }
