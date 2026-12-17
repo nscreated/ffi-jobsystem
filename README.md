@@ -18,12 +18,20 @@ You don't have to agree with me or like me or like this project. I made it for m
 
 This project comes in two parts: (1) A BepInEx plugin for Final Fantasy V Pixel Remaster that completely implements Final Fantasy I on its engine, and (2) an executable that pulls required assets from Final Fantasy (I) Pixel Remaster and Final Fantasy III Pixel Remaster.
 
-How do I smush the two games together?
+How do I smush the two games together? The goal is to change Final Fantasy I **as little as possible** to make this work.
 
-- Story, characters, art, music, and scripts all come from Final Fantasy I (and some sprites are pulled from Final Fantasy III).
-- All of the Final Fantasy V jobs are added, and **ONLY** whatever weapons, armor, or spells are required to make those jobs work within the Final Fantasy I world. You will NOT find FFV-exclusive Black and White spells in this game.
-- In addition, jobs are locked behind prerequisites (ala Final Fantasy Tactics).
-- The goal is to change Final Fantasy I **as little as possible** to make this work.
+|Final Fantasy I|Final Fantasy V  |Final Fantasy III|Other Additions
+|--|--|--|--|
+| Characters | Game engine | Some sprites for jobs |Skip button for cutscenes|
+|Map and vehicles|ATB||Jobs are locked behind<br>prerequisites (ala FFT)|
+|Economy|Job system|
+|Monsters|Menus|
+|Art, music, sound|Difficulty curve*|
+|Scripts and events|ONLY necessary magic and<br>equipment for job system to work|
+ 
+
+### *Regarding the difficulty curve
+Final Fantasy I's monsters have been scaled upward to compare in difficulty to Final Fantasy V. However, Final Fantasy V was a much longer game than Final Fantasy I, which means that the difficulty ramps up quite a bit faster than normal. For that reason, EXP and ABP are set to 2x by default for new games using the included "Boost" menu.
 
 ## Requirements (AI generated text here on out, because it's just instructions!)
 
