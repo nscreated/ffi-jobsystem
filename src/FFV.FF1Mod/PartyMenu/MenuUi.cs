@@ -44,9 +44,28 @@ internal static class MenuUi
         Plugin.L.LogInfo($"[MENUUI] sprites found: {string.Join(", ", _sprites.Keys)} (missing {want.Count - _sprites.Count})");
     }
 
+    // The title's party screen calls Init; a session that starts from a save never opens it, so the prologue, the
+    // epilogue and the Skip bar had no font (blank text). Then the font comes from the game's own loaded texts.
+    private static void Ensure()
+    {
+        if (_font != null) return;
+        var count = new Dictionary<string, (Font F, int N)>();
+        foreach (var t in Resources.FindObjectsOfTypeAll<Text>())
+        {
+            var f = t != null ? t.font : null;
+            if (f == null || f.name.StartsWith("Arial")) continue;
+            count[f.name] = (f, count.TryGetValue(f.name, out var c) ? c.N + 1 : 1);
+        }
+        Font best = null; int n = 0;
+        foreach (var (f, k) in count.Values) if (k > n) { best = f; n = k; }
+        Plugin.L.LogInfo($"[MENUUI] no party screen this session: font {(best != null ? best.name : "Arial")} from the game's texts ({n})");
+        Init(best != null ? best : Resources.GetBuiltinResource<Font>("Arial.ttf"));
+    }
+
     // Overlay canvas with a black full-screen layer and a centred 1920x1080 root.
     internal static RectTransform Canvas(string name, out GameObject canvasGo)
     {
+        Ensure();
         canvasGo = new GameObject(name);
         var canvas = canvasGo.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
