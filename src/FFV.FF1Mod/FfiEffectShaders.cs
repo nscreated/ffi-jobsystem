@@ -42,9 +42,31 @@ internal static class FfiEffectShaders
         Plugin.L.LogInfo($"[EFFECTS] {m.name}: saved properties restored ({fl.Length} floats{(kw != null ? ", keywords " + string.Join(" ", kw) : "")})");
     }
 
+    private static void Effect(GameObject go)
+    {
+        foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+        {
+            if (r == null) continue;
+            foreach (var m in r.sharedMaterials) Restore(m);
+            var pr = r.TryCast<ParticleSystemRenderer>();
+            if (pr != null) Restore(pr.trailMaterial);
+        }
+    }
+
     internal static void Tick()
     {
-        if (!GameContext.Ffi || Time.unscaledTime < _next) return;
+        if (!GameContext.Ffi) return;
+        // the field effects' own renderers (hidden ones too) every frame: an effect is repaired before it is drawn.
+        // Looked at once a second, the bridge's birds flew in as magenta blocks first. They are not particles, so
+        // every kind of renderer counts. (Repairing the bundle's materials at load does not hold: magenta throughout.)
+        foreach (var e in Object.FindObjectsOfType<Last.Entity.Field.FieldEffectParticleEntity>())
+        {
+            if (e == null) continue;
+            Effect(e.gameObject);
+            var inst = e.effectEntityInstance;
+            if (inst != null && !inst.transform.IsChildOf(e.transform)) Effect(inst);
+        }
+        if (Time.unscaledTime < _next) return;
         _next = Time.unscaledTime + 1f;
         foreach (var r in Object.FindObjectsOfType<Renderer>())
         {
