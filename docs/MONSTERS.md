@@ -110,6 +110,10 @@ terrain's `foot_information.subtract_steps` each step until it reaches a random 
 step and FFV's 5, so FFI's targets are scaled by 5/6. The world's 150–200 becomes 125–167: 25–33 steps, as in
 FFI.
 
+The target is redrawn only after a battle, from the map the battle was on; a map change keeps it and the save
+stores it. A story battle in a town (steps 30000) therefore used to switch random battles off everywhere
+afterwards. `FfiEncounters` redraws a 30000 target on the first map that has random battles (old saves too).
+
 ## Elements, statuses, species
 
 - **Elements:** FFI fire / ice / bolt / earth / poison / Dia map to FFV fire / ice / thunder / earth /

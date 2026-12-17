@@ -252,6 +252,7 @@ internal sealed class WorldMap : MonoBehaviour
             if (_rows) Opening.Ensure();
             Opening.Tick();
             if (FfiMaps.On) FfiSceneSkip.Tick();
+            if (FfiMonsters.On) FfiEncounters.Tick();
             Canoe();
             // our own addresses: (re-)add if anything dropped them (e.g. a cache flush)
             foreach (var kv in _ours.Concat(FfiMaps.Ours))
