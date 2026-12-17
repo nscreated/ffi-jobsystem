@@ -45,61 +45,51 @@ Map 1001's `encount_grid.json` cells and its `unique_grid_number` list get +500 
 (WorldMap.cs). Map 1001's row then uses grid 6 and FFI's steps (150–200, −5). With monsters off it
 keeps the old values (steps 30000, no random battles).
 
-## Stat scaling (decision: stage scaling, 2026-12-14)
+## Stat scaling (decision: the user's balance sheet, 2026-12-16)
 
-Before (2026-12-11 to 12-14) each stat was mapped by rank: a monster's rank among FFI monsters became the same
-rank among FFV's. That kept every stat's order but bent FFI's proportions: an Ogre had 50× a Goblin's HP (FFI
-12.5×) and hit a level-3 party for ~100, while Goblins and Garland were pushovers (issue #14). Now FFI's own
-numbers are kept and multiplied by one factor for the point of the game where the monster is met, so monsters
-met together keep FFI's ratios.
+Source: `research/monster_scaling.xlsx`, sheet `adjusted_ffi` (git-ignored). After a change to it:
 
-- **Stage level L** (regular monsters): the party level FFI fights the monster at. A monster's EXP × 2 equals
-  FFI's EXP to the next level at L. Goblin 1, Wolf 3, Crazy Horse 5, Warg Wolf 6, Ogre 8, Hill Gigas 14,
-  Tyrannosaur 38. Capped at 50 (Warmech). It becomes the monster's `lv`, so FFV's level-based spells work.
-- **Bosses:** L is the party level of the story battle (`BOSS_LEVEL`): Garland 2, Astos 10, Vampire 12,
-  Lich 16, Marilith 22, Kraken 27, Tiamat 32, the four refights 40–43, Chaos 45.
-- **HP and attack are solved, not scaled by rank** (`tools/monsters/party_model.py`). A reference party at L,
-  two fighters and two black mages, is modelled in both games:
-  - each game's growth (FFI's growth_curve, FFV's base HP × vitality);
-  - the gear the party has by then (FFI's value and the mod's);
-  - each game's physical damage formula, as an expectation:
-    - FFI: max(1, rand(A, 2A) − D) × hits;
-    - FFV: max(1, A + rand(0, A/8) − D) × multiplier.
+    python3 tools/monsters/import_sheet.py     # sheet -> tools/monsters/stats.py (tracked, goes into the extractor)
+    python3 tools/monsters/gen.py              # -> the game's ff1-cache/monsters
+    python3 tools/monsters/balance.py          # check: every monster against the party that meets it
 
-  The rules:
-  - HP is set so the mod's party needs as many rounds to kill the monster as FFI's party does.
-    - Capped at 2× the factor of an unarmored monster. FFI expects magic for monsters its weapons barely
-      scratch, such as Iron Golem.
-  - Attack is set so the monster's attacks take the same share of a member's HP as in FFI.
-    - The hit multiplier is FFV's usual one at L: the median `attack_count` of FFV's regular monsters near L.
-  - The result is about 3–6× FFI's HP, because the mod's characters hit much harder than FFI's.
-- **Check:** `python3 tools/monsters/balance.py` prints each first-continent party: rounds, HP lost per round
-  and share of a level, FFI next to the mod.
-- **EXP** = FFI's × (FFV's EXP to the next level at L / FFI's). The level table stays FFV's; a fight is worth
-  the same share of a level as in FFI. The ratio is ~0.7 early, ~1.2 at 30 and ~2.4 at 50.
-- **Gil** is FFI's own. Shop prices are FFI's too (docs/ITEMS.md).
-- Still by rank (FFV's distribution): defense, ability defense, evasion, magic evasion, agility, MP, magic.
-  The solve uses the mod's defense, so the defense is already accounted for.
+**The sheet's method** (its `combined` tab): danger = the average of a monster's stats. Both games' monsters are
+ranked by danger, and each FFI monster's stats are multiplied by one number (about 3) that gives it the danger of its
+FFV neighbours. It replaces the stage scaling of 2026-12-14 (HP and attack solved from FFI's fights).
 
-FFV's magic is a caster's intelligence ranked among monsters that cast or use skills and mapped onto FFV
-casters' magic (FFV's top 5% left out); non-casters get 0. Accuracy is 75 and critical 0 (FFV's constants).
+**`tools/monsters/scale.py` fits it to FFV's rules** where one multiplier breaks:
 
-Anchor results (report.tsv has them all):
+- Evasion, magic evasion, agility, hit count (`attack_count`) and magic keep their value from before the multiplier.
+  The first two are percentages (42 monsters had 95+ evasion, so weapons never hit), agility is a speed, and hit count
+  and magic multiply damage (scaling them too applied the number twice). Evasion levels off at 40, magic evasion at 60.
+- Attack, defense and magic defense are limited by the party that meets the monster. At equal levels the sheet mostly
+  holds, but FFI is shorter than FFV: with the sheet's EXP the party is level 2-3 at Garland (level 20), about 17 at
+  Lich (36) and 28 at Chaos (92). One attack takes at most 45% of a member's HP (bosses 50%); stronger monsters still
+  hit harder. Defense: at most 40% of a fighter's weapon attack, except FFI's armored monsters (Green Slime, Black
+  Flan, Iron Golem), which stay meant for magic.
+- Magic is lowered until the strongest damage spell takes at most 75% of a member's HP, or to 0 (FFV's minimum, x4).
+- The danger taken away goes into a regular monster's HP, up to twice the sheet's (FFV's monsters of the same danger
+  have more HP and lower other stats). Bosses keep the sheet's HP.
+- Level, EXP and gil are the sheet's. MP too, plus two casts of an added Blue spell, and at least one cast of every
+  spell. Drops, steals, elements and statuses are not taken from the sheet (see below).
 
-| monster | L | HP | attack × multiplier | EXP | gil |
-|---|---|---|---|---|---|
-| Goblin | 1 | 22 | 3 × 2 | 4 | 6 |
-| Wolf | 3 | 55 | 8 × 2 | 18 | 6 |
-| Warg Wolf | 6 | 304 | 11 × 3 | 61 | 22 |
-| Ogre | 8 | 957 | 13 × 3 | 139 | 195 |
-| Garland (boss) | 2 | 833 | 14 × 2 | 107 | 250 |
-| Astos (boss) | 10 | 3,065 | 23 × 3 | 1,320 | 2,000 |
-| Iron Golem | 37 | 3,150 | 73 × 8 | 10,136 | |
-| Warmech | 50 | 18,666 | 154 × 12 | 76,138 | |
-| Chaos (boss) | 45 | 173,698 | 219 × 10 | | |
+| monster | L | HP | attack × hits | defense | evasion | EXP | gil |
+|---|---|---|---|---|---|---|---|
+| Goblin | 3 | 4 | 3 × 1 | 2 | 2 | 5 | 6 |
+| Wolf | 16 | 80 | 20 × 1 | 0 | 18 | 66 | 6 |
+| Warg Wolf | 22 | 340 | 52 × 1 | 0 | 26 | 244 | 22 |
+| Ogre | 22 | 418 | 69 × 1 | 15 | 9 | 254 | 195 |
+| Garland (boss) | 20 | 613 | 25 × 1 | 9 | 6 | 0 | 250 |
+| Astos (boss) | 36 | 1,352 | 123 × 1 | 26 | 32 | 0 | 2,000 |
+| Warmech | 58 | 7,653 | 241 × 2 | 96 | 35 | 2,024 | 32,000 |
+| Chaos (boss) | 92 | 64,546 | 247 × 2 | 47 | 36 | 0 | 0 |
 
-Only physical attacks are modelled. Spells and abilities keep FFV's formulas and are not part of the solve
-(open: compare spell damage against these HP totals).
+**ABP** (not in the sheet): FFV's own averages by the highest monster level in the battle, which FFV's ABP follows (rank
+correlation 0.77; with the number of monsters 0.10). Random battles give 1 to about level 22, then 2, 3 and 4. Bosses: Garland
+5, Astos and Vampire 8, the fiends 10-15, their rematches 20, Chaos 0 (as FFV's last boss); Warmech 20. The model expects
+about 170 ABP per character by FFI's level 25 and 670 by the end.
+
+Accuracy is 75 and critical 0 (FFV's constants). The model leaves out healing, spells and buffs on the party's side.
 
 ## Encounter rate
 
@@ -151,6 +141,8 @@ afterwards. `FfiEncounters` redraws a 30000 target on the first map that has ran
   - Deadly Gas (KO, all) hits 40 % instead of 99 %.
 - **Damage skills** use FFV formulas, so the monster's (scaled) level and magic decide their power:
   - Blaze is FFV's Blaze; Icestorm is a copy of Ice Storm.
+  - Icestorm and Earthquake have their own power (30 for Winter Wolves, 55, and 60): FFV's Ice Storm (140) took 570 HP
+    from everyone in a party with 290.
   - Nuke is Atomic Ray, made non-elemental.
   - Cyclone is Breath Wing, made non-elemental.
   - Tsunami is FFV's monster Tsunami.
@@ -200,7 +192,7 @@ monster's ATB fills.
   - FFI's `not_escape` copied (same codes).
   - Battle pattern and BGM: FFV's most common for that `not_escape`, i.e. FFV battle and boss themes.
   - Background: FFV 1 for forced battles; random battles use the terrain's.
-  - AP: FFI party exp ranked against FFV AP.
+  - AP: see "ABP" above.
   - FFI's battle backgrounds and boss music: each party keeps FFI's background (row 1000 + FFI id, FfiBattleBg)
     and track (1000 + FFI bgm id, FfiMusic); without them, or when the game is not FFI, FFV's background 1 and
     battle / boss theme (6 / 18).

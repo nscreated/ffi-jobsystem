@@ -12,12 +12,8 @@ Output (out_dir):
 Nothing of FFV is replaced: every row has a new id (see IDS below).
 
 Design (docs/MONSTERS.md has the long form):
-  * stats are mapped by rank (quantile mapping): a monster's place among FFI monsters becomes the same
-    place among FFV monsters, separately for regular monsters and bosses. The hardest FFI monster ends up
-    where the hardest FFV monster is; order inside FFI is kept, so each stays recognisable relative to
-    the others. HP / exp / gil interpolate in log space, the rest linearly.
-  * FFI's attack count (hits) has no FFV meaning (FFV's attack_count is the damage multiplier), so
-    hits x attack ("physical power") is ranked against FFV attack x multiplier and split back.
+  * stats are the user's balance sheet (stats.py, imported from research/monster_scaling.xlsx) fitted to FFV's
+    rules by scale.py, which also gives each battle's ABP.
   * abilities: FFI spells and skills map to the FFV ability with the same effect; when the FFI name
     differs from FFV's, a copy of that FFV ability is added under the FFI name (new id), with the FFI
     status effect where they differ.
@@ -27,7 +23,7 @@ import collections, csv, io, json, math, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from data import table, by_id, text, ai_scripts, acts  # noqa: E402
-import party_model  # noqa: E402
+import scale  # noqa: E402
 
 # ---- id ranges for everything added (FFV's own max ids in brackets) ----
 IDS = dict(
@@ -59,10 +55,11 @@ COND = {4: 5, 5: 6, 6: 7, 7: 8, 8: 9, 9: 10, 10: 11, 11: 12}   # KO silence slee
 ATTR_COND = {5: [6, 7, 8, 9, 12], 6: [10, 11], 7: [27, 28], 8: [5]}
 SPECIES = {5: 6, 7: 5, 4: 2, 3: 2, 2: 1, 6: 1}             # undead dragon beast aquatic mage giant
 BOSS_EXTRA_GROUP = 537
-GIMMICKS = {"Magic Pot", "Crystelle"}                        # FFV monsters left out of the scaling pools                                      # FFV's usual boss immunity group
 
 # FFI ability -> (FFV base ability, overrides). Same FFI/FFV name -> used directly, else copied under the
-# FFI name. 'status' = FFV condition id put on the copy, 'range' = battle range (4 = all enemies).
+# FFI name. 'status' = FFV condition id put on the copy, 'range' = battle range (4 = all enemies),
+# 'power' = the copy's power: FFV's Ice Storm (140) and Earthquake (155) are late skills that hit the whole party;
+# FFI's monsters use them much earlier (Icestorm did 570 to a party with 290 HP). About 40% of a member's HP.
 ATTACK, CONFUSED_ATTACK, FLEE, NOTHING = 381, 721, 415, 608
 SHELL = -1          # resolved to FFV's Shell spell by name
 ABIL = {
@@ -75,13 +72,13 @@ ABIL = {
     53: (120, {}), 56: (120, {}), 57: (139, {}), 59: (136, {}), 60: (130, {"status": 9}),
     62: (SHELL, {}), 64: (125, {}), 65: (141, {}), 66: (161, {}), 67: (151, {}), 68: (142, {}), 100: (120, {}),
     # monster skills
-    69: (457, {}), 79: (457, {}), 70: (472, {}), 74: (472, {}), 80: (472, {}), 81: (472, {}), 82: (472, {}),
+    69: (457, {"power": 30}), 79: (457, {"power": 55}), 70: (472, {}), 74: (472, {}), 80: (472, {}), 81: (472, {}), 82: (472, {}),
     71: (488, {"ffi_status": True}), 72: (488, {"ffi_status": True}), 76: (488, {"ffi_status": True}),
     78: (488, {"ffi_status": True}), 92: (488, {"ffi_status": True}), 88: (488, {"ffi_status": True}),
     73: (488, {"ffi_status": True, "range": 4}), 83: (488, {"ffi_status": True, "range": 4}),
     84: (488, {"ffi_status": True, "range": 4}), 87: (488, {"ffi_status": True, "range": 4, "hit": 40}),
     90: (488, {"ffi_status": True, "range": 4}),
-    75: (467, {}), 77: (541, {}), 85: (435, {}), 86: (473, {}), 89: (455, {"attr": 0}),
+    75: (467, {"power": 60}), 77: (541, {}), 85: (435, {}), 86: (473, {}), 89: (455, {"attr": 0}),
     91: (548, {"ffi_status": True}), 93: (294, {}), 94: (471, {"attr": 0}),
 }
 # ---- Blue Magic (MASTER-PLAN 4.6, docs/MAGIC.md "Blue Magic") ----
@@ -136,39 +133,6 @@ TIER = {141: 9, 455: 9, 138: 8, 139: 8, 140: 8, 294: 8, 471: 8, 467: 8, 142: 7, 
         126: 3, 127: 3, 128: 3, 130: 3, 145: 3}
 
 
-def mid_rank(v, pool):
-    lo = sum(1 for x in pool if x < v); eq = sum(1 for x in pool if x == v)
-    return (lo + max(eq - 1, 0) / 2) / max(len(pool) - 1, 1)
-
-
-def at_q(q, pool, log=False):
-    s = sorted(pool); n = len(s)
-    p = min(max(q, 0.0), 1.0) * (n - 1); i = int(p); f = p - i
-    a, b = s[i], s[min(i + 1, n - 1)]
-    if log:
-        a, b = math.log(max(a, 1)), math.log(max(b, 1))
-        return math.exp(a + (b - a) * f)
-    return a + (b - a) * f
-
-
-def qmap(v, src, dst, log=False):
-    return at_q(mid_rank(v, src), dst, log)
-
-
-# ---- stage scaling (issue #14, 2026-12-14) ----
-# Rank mapping (qmap per stat) kept each stat's order but bent FFI's proportions: an Ogre had 50x a Goblin's HP
-# (FFI 12.5x) and ~100 damage a hit against a level-3 party. Now a regular monster gets the party level FFI fights
-# it at, L (its EXP x STAGE_B = FFI's EXP to the next level at L). Its HP and attack are solved from a reference
-# party at L in both games (party_model.py: both games' damage formulas, growth and the gear of that point of the
-# game): a fight takes as many rounds and costs as large a share of the party's HP as in FFI. EXP follows FFV's
-# level table: FFI's EXP x (FFV's EXP to the next level / FFI's) at L. Gil is FFI's own (shop prices are FFI's
-# too: tools/items/gen.py). Check: tools/monsters/balance.py.
-STAGE_B = 2.0
-# FFI's bosses: the party level of their story battle (FFI walkthrough levels)
-BOSS_LEVEL = {106: 2, 114: 10, 129: 12, 120: 16, 122: 22, 124: 27, 126: 32, 121: 40, 123: 41, 125: 42, 127: 43,
-              128: 45}
-
-
 def num(r, k):
     try: return int(r.get(k) or 0)
     except ValueError: return 0
@@ -199,7 +163,9 @@ class Gen:
         for r in table("ffi", "content"):
             if r["type_id"] == "4":
                 self.fnames.setdefault(int(r["type_value"]), clean(self.ti.get(r["mes_id_name"], "")))
-        self._pools()
+        self.fsc = {int(r["id"]): r["script_name"] for r in table("ffi", "monster_ai_script")}
+        self.fai = ai_scripts("ffi")
+        self.scale = scale.Scale()
 
     def take(self, key):
         v = self.next[key]; self.next[key] += 1; return v
@@ -210,51 +176,6 @@ class Gen:
             if r["type_id"] == "4":
                 out.setdefault(int(r["type_value"]), clean(self.tv.get(r["mes_id_name"], "")))
         return out
-
-    # ---------- pools ----------
-    def stage_level(self, exp):
-        """the party level FFI fights a monster with this EXP at: its EXP x STAGE_B reaches FFI's EXP to the next level"""
-        fe = self.exp_tables[0]
-        for L in range(1, 98):
-            if fe[L + 1] - fe[L] >= STAGE_B * max(exp, 1): return min(L, 50)
-        return 50                                                           # Warmech's 32000
-
-    def exp_ratio(self, L):
-        fe, ve = self.exp_tables
-        return (ve[L + 1] - ve[L]) / max(fe[L + 1] - fe[L], 1)
-
-    def ffv_count(self, L):
-        """FFV's median hit multiplier (attack_count) of its regular monsters within 3 levels of L"""
-        xs = sorted(num(r, "attack_count") for r in self.vpool[False] if abs(num(r, "lv") - L) <= 3) or [2]
-        return max(1, xs[len(xs) // 2])
-
-    def _pools(self):
-        vn = {int(r["id"]): clean(self.tv.get(r["mes_id_name"], "")) for r in self.vm}
-        seen, v = set(), []
-        for r in self.vm:
-            name = vn[int(r["id"])]
-            if num(r, "hp") <= 1 or name in ("", "???", "None") or name in GIMMICKS: continue
-            # regular pool: real random encounters only (they give exp); bosses: no inert parts
-            if r["boss"] != "1" and num(r, "exp") <= 0: continue
-            if r["boss"] == "1" and num(r, "attack") < 5: continue
-            key = (name, r["hp"])
-            if key in seen: continue
-            seen.add(key); v.append(r)
-        self.vpool = {b: [r for r in v if (r["boss"] == "1") == b] for b in (False, True)}
-        self.fpool = {b: [r for r in self.fm if (r["boss"] == "1") == b] for b in (False, True)}
-        self.exp_tables = tuple({num(r, "lv"): num(r, "total_exp") for r in table(g, "exp_table")
-                                 if r["type_id"] == "1" and r["group_id"] == "1"} for g in ("ffi", "ffv"))
-        # casters: FFV monsters whose AI uses any magic/skill, FFI monsters with any non-attack action
-        vsc = {int(r["id"]): r["script_name"] for r in table("ffv", "monster_ai_script")}
-        vai = ai_scripts("ffv")
-        def vcaster(r):
-            s = vai.get(vsc.get(num(r, "script_id"), ""))
-            return s and any(self.vab.get(a, {}).get("type_id") in ("1", "2", "13", "501", "9") for a, _ in acts(s))
-        cast = sorted(num(r, "magic") for r in v if vcaster(r) and num(r, "magic") > 0)
-        top = cast[int(len(cast) * 0.95)]                          # outliers (Omega 199+) left out
-        self.vcast = [x for x in cast if x <= top]
-        self.fsc = {int(r["id"]): r["script_name"] for r in table("ffi", "monster_ai_script")}
-        self.fai = ai_scripts("ffi")
 
     def f_acts(self, m):
         s = self.fai.get(self.fsc.get(num(m, "script_id"), ""))
@@ -287,11 +208,11 @@ class Gen:
         fname = self.fnames.get(fid) or ""
         vname = self.vnames.get(base, "")
         status = self.ffi_status(fid) if ov.get("ffi_status") else ov.get("status")
-        plain = fname == vname and status is None and "range" not in ov and "attr" not in ov and "hit" not in ov
+        plain = fname == vname and status is None and "range" not in ov and "attr" not in ov and "hit" not in ov and "power" not in ov
         if base in (ATTACK, FLEE) or plain:
             self.abil_map[fid] = base; return base
         # same FFI ability text with the same changes -> reuse the copy (e.g. the several Blazes)
-        key = (base, fname, status, ov.get("range"), ov.get("attr"), ov.get("hit"))
+        key = (base, fname, status, ov.get("range"), ov.get("attr"), ov.get("hit"), ov.get("power"))
         for k, v in self.abil_map.items():
             if getattr(self, "_akey", {}).get(k) == key: self.abil_map[fid] = v; return v
         new = dict(self.vab[base]); nid = self.take("ability")
@@ -307,6 +228,8 @@ class Gen:
             new["attribute_id"] = str(ov["attr"]); new["attribute_group_id"] = str(ov["attr"])
         if "hit" in ov:
             new["accuracy_rate"] = str(ov["hit"]); new["data_a"] = str(ov["hit"])
+        if "power" in ov:
+            new["standard_value"] = str(ov["power"]); new["data_b"] = str(ov["power"])
         self.rows["ability"].append(new)
         key_msg = f"MSG_FF1_ABL_{nid}"
         self.messages[key_msg] = fname or vname
@@ -402,26 +325,16 @@ class Gen:
     # ---------- monsters ----------
     def monster(self, m):
         fid = num(m, "id"); boss = m["boss"] == "1"
-        fp, vp = self.fpool[boss], self.vpool[boss]
-        col = lambda pool, k: [num(r, k) for r in pool]
-        q = lambda k, vk=None, log=False: qmap(num(m, k), col(fp, k), col(vp, vk or k), log)
-        dq = mid_rank(num(m, "hp"), col(fp, "hp"))                  # difficulty = HP rank (MP only)
-        mp = at_q(dq, col(vp, "mp"), log=True)
-        # stage scaling (see STAGE_B): the party level L, HP and power from FFI's own numbers
-        lv = BOSS_LEVEL.get(fid) if boss else self.stage_level(num(m, "exp"))
-        lv = lv or self.stage_level(num(m, "exp"))
-        defense = round(q("defense"))
-        hp = party_model.solve_hp(lv, num(m, "hp"), num(m, "defense"), defense)
-        mult = self.ffv_count(lv)                                       # FFV's hit multiplier at this level
-        atk = party_model.solve_attack(lv, num(m, "attack"), num(m, "attack_count"), mult)
-        exp_ = num(m, "exp") * self.exp_ratio(lv)
-        gil_ = num(m, "gill")
         acts_ = self.f_acts(m)
         name = clean(self.ti.get(m["mes_id_name"], m["mes_id_name"]))
-        caster = any(a not in (1, 95) for a, _ in acts_) or name in BLUE_TEACH
-        fcast = [num(r, "intelligence") for r in self.fm if any(a not in (1, 95) for a, _ in self.f_acts(r))]
-        magic = qmap(num(m, "intelligence"), fcast, self.vcast) if caster else 0
-        if caster: mp = max(mp, 200)
+        used = [(self.vab[self._shell() if ABIL[a][0] == SHELL else ABIL[a][0]], ABIL[a][1].get("power"))
+                for a, _ in acts_ if a in ABIL and a not in DROP_ABIL]
+        blue = self.vab[BLUE_TEACH[name]] if name in BLUE_TEACH else None
+        # (the skills with a power of their own hit the whole party: they count double)
+        st = self.scale.monster(fid, [2 * p if p else num(r, "data_b") for r, p in used + ([(blue, None)] if blue else [])
+                                      if r["process_prog"] in ("ELEMENT_DAMAGE", "VIRUS")])
+        # the sheet's MP, plus two casts of the Blue spell it does not know about; at least one cast of everything
+        mp = max([st["mp"] + (2 * num(blue, "use_value") if blue else 0)] + [num(r, "use_value") for r, _ in used])
         # resistances
         ffi_ag = collections.defaultdict(list)
         for r in table("ffi", "attribute_group"): ffi_ag[int(r["group_id"])].append((int(r["attribute_id"]), int(r["type_id"])))
@@ -447,12 +360,10 @@ class Gen:
                    in_type_id=m["in_type_id"], disappear_type_id=m["disappear_type_id"],
                    species=self.species_group(species), resistance_attribute=self.attr_group(pairs),
                    resistance_condition=self.cond_group(conds), initial_condition=initial,
-                   lv=max(1, round(lv)), hp=max(1, round(hp)), mp=round(mp),
-                   exp=max(1, round(exp_)) if num(m, "exp") > 0 else 0, gill=gil_,
-                   attack_count=mult, agility=round(q("agility")), magic=round(magic), attack=max(1, round(atk)),
-                   defense=defense, ability_defense=round(q("magic_evasion_rate", "ability_defense")),
-                   accuracy_rate=75, evasion_rate=round(q("evasion_rate")),
-                   magic_evasion_rate=round(q("magic_evasion_rate")), boss=m["boss"],
+                   lv=st["level"], hp=st["hp"], mp=mp, exp=st["exp"], gill=st["gil"], attack=st["attack"],
+                   attack_count=st["attack_count"], agility=st["agility"], magic=st["magic"], defense=st["defense"],
+                   ability_defense=st["magic_defense"], accuracy_rate=75, evasion_rate=st["evasion"],
+                   magic_evasion_rate=st["magic_evasion"], boss=m["boss"],
                    drop_rate=100 if drop else 0, drop_content_id1=drop or 0, drop_content_id1_value=1 if drop else 0,
                    steal_content_id1=steal[0], steal_content_id2=steal[1],
                    script_id=fid + IDS["ai"], monster_asset_id=num(m, "monster_asset_id") + IDS["monster_asset"],
@@ -570,11 +481,7 @@ class Gen:
         pat = lambda r: tuple(r[f"battle_pattern{i}"] for i in range(1, 7))
         nes = sorted({r["not_escape"] for r in vp})       # same codes in both games (FFI uses 0 and 2)
         common = {ne: collections.Counter(pat(r) for r in vp if r["not_escape"] == ne).most_common(1)[0][0] for ne in nes}
-        fexp = {num(m, "id"): num(m, "exp") for m in self.fm}
-        fparty = table("ffi", "monster_party")
-        totals = [sum(fexp.get(num(r, f"monster{i}"), 0) for i in range(1, 10)) for r in fparty]
-        vap = [num(r, "get_ap") for r in vp]
-        for r, tot in zip(fparty, totals):
+        for r in table("ffi", "monster_party"):
             ne = r["not_escape"] if r["not_escape"] in common else "0"
             out = {c: "0" for c in cols}
             # FFI's background for the party's terrain, as row 1000 + FFI id (FfiBattleBg adds those rows; it puts
@@ -583,7 +490,7 @@ class Gen:
                        # FFI's own track as 1000 + FFI's bgm id (FfiMusic adds those tracks; without FFI battle music
                        # it puts FFV's battle / boss theme back)
                        battle_bgm_asset_id=1000 + num(r, "battle_bgm_asset_id"), appearance_production=r["appearance_production"],
-                       script_name=0, not_escape=ne, get_ap=round(qmap(tot, totals, vap)))
+                       script_name=0, not_escape=ne, get_ap=scale.abp([num(r, f"monster{i}") for i in range(1, 10) if num(r, f"monster{i}")]))
             for i, v in enumerate(common[ne], 1): out[f"battle_pattern{i}"] = v
             for i in range(1, 10):
                 mid = num(r, f"monster{i}")

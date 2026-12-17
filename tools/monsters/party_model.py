@@ -1,8 +1,7 @@
 """A reference party at each level, in FFI and in the mod, and both games' physical damage formulas (issue #14).
 
-gen.py solves each regular monster's HP and attack from it, so that a fight takes as many rounds and costs as
-large a share of the party's HP as the same fight in FFI at the level FFI meets it; balance.py prints the
-comparison. Expected values only: hit and evasion rolls are left out, both games roll them.
+scale.py limits the user's balance sheet with it (what a monster's attack may take from the party that meets it);
+balance.py prints the comparison with FFI. Expected values only: hit and evasion rolls are left out, both games roll them.
 
   FFI  hit = max(1, rand(A, 2A) - D) (its expectation: e_hit); player A = weapon + str/2, hits = 1 + accuracy/32;
        HP: base + per level vit/4 + 1, + 22.5 on a "strong" level (growth_curve hp_value1); a stat gains 1 on its
@@ -13,19 +12,20 @@ comparison. Expected values only: hit and evasion rolls are left out, both games
 The party: FFI Fighter x2 + Black Mage x2; the mod's Knight x2 + Black Mage x2. Gear: the best a party has by that
 level in FFI (shops and chests on the way), FFI's value and the mod's (docs/ITEMS.md).
 """
-import csv, os
+import functools
+from data import table, by_id
 
-M = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "extracted")
 
-
-def _tab(p): return list(csv.DictReader(open(os.path.join(M, p), encoding="utf-8")))
 def _n(r, k): return int(r.get(k) or 0)
 
 
-_fgrow = _tab("ffi-master/growth_curve")
-_vgrow = {_n(r, "lv"): r for r in _tab("ffv-master/growth_curve") if r["group_id"] == "1"}
-_fstat = {_n(r, "job_id"): r for r in _tab("ffi-master/character_status")}
-_vjob = {_n(r, "id"): r for r in _tab("ffv-master/job")}
+@functools.lru_cache(None)
+def _tabs():
+    """(FFI growth rows, FFV HP by level, FFI job stats, FFV jobs): read on first use, after data.set_root"""
+    return (table("ffi", "growth_curve"), {_n(r, "lv"): r for r in table("ffv", "growth_curve") if r["group_id"] == "1"},
+            {_n(r, "job_id"): r for r in table("ffi", "character_status")}, by_id(table("ffv", "job")))
+
+
 FIGHTER, BLACK_MAGE = 1, 6                     # FFI jobs
 KNIGHT, V_BLACK_MAGE = 7, 6                    # FFV jobs (str 47 vit 44; str 15 vit 22)
 
@@ -50,8 +50,9 @@ def gear(L):
 
 def ffi_char(job, L):
     """(hp, strength, accuracy) of an FFI character at L"""
-    s = _fstat[job]; hp, st, vit, acc = _n(s, "hp"), _n(s, "strength"), _n(s, "vitality"), _n(s, "accuracy_rate")
-    for g in _fgrow:
+    fgrow, _, fstat, _ = _tabs()
+    s = fstat[job]; hp, st, vit, acc = _n(s, "hp"), _n(s, "strength"), _n(s, "vitality"), _n(s, "accuracy_rate")
+    for g in fgrow:
         if _n(g, "group_id") != job or _n(g, "lv") > L: continue
         st += 1 if _n(g, "strength") else 0.25
         vit += 1 if _n(g, "vitality") else 0.25
@@ -62,8 +63,9 @@ def ffi_char(job, L):
 
 def ffv_char(job, L):
     """(hp, strength) of an FFV character at L (+2 for the characters' own bonus)"""
-    j = _vjob[job]
-    return _n(_vgrow[min(L, 99)], "hp_value1") * (_n(j, "vitality") + 2 + 32) / 32, _n(j, "strength") + 2
+    _, vgrow, _, vjob = _tabs()
+    j = vjob[job]
+    return _n(vgrow[min(L, 99)], "hp_value1") * (_n(j, "vitality") + 2 + 32) / 32, _n(j, "strength") + 2
 
 
 def party(L):
@@ -97,33 +99,6 @@ def ffi_out(L, defense):
     return sum(ffi_hit(A, defense) * hits for (_, A, hits, _a), _v in party(L))
 
 
-def ffv_out(L, defense):
-    return sum(ffv_hit(W, defense) * Mu for _f, (_, W, Mu, _a) in party(L))
-
-
 def ffi_hurt(L, attack, hits):
     """share of a member's HP one monster's attacks take, averaged over the party"""
     return sum(ffi_hit(attack, a) * max(1, hits) / hp for (hp, _A, _h, a), _v in party(L)) / 4
-
-
-def ffv_hurt(L, attack, mult):
-    return sum(ffv_hit(attack, a) * mult / hp for _f, (hp, _W, _M, a) in party(L)) / 4
-
-
-def solve_attack(L, ffi_attack, ffi_hits, mult):
-    """the mod's attack (with FFV multiplier mult) that hurts the mod's party as much as FFI's attack hurts FFI's"""
-    want = ffi_hurt(L, ffi_attack, ffi_hits)
-    lo, hi = 1.0, 5000.0
-    for _ in range(50):
-        mid = (lo + hi) / 2
-        if ffv_hurt(L, mid, mult) < want: lo = mid
-        else: hi = mid
-    return (lo + hi) / 2
-
-
-def solve_hp(L, ffi_hp, ffi_def, ffv_def):
-    """the mod's HP that takes the mod's party as many rounds as FFI's HP takes FFI's"""
-    # capped at 2x the factor of an unarmored monster: where FFI's weapons barely scratch a monster (Iron Golem,
-    # defense 100 against ~50) FFI means magic, and matching weapon rounds alone gave 38000 HP
-    k = ffv_out(L, ffv_def) / ffi_out(L, ffi_def)
-    return ffi_hp * min(k, 2 * ffv_out(L, 0) / ffi_out(L, 0))

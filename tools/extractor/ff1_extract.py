@@ -105,6 +105,8 @@ MASTER = "Assets/GameAssets/Serial/Data/Master/"
 MONSTER_TABLES = ["ability", "attribute_group", "command", "command_group", "condition_group", "content", "encount_area", "encount_area_grid", "exp_table",
                   "function_group", "monster", "monster_ai_script", "monster_asset", "monster_party", "monster_set",
                   "species_group"]
+# tables only one game's side is read of (tools/monsters/party_model.py; FFV has no character_status like FFI's)
+MONSTER_TABLES_OF = {"ffi": ["growth_curve", "character_status"], "ffv": ["growth_curve", "job"]}
 TEXT = "Assets/GameAssets/Serial/Data/Message/system_en.txt"
 # -----------------------------------------------------------------------------
 
@@ -346,9 +348,10 @@ def extract_monsters(UnityPy, bmap_ffi, bmap_ffv, out):
             n += 1
     src = os.path.join(dest, "src")
     for game, bmap in (("ffi", bmap_ffi), ("ffv", bmap_ffv)):
-        files = read_text_asset(UnityPy, bmap.get("master", []), {MASTER + t + ".csv" for t in MONSTER_TABLES})
+        tables = MONSTER_TABLES + MONSTER_TABLES_OF[game]
+        files = read_text_asset(UnityPy, bmap.get("master", []), {MASTER + t + ".csv" for t in tables})
         os.makedirs(os.path.join(src, game + "-master"), exist_ok=True)
-        for t in MONSTER_TABLES:
+        for t in tables:
             if MASTER + t + ".csv" not in files:
                 raise RuntimeError(f"{game}: master table {t} not found")
             with open(os.path.join(src, game + "-master", t), "w", encoding="utf-8", newline="") as f:
