@@ -115,6 +115,8 @@ public class FfiItems : MonoBehaviour
     private static readonly Dictionary<int, (Armor Ffv, Armor Ours)> _armor = new();
     // FFV consumables FFI also sells, at FFI-mode prices (FfiItemRows.FfvItem)
     private static readonly Dictionary<int, (Item Ffv, Item Ours)> _items = new();
+    // spells at FFI's prices (FfiItemRows.SpellBuy): the rows keep their identity, only the price changes
+    private static readonly Dictionary<int, int> _ffvSpellBuy = new();
     private static bool _swapped;
 
     private static void Permissions(bool ffi)
@@ -146,6 +148,18 @@ public class FfiItems : MonoBehaviour
         foreach (var kv in _weapons) weapons[kv.Key] = ffi ? kv.Value.Ours : kv.Value.Ffv;
         foreach (var kv in _armor) armor[kv.Key] = ffi ? kv.Value.Ours : kv.Value.Ffv;
         foreach (var kv in _items) items[kv.Key] = ffi ? kv.Value.Ours : kv.Value.Ffv;
+        var spells = mm!.GetList<Ability>();
+        int priced = 0;
+        if (spells != null)
+            foreach (var (id, buy) in FfiItemRows.SpellBuy)
+            {
+                if (!spells.ContainsKey(id)) continue;
+                var a = spells[id];
+                _ffvSpellBuy.TryAdd(id, a.Buy);
+                a.Buy = ffi ? buy : _ffvSpellBuy[id];
+                priced++;
+            }
+        L($"{priced} of {FfiItemRows.SpellBuy.Length} spells at {(ffi ? "FFI's" : "FFV's")} prices");
         _swapped = ffi;
         L($"FFV pieces with {(ffi ? "FFI-mode" : "FFV's own")} permissions: {_weapons.Count} weapons, {_armor.Count} armor, {_items.Count} items");
     }

@@ -92,7 +92,7 @@ the shops sell. Status per part: MASTER-PLAN Phase 5. FFI's data: `ff1-cache/dat
      Alluring Air 6; price `SPELL_PRICE` by level.
    - Summons: an old wizard (FFI's mapobject 28; was the hooded mapobject 84 until 2026-12-13) beside the church
      aisle, with a scene with the priest at the first talk (FfiSummoner), groups 1601+: Lv. 1 Corneria,
-     2 Pravoka, 3 Elfheim. Lv. 1 keep FFV's prices, Lv. 2–3 `SPELL_PRICE` by level. Lv. 4–5 and Bahamut
+     2 Pravoka, 3 Elfheim. Price `SPELL_PRICE` by level. Lv. 4–5 and Bahamut
      are story rewards (Phase 6).
    - FFV's White and Black spells FFI never sold (Libra, Mini, Shell, Reflect, Berserk, Esuna, Poison, Toad,
      Drain, Bio, Osmose): **not sold** (user decision 2026-12-13: only what the added jobs need is added;
@@ -109,7 +109,8 @@ the shops sell. Status per part: MASTER-PLAN Phase 5. FFI's data: `ff1-cache/dat
      Copper Cuirass (Pravoka), Kenpo Gi (Elfheim), Silver Plate (Melmond), Ninja Suit and Power Sash
      (Crescent Lake), Diamond Plate (Gaia).
    - Armlets: FFI's Copper and Silver Armlets are one row (FFV's Silver Armlet), so only Elfheim sells it.
-     Armlets keep FFV's accessory prices (Ruby, as FFV's Power Armlet, was 12000 for defense 3).
+     Armlets cost half of FFV's accessory prices since 2026-12-17 (Ruby, as FFV's Power Armlet, was 12000 for
+     defense 3).
    - Spears one town earlier: Spear and Mythril Spear (Elfheim), Trident and Wind Spear (Melmond), Heavy
      Lance (Crescent Lake), Twin Lance (Gaia).
    - Consumables FFV also has cost what FFI's economy gives them in FFI mode (the FFV item rows FfiItems swaps
@@ -167,7 +168,11 @@ item:
   and Onrac 5, Gaia and Lufenia 6. FFV's Time spells of a level are sold in the first town of that level; a Time spell in two FFI lists (Exit / Teleport, Warp / Banish) is sold once.
 - A spell of the other school (FFI's black Confuse is FFV's white Confuse) moves to that town's shop of its
   school.
-- Merged pieces keep FFV's price (Knife 150, Staff 200 next to FFI's 20-gil pieces).
+- **FFI's economy throughout** (user decision 2026-12-17): monster gil, shops, spells, inns, chests and what shops pay
+  are FFI's. An FFI spell costs FFI's price wherever it is sold; FFV-only spells, songs and summons cost what FFI's
+  spells do at that stage (table "Spell prices"). `FfiItems` sets the spell prices in FFI mode only.
+  Exceptions, from earlier decisions: armlets cost half of FFV's accessory prices, the priest's counsel is 10 gil,
+  and 22 gil chests hold an FFV-only piece.
 
 ## Open questions (decided as above unless the user says otherwise)
 
@@ -414,6 +419,104 @@ Robe classes (FFV's robes besides FFV's own robe wearers): White Mage, Black Mag
 | Power Armlet | Thief, Monk, Red Mage, White Mage, Black Mage, Ninja, Ranger, Geomancer, Bard, Summoner, Time Mage, Chemist, Dancer, Blue Mage, Beastmaster, Mime | Thief, Monk, Red Mage, White Mage, Black Mage, Knight, Ninja, Ranger, Geomancer, Bard, Summoner, Time Mage, Chemist, Dancer, Blue Mage, Beastmaster, Mime |
 | Diamond Armlet | Thief, Monk, Red Mage, White Mage, Black Mage, Ninja, Ranger, Geomancer, Bard, Summoner, Time Mage, Chemist, Dancer, Blue Mage, Beastmaster, Mime | Thief, Monk, Red Mage, White Mage, Black Mage, Knight, Ninja, Ranger, Geomancer, Bard, Summoner, Time Mage, Chemist, Dancer, Blue Mage, Beastmaster, Mime |
 
+### Spell prices
+
+| Spell | FFV's price | In this mod | Why |
+|---|---|---|---|
+| Blink | 3000 | 50 | FFI's price |
+| Chocobo | 300 | 50 | FFV only, level 1 |
+| Cure | 180 | 50 | FFI's price |
+| Dia | - | 50 | FFI's price |
+| Fire | 150 | 50 | FFI's price |
+| Focus | - | 50 | FFI's price |
+| Protect | 280 | 50 | FFI's price |
+| Regen | 100 | 50 | FFV only, level 1 |
+| Remora | 250 | 50 | FFV only, level 1 |
+| Sinewy Etude | - | 50 | FFV only |
+| Sleep | 300 | 50 | FFI's price |
+| Speed | 30 | 50 | FFV only, level 1 |
+| Swift Song | - | 50 | FFV only |
+| Sylph | 350 | 50 | FFV only, level 1 |
+| Thunder | 150 | 50 | FFI's price |
+| Blindna | - | 250 | FFI's price |
+| Blizzard | 150 | 250 | FFI's price |
+| Dark | - | 250 | FFI's price |
+| Float | 300 | 250 | FFV only, level 2 |
+| Ifrit | - | 250 | FFV only |
+| Invis | - | 250 | FFI's price |
+| Mana's Paean | - | 250 | FFV only |
+| Mighty March | - | 250 | FFV only |
+| Mute | 320 | 250 | FFV only, level 2 |
+| NulShock | - | 250 | FFI's price |
+| Ramuh | - | 250 | FFV only |
+| Shiva | - | 250 | FFV only |
+| Silence | 280 | 250 | FFI's price |
+| Slow | 80 | 250 | FFI's price |
+| Temper | - | 250 | FFI's price |
+| Catoblepas | - | 1000 | FFV only |
+| Cura | 620 | 1000 | FFI's price |
+| Diara | - | 1000 | FFI's price |
+| Fira | 600 | 1000 | FFI's price |
+| Focara | - | 1000 | FFI's price |
+| Golem | - | 1000 | FFV only |
+| Gravity | 620 | 1000 | FFV only, level 3 |
+| Heal | - | 1000 | FFI's price |
+| Hero's Rime | - | 1000 | FFV only |
+| Hold | - | 1000 | FFI's price |
+| NulBlaze | - | 1000 | FFI's price |
+| Thundara | 600 | 1000 | FFI's price |
+| Titan | - | 1000 | FFV only |
+| Blizzara | 600 | 2500 | FFI's price |
+| Confuse | 650 | 2500 | FFI's price |
+| Fear | - | 2500 | FFI's price |
+| Haste | 320 | 2500 | FFI's price |
+| NulFrost | - | 2500 | FFI's price |
+| Poisona | 90 | 2500 | FFI's price |
+| Sleepra | - | 2500 | FFI's price |
+| Vox | - | 2500 | FFI's price |
+| Comet | 3000 | 4000 | FFV only, level 4 |
+| Curaga | 6000 | 4000 | FFI's price |
+| Diaga | - | 4000 | FFI's price |
+| Firaga | 6000 | 4000 | FFI's price |
+| Healara | - | 4000 | FFI's price |
+| Raise | 700 | 4000 | FFI's price |
+| Requiem | - | 4000 | FFV only |
+| Return | 3000 | 4000 | FFV only, level 4 |
+| Scourge | - | 4000 | FFI's price |
+| Slowga | 3000 | 4000 | FFV only, level 4 |
+| Slowra | - | 4000 | FFI's price |
+| Teleport | 600 | 4000 | FFI's price |
+| Death | 10000 | 13000 | FFI's price |
+| Graviga | 6000 | 13000 | FFV only, level 5 |
+| Hastega | 6000 | 13000 | FFV only, level 5 |
+| Invisira | - | 13000 | FFI's price |
+| Old | 6000 | 13000 | FFV only, level 5 |
+| Protera | - | 13000 | FFI's price |
+| Quake | - | 13000 | FFI's price |
+| Romeo's Ballad | - | 13000 | FFV only |
+| Stona | - | 13000 | FFI's price |
+| Stun | - | 13000 | FFI's price |
+| Thundaga | 6000 | 13000 | FFI's price |
+| Alluring Air | - | 30000 | FFV only |
+| Blind | - | 30000 | FFI's price |
+| Blizzaga | 6000 | 30000 | FFI's price |
+| Break | 3000 | 30000 | FFI's price |
+| Curaja | - | 30000 | FFI's price |
+| Diaja | - | 30000 | FFI's price |
+| Healaga | - | 30000 | FFI's price |
+| Meteor | 10000 | 30000 | FFV only, level 6 |
+| NulDeath | - | 30000 | FFI's price |
+| Quick | 10000 | 30000 | FFV only, level 6 |
+| Saber | - | 30000 | FFI's price |
+| Arise | 10000 | 40000 | FFI's price |
+| Banish | 10000 | 40000 | FFI's price |
+| Dispel | 10000 | 40000 | FFI's price |
+| Flare | 10000 | 40000 | FFI's price |
+| Holy | 10000 | 40000 | FFI's price |
+| Kill | - | 40000 | FFI's price |
+| NulAll | - | 40000 | FFI's price |
+| Stop | 580 | 40000 | FFI's price |
+
 ### FFV pieces with FFI-mode prices
 
 Merged pieces cost FFI's price; FFV-only pieces cost what an FFI piece of their power costs, x1.3 when special (element, status, stats, ability).
@@ -426,6 +529,7 @@ Merged pieces cost FFI's price; FFV-only pieces cost what an FFI piece of their 
 | Copper Cuirass | 350 | 280 | power 3 |
 | Cotton Robe | 300 | 210 | power 2 |
 | Dagger | 300 | 140 | FFI's price (merged) |
+| Diamond Armlet | 4000 | 2000 | armlet: half FFV's price |
 | Diamond Bell | 500 | 320 | power 24, within Crescent Lake's 320-3600 |
 | Diamond Plate | 6000 | 21000 | power 13, within Gaia's 8000-16000, special |
 | Dream Harp | 1600 | 320 | power 25, within Crescent Lake's 320-3600 |
@@ -454,10 +558,12 @@ Merged pieces cost FFI's price; FFV-only pieces cost what an FFI piece of their 
 | Ninja Suit | 3000 | 2000 | power 9 |
 | Osafune | 8800 | 890 | power 51 |
 | Poison Rod | 1500 | 52000 | power 32, within Gaia's 26000-52000, special, at least Gaia's middle plain price 52000 |
+| Power Armlet | 2500 | 1250 | armlet: half FFV's price |
 | Power Sash | 4500 | 6800 | power 11, special |
 | Rod | 200 | 80 | power 8, within Melmond's 80-1200 |
 | Sage's Surplice | 1000 | 2600 | power 6, special |
 | Silk Robe | 500 | 360 | power 4 |
+| Silver Armlet | 500 | 250 | armlet: half FFV's price |
 | Silver Bow | 1500 | 250 | power 38 |
 | Silver Harp | 800 | 80 | power 15, within Melmond's 80-1200 |
 | Silver Plate | 600 | 2000 | power 7 |

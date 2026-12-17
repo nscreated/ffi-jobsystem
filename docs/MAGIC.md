@@ -17,7 +17,7 @@ nullification all apply unchanged.
 
 ## The spells
 
-MP and power are on FFV's scale. Prices by level: 150 / 300 / 600 / 3000 / 6000 / 10000. Range: one, all
+MP and power are on FFV's scale. Prices are FFI's (docs/ITEMS.md "Spell prices"). Range: one, all
 enemies, party or self, as listed.
 
 | Lv | White | Black | Time |

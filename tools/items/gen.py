@@ -575,13 +575,14 @@ def items():
             # FFI mode: the price FFI's economy gives it (FFV's own prices are for FFV's gil: an Ether at 1500 and a
             # Cottage at 600 would turn FFI's order upside down)
             if num(fr, "buy") > 2: FFV_PRICE[("1", vid)] = price(num(fr, "buy"))
+            FFV_SELL[vid] = num(fr, "sell")                         # FFI pays 1000 for an Elixir, FFV 5
             REPORT["items"].append((name, "FFV's own row", fr["buy"], f'{FFV_PRICE.get(("1", vid), VITEM[vid]["buy"])} (FFV: {VITEM[vid]["buy"]})'))
             continue
         tmpl = ITEM_COPY.get(fid, KEY_TEMPLATE if fr["type_id"] == "2" else None)
         if tmpl is None: print(f"  ! no template for item {fid} {name}"); continue
         new = dict(VITEM[tmpl])
         p_ = price(num(fr, "buy")) if num(fr, "buy") else 0
-        new.update({"id": 1000 + fid, "sort_id": 1000 + num(fr, "sort_id"), "buy": p_, "sell": p_ // 2})
+        new.update({"id": 1000 + fid, "sort_id": 1000 + num(fr, "sort_id"), "buy": p_, "sell": num(fr, "sell")})
         if fid == 12: new["menu_function_group_id"] = new["battle_function_group_id"] = silence_fg   # Echo Grass
         if fid == 14: new["menu_function_group_id"] = new["battle_function_group_id"] = remedy_fg    # Remedy
         emit("item", new)
@@ -688,6 +689,7 @@ def ladder_permissions():
 #   give a power -> price curve per kind (weapons: attack; armor: defense per slot), made non-decreasing and
 #   read on a log scale; a piece with an element, status, stat bonus or ability costs SPECIAL more.
 # Applied in FFI mode only, through the FFV-row copies FfiItems swaps in (FfiItemRows.FfvWeapon / FfvArmor).
+FFV_SELL = {}                               # FFV item id -> what FFI pays for it
 FFV_PRICE = {}                              # ("2" / "3", FFV id) -> buy in FFI mode, where it differs from FFV's
 PRICE_REPORT = []                           # (name, FFV's price, ours, why)
 SPECIAL = 1.3
@@ -733,13 +735,19 @@ def ffi_prices():
         for fr in ffi_rows:
             name = clean(fname(t, num(fr, "id")))
             if name not in MERGE[t] or num(fr, "buy") <= 2: continue
-            if "Armlet" in name: continue      # FFI's body armlets are FFV's accessories: FFV's accessory prices
+            if "Armlet" in name: continue      # FFI's body armlets are FFV's accessories: half FFV's prices (below)
             _, vr = vrow(t, MERGE[t][name])
             key = (t, num(vr, "id"))
             FFV_PRICE[key] = min(FFV_PRICE.get(key, 10 ** 9), price(num(fr, "buy")))
     merged = {k: (vrows[k[0]][k[1]], v) for k, v in FFV_PRICE.items() if k[0] in vrows}
     for k, (vr, v) in merged.items():
         PRICE_REPORT.append((clean(vname(k[0], k[1])), num(vr, "buy"), v, "FFI's price (merged)"))
+    # armlets: half FFV's accessory prices (user decision 2026-12-17)
+    for i, vr in vrows["3"].items():
+        n = clean(vname("3", i))
+        if "Armlet" not in n: continue
+        FFV_PRICE[("3", i)] = num(vr, "buy") // 2
+        PRICE_REPORT.append((n, num(vr, "buy"), FFV_PRICE[("3", i)], "armlet: half FFV's price"))
     # what FFI's shops sell (our content ids), and in which of our weapon / armor shops
     sold_in = collections.defaultdict(set)         # our content id -> our groups
     for r in F["product"]:
@@ -805,9 +813,9 @@ FFV_STATS = {("3", 40): {"defense": 2}}
 
 
 def ffv_rows():
-    for (t, vid) in sorted(set(FFV_PERM) | set(FFV_PRICE) | set(FFV_STATS)):
+    for (t, vid) in sorted(set(FFV_PERM) | set(FFV_PRICE) | set(FFV_STATS) | {("1", v) for v in FFV_SELL}):
         if t == "1":
-            r = dict(VITEM[vid]); r["buy"] = str(FFV_PRICE[(t, vid)]); r["sell"] = str(FFV_PRICE[(t, vid)] // 2)
+            r = dict(VITEM[vid]); r["buy"] = str(FFV_PRICE.get((t, vid), r["buy"])); r["sell"] = str(FFV_SELL[vid])
             ROWS["ffv_item"].append(csv_line([r[c] for c in COLS["item"]])); continue
         r = dict(next(x for x in V["weapon" if t == "2" else "armor"] if num(x, "id") == vid))
         if (t, vid) in FFV_PERM: r["equip_job_group_id"] = job_group(FFV_PERM[(t, vid)])
@@ -934,7 +942,11 @@ TOWNS = [  # town, FFV level, weapon, armor, item, [white], [black]
     ("Gaia", 6, 30, 31, 32, [33, 39], [34, 40]),
     ("Lufenia", 6, None, None, None, [35], [36]),
 ]
-SPELL_PRICE = [150, 300, 600, 3000, 6000, 10000]   # by FFV level (docs/MAGIC.md)
+# FFI's economy (user decision 2026-12-17): an FFI spell costs FFI's price wherever it is sold. FFV-only ones (Time
+# spells, songs, summons) cost what FFI's spells do in the town that first sells their level: by FFV level 1-6
+# (Corneria, Pravoka, Elfheim, Melmond, Crescent Lake, Gaia)
+SPELL_PRICE = [50, 250, 1000, 4000, 13000, 30000]
+SPELL_BUY = {}                             # ability id -> price in FFI mode (FfiItems sets it on FFV's and our rows)
 CARAVAN = (37, 38)                         # FFI's Caravan product groups (Bottled Faerie, tonics)
 SECRET_BASE = 1300                         # Time Magic seller of town i: product group 1301 + i
 BLADE_BASE, SONG_BASE, SUMMON_BASE = 1400, 1500, 1600   # Spellblade / song / summon sellers of town i: + 1 + i
@@ -954,6 +966,7 @@ SUMMON_TOWNS = {1: "Corneria", 2: "Pravoka", 3: "Elfheim"}   # Lv. 4+ (and Baham
 CHURCHES = {"Corneria": 201, "Pravoka": 202, "Elfheim": 203, "Crescent Lake": 204, "Onrac": 205, "Gaia": 206}
 INN_PRICES = []                            # (group, price): inns 1101+, churches 1201+
 CHURCH_PRICE = 10                          # a priest's counsel (a hint)
+SPELL_REPORT = []                          # (spell, FFV's price, ours, why)
 SHOP_REPORT = []                           # (town, shop, [names])
 
 
@@ -1081,6 +1094,19 @@ def shops():
     blade_lv = {int(VCONT[("4", a["id"])]["id"]): int(a["ability_lv"]) for a in V["ability"]
                 if a["ability_group_id"] == "4" and ("4", a["id"]) in VCONT}
     blade_lv.update({c: lv for c, _, lv, _ in MAGIC_BLADES})
+    fbuy = {int(c["id"]): num(a, "buy") for a in F["ability"] for c in [FCONT.get(("4", a["id"]))] if c}
+    ffi_cost = {}                          # our content -> FFI's price (the lower one where two FFI spells are one)
+    for fc, c in CONTENT_MAP.items():
+        if fbuy.get(fc): ffi_cost[c] = min(ffi_cost.get(c, 10 ** 9), fbuy[fc])
+    for c in sorted({c for g in groups.values() for c in g} | set(ffi_cost)):
+        ours = next((aid for cid, aid, _, _, _ in MAGIC_SPELLS if cid == c), None)
+        a = None if ours or c not in vc or vc[c]["type_id"] != "4" else vab.get(vc[c]["type_value"])
+        if ours is None and (a is None or c in SONG_PRICE): continue     # not a spell, or priced by its product row
+        lv = school(c)[1] if ours else int(a["ability_lv"])
+        SPELL_BUY[ours or int(a["id"])] = ffi_cost.get(c) or SPELL_PRICE[lv - 1]
+        SPELL_REPORT.append((name(c), num(a, "buy") if a else None, SPELL_BUY[ours or int(a["id"])],
+                             "FFI's price" if c in ffi_cost else f"FFV only, level {lv}"))
+    for c, v in sorted(SONG_PRICE.items()): SPELL_REPORT.append((name(c), None, v, "FFV only"))
     # inns and churches: FFI's price groups 101-107 / 201-206 (the price is the coefficient; FFI's scripts name
     # the group: SetGilTag / RemoveGil) -> 1101+ / 1201+, prices through the shop curve (FFV's inns: 101+)
     for r in F["product"]:
@@ -1152,6 +1178,10 @@ def write():
         f.write(cs_list("FfvWeapon", ROWS["ffv_weapon"]) + "\n")
         f.write(cs_list("FfvArmor", ROWS["ffv_armor"]) + "\n")
         f.write(cs_list("FfvItem", ROWS["ffv_item"]) + "\n")
+        f.write("    /// <summary>(ability id, price in FFI mode): FFI's spell prices.</summary>\n")
+        f.write("    public static readonly (int Ability, int Buy)[] SpellBuy =\n    {\n")
+        for a, v in sorted(SPELL_BUY.items()): f.write(f"        ({a}, {v}),\n")
+        f.write("    };\n\n")
         f.write("    public static readonly (string Key, string Text)[] Messages =\n    {\n")
         for k, v in MESSAGES.items(): f.write(f"        ({cs_str(k)}, {cs_str(v)}),\n")
         f.write("    };\n\n")
@@ -1204,6 +1234,8 @@ def write():
     for (t, vid), jobs in sorted(FFV_PERM.items()):
         vr = next(x for x in V["weapon" if t == "2" else "armor"] if num(x, "id") == vid)
         lines.append(f"| {clean(vname(t, vid))} | {jobs_text(VGROUP[num(vr, 'equip_job_group_id')])} | {jobs_text(jobs)} |")
+    lines += ["", "### Spell prices", "", "| Spell | FFV's price | In this mod | Why |", "|---|---|---|---|"]
+    for n, a, b, why in sorted(SPELL_REPORT, key=lambda x: (x[2], x[0])): lines.append(f"| {n} | {'-' if a is None else a} | {b} | {why} |")
     lines += ["", "### FFV pieces with FFI-mode prices", "",
               "Merged pieces cost FFI's price; FFV-only pieces cost what an FFI piece of their power costs, "
               f"x{SPECIAL} when special (element, status, stats, ability).", "",
