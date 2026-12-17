@@ -47,6 +47,8 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<bool> TitleConfig;
     internal static ConfigEntry<float> RunPress, RunDelay;
     internal static ConfigEntry<int> Leader;
+    internal static ConfigEntry<string> BgmTour;
+    internal static ConfigEntry<bool> BgmKeep;
     internal static ConfigEntry<bool> Trace;
     internal static ConfigEntry<int> OpeningFrom;
     internal static ConfigEntry<float> ShotEvery;
@@ -91,6 +93,8 @@ internal sealed class AutoTest : MonoBehaviour
         Trace = cfg.Bind("AutoTest", "Trace", true, "Test only: with RunScript or Vehicle, log every script instruction (ScriptTrace). Its Harmony trampolines catch an exception the game would throw (an Il2CppInterop log line instead), so a script that dies in the game goes on while traced: check a scene untraced too.");
         RunDelay = cfg.Bind("AutoTest", "RunDelay", 4f, "Test only: RunScript starts this many seconds after the start map loads (time for PathKeys to walk up to the script's entity).");
         Leader = cfg.Bind("AutoTest", "Leader", 0, "Test only: press SwitchRight (R1) this many times 1 s after the start map loads, so another member leads.");
+        BgmTour = cfg.Bind("AutoTest", "BgmTour", "", "Test only: bgm ids to play in turn on the start map, 4 s each, through FFV's loader (FfiMusic; issue #8). Hold waits for it.");
+        BgmKeep = cfg.Bind("AutoTest", "BgmKeep", true, "Test only: false = tracks FFV drops stay dropped (shows issue #8).");
         RunPress = cfg.Bind("AutoTest", "RunPress", 0f, "Test only: with RunScript, press Action every 0.8 s for this many seconds after the script starts (messages, battles).");
         Vehicle = cfg.Bind("AutoTest", "Vehicle", "", "Test only: id:x:y (tiles) puts that vehicle on the world map once the start map loads, e.g. 1004:203:146 (FfiVehicles).");
         Flags = cfg.Bind("AutoTest", "Flags", "", "Test only: FFI flags to set after the map loads, e.g. S1:7,S4:143,T2:244 (FfiFlags).");
@@ -160,6 +164,7 @@ internal sealed class AutoTest : MonoBehaviour
             GameInput.Tick();
             FfiMaps.TestPress();
             SaveCheck.Tick();
+            if (_step == Step.Hold) FfiMusic.TourTick();
             switch (_step)
             {
                 case Step.Title: TitleStep(); break;
@@ -172,6 +177,7 @@ internal sealed class AutoTest : MonoBehaviour
                 case Step.MapView: MapViewStep(); break;
                 case Step.MenuView: MenuViewStep(); break;
                 case Step.Hold:
+                    if ((BgmTour?.Value ?? "").Length > 0 && !FfiMusic.TourDone) break;
                     // a script test (RunScript) keeps the game up while it presses through the script, then logs
                     // the bag (tools/autotest.sh waits for that line, and takes a screenshot) 6 s before quitting
                     // (the Path step waited for the script's end: early when it went idle, see FfiMaps.TestScriptDone)

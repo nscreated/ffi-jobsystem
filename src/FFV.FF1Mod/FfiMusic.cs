@@ -187,6 +187,7 @@ internal static class FfiMusic
                     if (asset == null) continue;
                     if (!group.ContainsKey(key)) group.Add(key, address);
                     if (!rm.completeAssetDic.ContainsKey(address)) rm.completeAssetDic.Add(address, asset);
+                    _ours[address] = asset;
                     added++;
                 }
                 var ffvRow = FindRow(bgm, ffvName);
@@ -215,6 +216,58 @@ internal static class FfiMusic
             _failed = true;
             return true;
         }
+    }
+
+    // FFV's audio keeps only a few tracks loaded (AssetInstance.cacheOrder, kCacheNum) and drops the oldest from
+    // ResourceManager.completeAssetDic. Its own tracks load again from their bundles; ours are in no bundle FFV knows,
+    // so a dropped one stayed silent for the rest of the session (issue #8: shops, the ship, towns). Every tick a
+    // dropped track is opened again from FFI's bundle and put back.
+    private static readonly Dictionary<string, TextAsset> _ours = new();
+    private static readonly HashSet<string> _dropLogged = new();
+    internal static void Keep()
+    {
+        if (!_done || _bundle == null) return;
+        var dic = ResourceManager.Instance?.completeAssetDic;
+        if (dic == null) return;
+        List<string>? lost = null;
+        foreach (var kv in _ours)
+            if (kv.Value == null || !dic.ContainsKey(kv.Key) || dic[kv.Key] == null) (lost ??= new()).Add(kv.Key);
+        if (lost == null) return;
+        bool keep = !AutoTest.On || AutoTest.BgmKeep == null || AutoTest.BgmKeep.Value;
+        foreach (var address in lost)
+        {
+            if (_dropLogged.Add(address)) Plugin.L.LogInfo($"[MUSIC] FFV dropped {address.Substring(address.LastIndexOf('/') + 1)}{(keep ? ": put back (each time; logged once)" : " (left dropped: test)")}");
+            if (!keep) continue;
+            var asset = Load(address);
+            if (asset == null) continue;
+            _ours[address] = asset;
+            if (dic.ContainsKey(address)) dic[address] = asset; else dic.Add(address, asset);
+        }
+    }
+
+    // test only (AutoTest BgmTour = "1073,1074,..."): each track in turn through FFV's own load and play calls, 4 s each
+    private static int _tour = -1;
+    private static float _tourAt;
+    private static bool _tourPlayed;
+    internal static bool TourDone { get; private set; }
+    internal static void TourTick()
+    {
+        string list = AutoTest.BgmTour?.Value ?? "";
+        if (TourDone || list.Length == 0) return;
+        var fc = UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController;
+        var am = AudioManager.Instance;
+        if (fc == null || am == null) return;
+        var ids = list.Split(',').Select(int.Parse).ToArray();
+        float t = Time.unscaledTime;
+        if (_tour >= 0)
+        {
+            if (!_tourPlayed && am.AssetIsReady(Last.Management.AudioType.BGM, ids[_tour])) { _tourPlayed = true; fc.PlayBgm(ids[_tour], false); }
+            if (t - _tourAt < 4f) return;
+            Plugin.L.LogInfo($"[MUSIC] tour {_tour + 1}/{ids.Length}: {ids[_tour]} {(_tourPlayed ? "loaded" : "NEVER LOADED")}; {Playing()}; cache {Last.Management.Audio.AssetInstance.cacheOrder?.Count} of {Last.Management.Audio.AssetInstance.kCacheNum}");
+        }
+        if (++_tour >= ids.Length) { TourDone = true; Plugin.L.LogInfo("[MUSIC] tour done"); return; }
+        _tourAt = t; _tourPlayed = false;
+        if (!am.AssetIsReady(Last.Management.AudioType.BGM, ids[_tour])) am.RequestLoadBGMAsset(ids[_tour]);
     }
 
     private static Last.Data.Master.BgmAsset? FindRow(Il2CppSystem.Collections.Generic.Dictionary<int, Last.Data.Master.BgmAsset> bgm, string name)

@@ -249,6 +249,7 @@ internal sealed class WorldMap : MonoBehaviour
             Buildings();
             FixGps();
             FfiMusic.Watch();
+            FfiMusic.Keep();
             if (_rows) Opening.Ensure();
             Opening.Tick();
             if (FfiMaps.On) FfiSceneSkip.Tick();
