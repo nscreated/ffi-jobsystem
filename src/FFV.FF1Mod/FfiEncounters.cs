@@ -21,7 +21,7 @@ internal static class FfiEncounters
         _next = Time.unscaledTime + 0.5f;
         try
         {
-            var lot = UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController?.encountLot;
+            var lot = Field.Controller?.encountLot;
             if (lot == null || lot.subtractSteps < NoBattles) return;
             int id = Last.Management.UserDataManager.Instance().CurrentMapId;
             var map = Last.Data.Master.MasterManager.Instance.GetData<Last.Data.Master.Map>(id);

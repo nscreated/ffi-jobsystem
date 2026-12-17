@@ -195,10 +195,11 @@ internal sealed class FfiMonsters : MonoBehaviour
         return true;
     }
 
+    private readonly AssetWatch _watch = new();
     private void Restore()
     {
         var d = ResourceManager.Instance?.completeAssetDic;
-        if (d == null) return;
+        if (d == null || !_watch.Changed(d, _ours.Count)) return;
         foreach (var kv in _ours)
         {
             if (d.ContainsKey(kv.Key))
@@ -208,5 +209,6 @@ internal sealed class FfiMonsters : MonoBehaviour
             }
             d.Add(kv.Key, kv.Value);
         }
+        _watch.Checked(d, _ours.Count);
     }
 }

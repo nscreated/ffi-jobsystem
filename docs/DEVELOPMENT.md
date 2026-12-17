@@ -72,6 +72,16 @@ vehicle calls.
 - Tests never save: `SaveSlotManager.Save` / `SaveSlot` are refused under AutoTest.
 - Stuck processes after a crash: `pgrep -af "FINAL FANTASY V"`, `pkill -f "FINAL FANTASY V"`.
 
+## Performance
+
+The mod shares the frame with the game: 16.7 ms at 60 fps. Measured 2026-12-17 on a Ryzen 6800U at 2560x1600, the
+world map ran at 17 fps with 53 of 60 ms in the mod; now 59-60 fps with about 2 ms.
+- No `FindObjectOfType` / `FindObjectsOfType` / `GameObject.Find` in code that repeats during play, even twice a
+  second: one call takes about 15 ms on the world map. Use `Field` (Field.cs): `Map`, `Controller`, `Player`,
+  `Effects`. The controller has the map's entities (`entityList`) and the parked vehicles (`residentCharaEntityList`).
+- Keeping our addresses in `completeAssetDic`: compare them only when the table changed (`AssetWatch`).
+- Title-only watchers check that the title scene is loaded before they search.
+
 ## Rules
 
 - One change per run; recon (log-only) before building; every new feature behind a switch (FFV's behaviour by

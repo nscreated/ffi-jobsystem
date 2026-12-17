@@ -118,7 +118,7 @@ internal static class FfiRoofs
             _shown = null;
             Plugin.L.LogInfo($"[ROOFS] map {map} ({Name(map)}): roof layers {_why.GetValueOrDefault(Name(map))} ({_roof.Count} renderers)");
         }
-        if (_player == null) _player = UnityEngine.Object.FindObjectOfType<Last.Entity.Field.FieldPlayer>();
+        if (_player == null) _player = Field.Player;
         var pl = _player;
         if (pl == null) return;
         bool outside = pl.transform.position.z < 200f;

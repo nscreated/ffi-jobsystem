@@ -124,6 +124,7 @@ internal static class FfiMapObjects
     }
 
     // the rows (needs the master data) and our assets kept in FFV's cache; every tick
+    private static readonly AssetWatch _watch = new();
     internal static void Tick()
     {
         if (!_loaded) return;
@@ -144,10 +145,12 @@ internal static class FfiMapObjects
         }
         var dic = ResourceManager.Instance?.completeAssetDic;
         if (dic == null) return;
+        if (!_watch.Changed(dic, _assets.Count)) return;
         foreach (var kv in _assets)
         {
             if (!dic.ContainsKey(kv.Key)) dic.Add(kv.Key, kv.Value);
             else if (dic[kv.Key] == null || dic[kv.Key].Pointer != kv.Value.Pointer) dic[kv.Key] = kv.Value;
         }
+        _watch.Checked(dic, _assets.Count);
     }
 }

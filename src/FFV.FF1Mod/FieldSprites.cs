@@ -46,7 +46,7 @@ internal sealed class FieldSprites : MonoBehaviour
                 StandIn();                                           // in an event after a map load the player is hidden
                 Swap();
                 if (Time.frameCount % 15 != 0) return;
-                _player = UnityEngine.Object.FindObjectOfType<FieldPlayer>();
+                _player = Field.Player;
                 _renderer = null;
                 _applied = null;
                 _keepFfv = false;
@@ -60,7 +60,7 @@ internal sealed class FieldSprites : MonoBehaviour
                 _renderer = _player.GetComponentInChildren<SpriteRenderer>();
                 Parts(_player, _parts);
             }
-            if (_fc == null) _fc = UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController;
+            if (_fc == null) _fc = Field.Controller;
             var cur = _renderer != null ? _renderer.sprite : null;
             if (cur == null) return;
 
@@ -112,7 +112,7 @@ internal sealed class FieldSprites : MonoBehaviour
     private void StandIn()
     {
         if (_player != null && _keepFfv) return;
-        var fc = _fc ?? UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController;
+        var fc = _fc ?? Field.Controller;
         var resident = fc?.residentPartyEntityList;
         if (resident == null) return;
         if (resident.Pointer != _residentList) { _residentList = resident.Pointer; _standInApplied.Clear(); _standInCount = -1; }
@@ -262,8 +262,12 @@ internal sealed class FieldSprites : MonoBehaviour
             int map = -1;
             try { map = UserDataManager.Instance().CurrentMapId; } catch { }
             if (map == WorldMap.MapId)
-                foreach (var e in UnityEngine.Object.FindObjectsOfType<Last.Entity.Field.FieldEntity>())
+            {
+                // the vehicles are resident characters (not in the map's entityList)
+                var all = Field.Controller?.residentCharaEntityList;
+                if (all != null) foreach (var kv in all)
                 {
+                    var e = kv.Value;
                     if (e == null || !e.gameObject.activeInHierarchy || e.transform.localPosition.x > 10000) continue;
                     if (e.Property?.TryCast<Last.Map.PropertyTransportation>() == null) continue;
                     var g = VehicleGroup(FfiVehicles.ParkedAt(e.transform.localPosition));
@@ -274,6 +278,7 @@ internal sealed class FieldSprites : MonoBehaviour
                     Parts(e, parts);
                     foreach (var r in parts) _parked.Add((r, g));
                 }
+            }
         }
         foreach (var (r, g) in _parked) Swap(r, g);
     }

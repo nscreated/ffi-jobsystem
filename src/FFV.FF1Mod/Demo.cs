@@ -50,6 +50,7 @@ public class DemoWatch : MonoBehaviour
             {
                 if (Time.realtimeSinceStartup < _nextFind) return;
                 _nextFind = Time.realtimeSinceStartup + 0.25f;
+                if (!UnityEngine.SceneManagement.SceneManager.GetSceneByName("Title").isLoaded) return;   // only there: the scan is slow on the field
                 _ad = UnityEngine.Object.FindObjectOfType<Advertisement>();
                 if (_ad == null) return;
                 _last = "";

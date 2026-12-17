@@ -12,7 +12,7 @@ namespace FFV.FF1Mod;
 /// even Unity's Sprites/Default on the first slot: all still magenta, since the trail drew with the other material.
 /// Fix: a trails particle renderer whose trail material is the unprepared original gets a copy of the prepared one
 /// (the prepared instance itself drew nothing as a trail; a copy draws FFI's spray, as the opening's crystal
-/// effect needed copies too). Checked once a second on the field, each renderer once.
+/// effect needed copies too). Each renderer once.
 /// FFI's effect materials also arrive with every saved property at 0 (floats, colors) and no keywords: the bridge
 /// prologue's birds (ef_ff1_e_017) sampled one texel of their sheet, its magenta background (tiling 0), and the
 /// fountain's spray stood still (scroll 0). Each one gets FFI's saved values back from FfiEffectMaterials
@@ -21,7 +21,6 @@ namespace FFV.FF1Mod;
 internal static class FfiEffectShaders
 {
     private static readonly HashSet<System.IntPtr> _done = new();
-    private static float _next;
     private static readonly HashSet<System.IntPtr> _checked = new();
 
     // an FFI effect material (FfiEffectMaterials, by name; an instance is "<name> (Instance)") whose saved properties
@@ -49,8 +48,22 @@ internal static class FfiEffectShaders
             if (r == null) continue;
             foreach (var m in r.sharedMaterials) Restore(m);
             var pr = r.TryCast<ParticleSystemRenderer>();
-            if (pr != null) Restore(pr.trailMaterial);
+            if (pr == null) continue;
+            Restore(pr.trailMaterial);
+            Trail(pr);
         }
+    }
+
+    private static void Trail(ParticleSystemRenderer r)
+    {
+        if (!r.gameObject.activeInHierarchy || _done.Contains(r.Pointer)) return;
+        var mats = r.sharedMaterials;
+        var trail = r.trailMaterial;
+        if (mats.Length != 2 || trail == null || mats[0] == null || trail.Pointer == mats[0].Pointer) return;
+        if (trail.shaderKeywords.Length > 0 || mats[0].shaderKeywords.Length == 0) return;
+        _done.Add(r.Pointer);
+        Plugin.L.LogInfo($"[EFFECTS] {r.transform.parent?.parent?.name}/{r.name}: trail material {trail.name} -> a copy of the prepared {mats[0].name}");
+        r.trailMaterial = new Material(mats[0]);       // a copy: the shared instance itself draws nothing as a trail
     }
 
     internal static void Tick()
@@ -59,31 +72,13 @@ internal static class FfiEffectShaders
         // the field effects' own renderers (hidden ones too) every frame: an effect is repaired before it is drawn.
         // Looked at once a second, the bridge's birds flew in as magenta blocks first. They are not particles, so
         // every kind of renderer counts. (Repairing the bundle's materials at load does not hold: magenta throughout.)
-        foreach (var e in Object.FindObjectsOfType<Last.Entity.Field.FieldEffectParticleEntity>())
+        // Field.Effects knows the effects: scanning the scene for them here cost 35 ms a frame on the world map.
+        foreach (var e in Field.Effects)
         {
-            if (e == null) continue;
+            if (e == null || !e.gameObject.activeInHierarchy) continue;
             Effect(e.gameObject);
             var inst = e.effectEntityInstance;
             if (inst != null && !inst.transform.IsChildOf(e.transform)) Effect(inst);
-        }
-        if (Time.unscaledTime < _next) return;
-        _next = Time.unscaledTime + 1f;
-        foreach (var r in Object.FindObjectsOfType<Renderer>())
-        {
-            if (r == null) continue;
-            foreach (var m in r.sharedMaterials) Restore(m);
-            var pr = r.TryCast<ParticleSystemRenderer>();
-            if (pr != null) Restore(pr.trailMaterial);
-        }
-        foreach (var r in Object.FindObjectsOfType<ParticleSystemRenderer>())
-        {
-            if (r == null || !_done.Add(r.Pointer)) continue;
-            var mats = r.sharedMaterials;
-            var trail = r.trailMaterial;
-            if (mats.Length != 2 || trail == null || mats[0] == null || trail.Pointer == mats[0].Pointer) continue;
-            if (trail.shaderKeywords.Length > 0 || mats[0].shaderKeywords.Length == 0) continue;
-            Plugin.L.LogInfo($"[EFFECTS] {r.transform.parent?.parent?.name}/{r.name}: trail material {trail.name} -> a copy of the prepared {mats[0].name}");
-            r.trailMaterial = new Material(mats[0]);       // a copy: the shared instance itself draws nothing as a trail
         }
     }
 }

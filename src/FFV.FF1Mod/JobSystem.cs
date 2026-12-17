@@ -209,7 +209,7 @@ internal sealed class JobSystem : MonoBehaviour
             if (u == null || Last.Interpreter.DataStorage.instance == null) return;
             var bp = Last.Battle.BattlePlugManager.instance;
             if (bp != null && bp.isBattle) return;
-            if (!_testDone && AutoTest.On && UnityEngine.Object.FindObjectOfType<FieldMap>() != null) { _testDone = true; TestSetup(u); }
+            if (!_testDone && AutoTest.On && Field.Map != null) { _testDone = true; TestSetup(u); }
             Upkeep(u);
         }
         catch (Exception e) { Plugin.L.LogWarning("[JOBS] " + e); _next = Time.unscaledTime + 10f; }

@@ -225,6 +225,7 @@ internal sealed class WorldMap : MonoBehaviour
     internal static ConfigEntry<string> SourceDir;
     private static string CacheDir => string.IsNullOrEmpty(SourceDir?.Value) ? Path.Combine(CacheSprites.CacheRoot, "map") : SourceDir.Value;
 
+    private readonly AssetWatch _watch = new();
     public void Update() => Tick();
     public void LateUpdate() => Tick();
 
@@ -256,10 +257,15 @@ internal sealed class WorldMap : MonoBehaviour
             if (FfiMonsters.On) FfiEncounters.Tick();
             Canoe();
             // our own addresses: (re-)add if anything dropped them (e.g. a cache flush)
+            int ours = _ours.Count + FfiMaps.Ours.Count;
+            if (_watch.Changed(dic, ours))
+            {
             foreach (var kv in _ours.Concat(FfiMaps.Ours))
             {
                 if (!dic.ContainsKey(kv.Key)) dic.Add(kv.Key, kv.Value);
                 else if (dic[kv.Key] == null || dic[kv.Key].Pointer != kv.Value.Pointer) dic[kv.Key] = kv.Value;
+            }
+            _watch.Checked(dic, ours);
             }
         }
         catch (Exception e)
@@ -442,6 +448,7 @@ internal sealed class WorldMap : MonoBehaviour
         var ta = new TextAsset(FfiVehicles.Transport(_transport, on)) { name = "transportation" };
         ta.hideFlags = HideFlags.HideAndDontSave;
         _ours[addr] = ta;
+        _watch.Reset();
         Plugin.L.LogInfo($"[VEHICLES] canoe {(on ? "owned" : "not owned")}: world transportation {addr} replaced");
     }
 
@@ -511,8 +518,13 @@ internal sealed class WorldMap : MonoBehaviour
     {
         if (_buildings.Count == 0 || Time.unscaledTime < _nextBuildings) return;
         _nextBuildings = Time.unscaledTime + 0.25f;
-        var all = UnityEngine.Object.FindObjectsOfType<FieldMapObjectDefault>();
-        if (all == null || all.Length == 0) return;
+        bool missing = !_buildingsLogged;
+        foreach (var b in _buildings) if (b.Entity == null) missing = true;
+        var all = new List<FieldMapObjectDefault>();
+        var list = missing ? Field.Controller?.entityList : null;
+        for (int i = 0; list != null && i < list.Count; i++)
+            if (list[i]?.TryCast<FieldMapObjectDefault>() is { } o && o != null && o.gameObject.activeInHierarchy) all.Add(o);
+        if (missing && all.Count == 0) return;
         if (!_buildingsLogged)
         {
             _buildingsLogged = true;

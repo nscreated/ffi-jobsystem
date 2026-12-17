@@ -70,7 +70,7 @@ public class FfiItems : MonoBehaviour
             if (!_rows) _rows = EnsureRows();
             if (_rows) Permissions(true);
             if (_rows) Messages();
-            if (_rows && !_testDone && AutoTest.On && UnityEngine.Object.FindObjectOfType<FieldMap>() != null)
+            if (_rows && !_testDone && AutoTest.On && Field.Map != null)
             {
                 _testDone = true;
                 TestSetup();
