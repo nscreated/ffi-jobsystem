@@ -40,6 +40,7 @@
 # LEADER=3  press R1 (SwitchRight) that many times 1 s after the start map loads: another member leads.
 # BGMTOUR=1073,1074,1070  play those tracks in turn on the start map, 4 s each, through FFV's loader (issue #8);
 #           BGMKEEP=false leaves the tracks FFV drops dropped.
+# SCENESKIP=true  press Skip 1.5 s into every FFI story scene (the scene skip, issue #9).
 # RUNPRESS=60  with RUNSCRIPT: press Action every 0.8 s for that long after it starts (messages, its battle;
 #   STRONG / CAST apply to a script's battle too).
 # VEHICLE=1004:203:146  put that vehicle on the world map at tile (x, y) once the start map loads (FfiVehicles).
@@ -102,6 +103,7 @@ python3 tools/setcfg.py AutoTest RunPress "${RUNPRESS:-0}" >/dev/null
 python3 tools/setcfg.py AutoTest RunAt "${RUNAT:-}" >/dev/null
 python3 tools/setcfg.py AutoTest RunDelay "${RUNDELAY:-4}" >/dev/null
 python3 tools/setcfg.py AutoTest Leader "${LEADER:-0}" >/dev/null
+python3 tools/setcfg.py AutoTest SceneSkip "${SCENESKIP:-false}" >/dev/null
 python3 tools/setcfg.py AutoTest BgmTour "${BGMTOUR:-}" >/dev/null
 python3 tools/setcfg.py AutoTest BgmKeep "${BGMKEEP:-true}" >/dev/null
 python3 tools/setcfg.py AutoTest Trace "${TRACE:-true}" >/dev/null
@@ -204,6 +206,7 @@ python3 tools/setcfg.py AutoTest Vehicle "" >/dev/null
 python3 tools/setcfg.py AutoTest RunAt "" >/dev/null
 python3 tools/setcfg.py AutoTest RunDelay 4 >/dev/null
 python3 tools/setcfg.py AutoTest Leader 0 >/dev/null
+python3 tools/setcfg.py AutoTest SceneSkip false >/dev/null
 python3 tools/setcfg.py AutoTest BgmTour "" >/dev/null
 python3 tools/setcfg.py AutoTest BgmKeep true >/dev/null
 python3 tools/setcfg.py AutoTest Trace true >/dev/null

@@ -47,6 +47,7 @@ internal sealed class AutoTest : MonoBehaviour
     internal static ConfigEntry<bool> TitleConfig;
     internal static ConfigEntry<float> RunPress, RunDelay;
     internal static ConfigEntry<int> Leader;
+    internal static ConfigEntry<bool> SceneSkip;
     internal static ConfigEntry<string> BgmTour;
     internal static ConfigEntry<bool> BgmKeep;
     internal static ConfigEntry<bool> Trace;
@@ -93,6 +94,7 @@ internal sealed class AutoTest : MonoBehaviour
         Trace = cfg.Bind("AutoTest", "Trace", true, "Test only: with RunScript or Vehicle, log every script instruction (ScriptTrace). Its Harmony trampolines catch an exception the game would throw (an Il2CppInterop log line instead), so a script that dies in the game goes on while traced: check a scene untraced too.");
         RunDelay = cfg.Bind("AutoTest", "RunDelay", 4f, "Test only: RunScript starts this many seconds after the start map loads (time for PathKeys to walk up to the script's entity).");
         Leader = cfg.Bind("AutoTest", "Leader", 0, "Test only: press SwitchRight (R1) this many times 1 s after the start map loads, so another member leads.");
+        SceneSkip = cfg.Bind("AutoTest", "SceneSkip", false, "Test only: press Skip 1.5 s into every FFI story scene (FfiSceneSkip).");
         BgmTour = cfg.Bind("AutoTest", "BgmTour", "", "Test only: bgm ids to play in turn on the start map, 4 s each, through FFV's loader (FfiMusic; issue #8). Hold waits for it.");
         BgmKeep = cfg.Bind("AutoTest", "BgmKeep", true, "Test only: false = tracks FFV drops stay dropped (shows issue #8).");
         RunPress = cfg.Bind("AutoTest", "RunPress", 0f, "Test only: with RunScript, press Action every 0.8 s for this many seconds after the script starts (messages, battles).");
@@ -181,7 +183,8 @@ internal sealed class AutoTest : MonoBehaviour
                     // a script test (RunScript) keeps the game up while it presses through the script, then logs
                     // the bag (tools/autotest.sh waits for that line, and takes a screenshot) 6 s before quitting
                     // (the Path step waited for the script's end: early when it went idle, see FfiMaps.TestScriptDone)
-                    if ((RunScript.Value.Length > 0 || PathEntry.Value.Length > 0) && !_scriptDone && Time.unscaledTime - _stepAt >= 3f)   // a walk can open a chest or play a scene too
+                    if ((RunScript.Value.Length > 0 || PathEntry.Value.Length > 0) && !_scriptDone && Time.unscaledTime - _stepAt >= 3f
+                        && (RunScript.Value.Length == 0 || FfiMaps.TestScriptDone))   // without a Path, Hold waits for the script too   // a walk can open a chest or play a scene too
                     {
                         _scriptDone = true;
                         try
@@ -208,7 +211,10 @@ internal sealed class AutoTest : MonoBehaviour
                         }
                         catch (Exception e) { L($"after the script: {e.Message}"); }
                     }
-                    if (Time.unscaledTime - _stepAt >= Math.Max(Hold.Value, (RunScript.Value.Length > 0 || PathEntry.Value.Length > 0) ? 9f : 0f)) Finish();
+                    if (RunScript.Value.Length > 0 && PathEntry.Value.Length == 0 && !_scriptDone) break;   // a script test: until the script is over
+                    if (_scriptDone && _scriptDoneAt < 0f) _scriptDoneAt = Time.unscaledTime;
+                    if (Time.unscaledTime - _stepAt >= Math.Max(Hold.Value, (RunScript.Value.Length > 0 || PathEntry.Value.Length > 0) ? 9f : 0f)
+                        && (_scriptDoneAt < 0f || Time.unscaledTime - _scriptDoneAt >= 6f)) Finish();
                     break;
             }
         }
@@ -320,6 +326,7 @@ internal sealed class AutoTest : MonoBehaviour
         Go(Step.Hold);
     }
 
+    private float _scriptDoneAt = -1f;
     private bool _scriptDone;
     private void Finish()
     {

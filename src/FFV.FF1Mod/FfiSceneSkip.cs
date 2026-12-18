@@ -14,8 +14,8 @@ namespace FFV.FF1Mod;
 // - While a scene plays, the key bar shows Skip (Done: Tab / Triangle / Y). Pressing it sets Time.timeScale to
 //   Speed and presses Action every 0.12 s (GameInput.Hold) to close messages.
 // - A battle, shop, menu or name entry stops the fast-forward (never skipped); Skip shows again after it.
-// - The scene ends when the player has control again (MainGame state Player): time goes back to normal. No
-//   Action is pressed in the Player state, so the skip never talks to anyone or opens anything.
+// - The scene ends when its interpreter sleeps (the script exited) and the player has control (MainGame state
+//   Player): time goes back to normal. Action is pressed only while the scene's script runs.
 internal static class FfiSceneSkip
 {
     internal const string Call = "ffv.ff1mod scene";
@@ -23,6 +23,8 @@ internal static class FfiSceneSkip
 
     private static bool _scene, _fast;
     private static float _playerSince = -1f, _press, _began;
+    private static MainCore _core;
+    private static string _coreLog = "";
     private static GameObject _go;
     private static KeyBar _keys;
 
@@ -45,9 +47,21 @@ internal static class FfiSceneSkip
         if (Opening.Playing) return Core.Next;      // the opening has its own skip
         if (!_scene) Plugin.L.LogInfo("[SKIP] scene starts: Skip shown");
         _scene = true;
+        _core = mc;
         _began = Time.unscaledTime;
         _playerSince = -1f;
         return Core.Next;
+    }
+
+    // the scene's interpreter is still running: Ready while it runs, Sleep once it exits (the Player state shows
+    // up mid-scene too: an NPC's talk script, as the pirates', keeps Player through its messages and waits)
+    internal static bool Running
+    {
+        get
+        {
+            try { return _core != null && !_core.IsSleep; }
+            catch { return false; }
+        }
     }
 
     // every frame (WorldMap.Tick, which runs during events)
@@ -64,10 +78,17 @@ internal static class FfiSceneSkip
         if (!_scene) return;
         float t = Time.unscaledTime;
         string state = State();
+        if (AutoTest.On && _core != null)
+        {
+            string c;
+            try { c = $"{state} sleep {_core.IsSleep} awake {_core.IsAwake} ready {_core.IsReady} halt {_core.IsHalt} pc {_core.programCounter.currentAddress}"; }
+            catch (Exception e) { c = "core: " + e.Message; }
+            if (c != _coreLog) { _coreLog = c; Plugin.L.LogInfo("[SKIP] test: " + c); }
+        }
         if (state == "Player")
         {
             if (_playerSince < 0f) _playerSince = t;
-            if (t - _playerSince > EndAfter && t - _began > 1f) { End(); return; }
+            if (t - _playerSince > EndAfter && t - _began > 1f && !Running) { End(); return; }
         }
         else _playerSince = -1f;
 
@@ -78,10 +99,12 @@ internal static class FfiSceneSkip
             Bar(false);
             return;
         }
-        Bar(!_fast && state != "Player");
+        Bar(!_fast && Running);
         if (!_fast)
         {
-            if (state == "Player") return;
+            if (!Running) return;
+            // test (AutoTest SceneSkip): press Skip 1.5 s into every scene
+            if (AutoTest.On && AutoTest.SceneSkip != null && AutoTest.SceneSkip.Value && t - _began > 1.5f) MenuInput.Inject(MenuKey.Done);
             foreach (var ev in MenuInput.Poll())
                 if (ev.Key == MenuKey.Done)
                 {
@@ -92,7 +115,7 @@ internal static class FfiSceneSkip
             if (!_fast) return;
         }
         if (Time.timeScale > 0f && Time.timeScale != Speed) Time.timeScale = Speed;
-        if (state != "Player" && t >= _press)
+        if (Running && t >= _press)
         {
             _press = t + PressEvery;
             GameInput.Hold(Il2CppSystem.Input.Key.Action, "skip", PressEvery / 2f);

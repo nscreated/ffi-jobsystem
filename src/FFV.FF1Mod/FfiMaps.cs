@@ -131,7 +131,7 @@ internal static class FfiMaps
         }
         catch { _main = null; state = "none"; }
         if (state != _lastState) { Plugin.L.LogInfo($"[MAPS] test: game state {state} ({t - _ranAt:F1} s after the script)"); _lastState = state; }
-        bool idle = state == "Player" && !OpeningGate.ReservedPending && !SceneShowing();
+        bool idle = state == "Player" && !OpeningGate.ReservedPending && !SceneShowing() && !FfiSceneSkip.Running;
         if (!idle) { _idleSince = -1f; return; }
         if (_idleSince < 0) _idleSince = t;
         if (t - _ranAt >= MinRun && t - _idleSince >= IdleFor)
@@ -214,7 +214,7 @@ internal static class FfiMaps
 
     private static float _ranAt, _press;
     private static int _presses;
-    // AutoTest Leader: R1 (SwitchRight) n times from 1 s after the start map, 0.5 s apart: another member leads
+    // AutoTest Leader: R1 (SwitchRight) n times once the player has control, 0.5 s apart: another member leads
     private static int _leaderPresses;
     private static float _leaderNext;
     private static void TestLeader()
@@ -222,6 +222,10 @@ internal static class FfiMaps
         int want = AutoTest.Leader?.Value ?? 0;
         float t = Time.unscaledTime;
         if (_leaderPresses >= want || t - _seenMap < 1f || t < _leaderNext) return;
+        string st;
+        try { st = Last.Management.SceneManager.Instance?.GetCurrentSubSceneManager()?.TryCast<Last.Management.SubSceneManagerMainGame>()?.GetCurrentState().ToString() ?? "none"; }
+        catch { return; }
+        if (st != "Player") return;                  // not while the map loads: the key would be lost
         _leaderNext = t + 0.5f;
         _leaderPresses++;
         GameInput.Hold(Il2CppSystem.Input.Key.SwitchRight, "leader", 0.12f);
@@ -230,6 +234,7 @@ internal static class FfiMaps
 
     private static void TestScript()
     {
+        if (_seenMap >= 0) TestLeader();
         if (_ran) return;
         int map;
         try { map = UserDataManager.Instance().CurrentMapId; } catch { return; }
@@ -238,7 +243,6 @@ internal static class FfiMaps
         if (_seenMap < 0) { _seenMap = Time.unscaledTime; FfiFlags.TestSet(AutoTest.Flags?.Value ?? ""); TestGil(); TestGive(); Recon.EncountProbe.Run(); FfiVehicles.TestPut(AutoTest.Vehicle?.Value ?? "", map); }
         string name = AutoTest.RunScript?.Value ?? "", at = AutoTest.RunAt?.Value ?? "";
         if (!_placed && Time.unscaledTime - _seenMap >= 2f) { _placed = true; TestPlace(at); }
-        TestLeader();
         if (name.Length == 0) { if (at.Length == 0 || _placed) _ran = true; return; }
         if (Time.unscaledTime - _seenMap < (AutoTest.RunDelay?.Value ?? 4f)) return;
         _ran = true;
