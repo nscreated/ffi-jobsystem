@@ -1,4 +1,4 @@
-# Final Fantasy V.I
+# Final Fantasy VxI
 
 Until noted otherwise, all of the following was written by the author.
 
