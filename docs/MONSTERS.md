@@ -69,7 +69,7 @@ boss, edit `archetypes.py` and run from `match.py` on.
 - **Bosses** copy a named FFV boss (`BOSS`); Chaos is the Exdeath of World 2's end, the rematches lead up to him.
   They give no EXP, as FFV's.
 - **EXP** is FFV's, x3 up to the Marsh Cave and back to x1 by Lich, since FFI has few early battles. The model's
-  party is level 34 at Chaos. That is at the Boost menu's 1x; at 2x it is about 40.
+  party is level 34 at Chaos (at 1x EXP, the default; about 40 with the Boost menu's 2x).
 - **Magic** is mostly 0, as FFV's. Even so Firaga (Dark Wizard) and Flare (Death Knight) take 90-100% of an average
   member's HP where they are met: left so, since attacks stay FFI's.
 - gen.py raises MP where the added Blue spell needs it (two casts).
