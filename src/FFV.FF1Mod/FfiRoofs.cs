@@ -69,6 +69,9 @@ internal static class FfiRoofs
                 if (tiles.TryGetValue(src, out var b)) share = Math.Max(share, Share(t.data, b.data, offsets));
             if (t.hidden || share >= (half >= 1024 ? BigSetShare : RoofShare)) { roof.Add(name); why.Add($"{name} {(t.hidden ? "hidden" : "")} {share:0.00}"); }
         }
+        // Ceil alone, shown in the Tiled data, is no roof: it blacks nothing out on any map where that is so (measured
+        // 2026-12-19). It is the town interiors' front layer: the churches' candle flames, the tops of walls and shelves
+        if (roof.Count == 1 && roof[0] == "CeilLayer" && !tiles["CeilLayer"].hidden) roof.Clear();
         if (roof.Count > 0) { Roofs[mapName] = roof; _why[mapName] = string.Join(", ", why); }
     }
 
