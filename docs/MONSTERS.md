@@ -153,7 +153,7 @@ afterwards. `FfiEncounters` redraws a 30000 target on the first map that has ran
   - Tsunami is FFV's monster Tsunami.
 - **Dropped:** Focus (Water Naga), since FFV has no evasion-down. Its weight goes to her other spells.
 - **Normal attack:** FFV's monster attack (381). When confused, FFV's confused attack (721). Flee is
-  FFV's 415.
+  FFV's 415, which always works; FFI's fails more often than not, so its odds are FFI's times 0.4 (`FLEE_SUCCESS`).
 
 Blue Magic (docs/MAGIC.md "Blue Magic"): `BLUE_FFI` (FFI skills that teach: a type-504 copy each, listed in
 `blue.tsv`), `BLUE_TEACH` (monster -> FFV Blue spell, one more action at `BLUE_WEIGHT` 20%, the spell's own id;
@@ -167,7 +167,8 @@ monster's ATB fills.
 - **Every monster:**
   - Turns 1 and 2 use FFI's weights.
   - Turn 3 is a "skill turn" with the attack weight halved. A monster with skills shows them about every
-    third action, as often as FFI's odds allow.
+    third action, as often as FFI's odds allow. Flee has the same odds on every turn; a monster with only Attack
+    and Flee has no skill turn.
   - When confused, it attacks its allies (as FFV's own scripts do).
 - **Bosses:**
   - At ≤ 50 % HP, a second phase: it opens with its strongest ability (tier list: Flare, Nuke,

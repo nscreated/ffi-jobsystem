@@ -62,6 +62,9 @@ BOSS_EXTRA_GROUP = 537
 # 'power' = the copy's power: FFV's Ice Storm (140) and Earthquake (155) are late skills that hit the whole party;
 # FFI's monsters use them much earlier (Icestorm did 570 to a party with 290 HP). About 40% of a member's HP.
 ATTACK, CONFUSED_ATTACK, FLEE, NOTHING = 381, 721, 415, 608
+# FFI's Flee often fails (its Escape rolls 30 or 50%, by how the two sides compare; "Miss" and a lost turn); FFV's
+# monster Flee (415) always works. So FFI's monsters choose it less often: FFI's odds times this, the middle of the two.
+FLEE_SUCCESS = 0.4
 SHELL = -1          # resolved to FFV's Shell spell by name
 ABIL = {
     1: (ATTACK, {}), 95: (FLEE, {}),
@@ -397,6 +400,7 @@ class Gen:
         """ATB rotation built from FFI's weighted action table.
         regular: turns 1-2 use FFI's weights; turn 3 halves the attack weight (a 'skill turn'), so a
                  monster with skills shows them about every third action, as often as FFI's odds allow.
+                 Flee is no skill: the same odds on every turn, FFI's rate of successful flees (FLEE_SUCCESS).
         bosses : the same rotation, plus a second phase at <= 50% HP that drops plain attacks to a third
                  and opens with its strongest ability; Chaos (the last boss) gets a third phase at 25%.
         all    : confused -> attacks an ally (FFV's confused-attack ability), like FFV's own scripts."""
@@ -407,6 +411,8 @@ class Gen:
             if v is None: continue
             if a in BLUE_FFI: blues.add(BLUE_FFI[a])
             weights[v] = weights.get(v, 0) + (w if w > 0 else 1)
+        # FFI's share of turns that end in a flee
+        flee = FLEE_SUCCESS * weights.pop(FLEE, 0) / max(1, sum(w if w > 0 else 1 for _, w in acts_))
         if not weights: weights[ATTACK] = 1
         if name in BLUE_TEACH:           # the Blue spell this monster teaches, as one more action
             t = BLUE_TEACH[name]; blues.add(t)   # as FFV's own scripts: the Blue spell's own id
@@ -419,10 +425,13 @@ class Gen:
         base = norm(weights)
         skill_turn = norm({k: (v * 0.5 if k == ATTACK else v) for k, v in base.items()})
         turns = [base, base, skill_turn] if len(base) > 1 else [base]
+        if flee:                         # weights may be fractions: the engine draws from their sum, as floats
+            turns = [collections.OrderedDict(t) for t in turns]
+            for t in turns: t[FLEE] = round(sum(t.values()) * flee / (1 - flee), 2)
         phases = []
         if boss:
-            strongest = max((k for k in base if k not in (ATTACK, FLEE)), key=lambda k: self.tier(k), default=None)
-            p2 = norm({k: (v / 3 if k == ATTACK else v) for k, v in base.items() if k != FLEE})
+            strongest = max((k for k in base if k != ATTACK), key=lambda k: self.tier(k), default=None)
+            p2 = norm({k: (v / 3 if k == ATTACK else v) for k, v in base.items()})
             p2turns = ([collections.OrderedDict([(strongest, 100)])] if strongest else []) + [p2, p2]
             phases.append((0.5, p2turns))
             if num(m, "id") == 128:   # Chaos
