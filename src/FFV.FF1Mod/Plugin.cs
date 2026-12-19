@@ -157,6 +157,7 @@ public class Plugin : BasePlugin
         WorldMap.Start(cfg);
         FfiMaps.Start(cfg);
         Field.Patch();
+        WalkSpeed.Start(cfg);
         if (FfiMaps.On) { FfiScripts.Patch(); FfiVehicles.Patch(); }
         OpeningGate.Patch();
         FfiMonsters.Start(cfg);

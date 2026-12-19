@@ -63,6 +63,11 @@ Also needed:
 defaults give you the FFI game. `[Game] Current = FFV` turns the mod off and gives you plain FFV; the title screen's Options
 menu sets the same switch.
 
+`[Field] WalkSpeed` sets the walking speed: `Original` (the default), `Classic` (the SNES's, slower) or `Fast` (about 1.5
+times the original). Classic and Fast match a 60 Hz screen, so walking stutters less. The presets come from
+[ffpr-tool](https://github.com/noskill-io/ffpr-tool) by noskill-io. You don't need that tool, and `GameAssembly.dll`
+isn't modified; if you already patched it with the tool, restore the original file first.
+
 ## Building from source
 
 - .NET SDK 6 or later. The project targets `net6.0`, the runtime bundled with BepInEx.
