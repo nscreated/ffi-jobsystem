@@ -16,7 +16,7 @@ public class Plugin : BasePlugin
     public const string Guid = "com.typingcat.ffv.ff1mod";
     private const string OldGuid = "com.nscreated.ffv.ff1mod";   // until 2026-12-13 (GitHub user renamed)
     public const string Name = "FFV FF1 Mod";
-    public const string Version = "0.2.2";
+    public const string Version = "0.2.3";
 
     internal static ManualLogSource L;
 
