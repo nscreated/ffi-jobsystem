@@ -75,7 +75,7 @@ the map and the order of events is FFI's.
 
   * BATTLES are FFV's: Active Time, rows, FFV's damage formulas. Monsters
     have FFI's looks, names and attacks, with HP and stats re-ranked onto
-    FFV's scale. A goblin still has a handful of HP; Chaos has 60,000.
+    FFV's scale. A goblin still has a handful of HP; Chaos has 32,768.
 
   * JOBS replace classes. You pick four characters from FFI's six classes
     (Knight, Monk, Thief, White Mage, Black Mage, Red Mage); duplicates are
@@ -132,8 +132,8 @@ the map and the order of events is FFI's.
   * BLUE MAGIC: all 30 of FFV's Blue spells can be learned from FFI's
     monsters (Appendix D).
 
-  * EXPERIENCE: like FFV's bosses, the Fiends and most story bosses give
-    little or no EXP and gil. Level up on the way instead.
+  * EXPERIENCE: like FFV's bosses, the Fiends and the other story bosses
+    give no EXP, only FFI's gil. Level up on the way instead.
 
 
 ===============================================================================
@@ -278,7 +278,7 @@ CHAOS SHRINE (present day)
             Rune Blade I (most behind locked doors: come back with the
             Mystic Key)
 
-  BOSS: GARLAND       Lv 1   HP 250
+  BOSS: GARLAND       Lv 5   HP 250
     Just attacks. Two or three rounds of attacks and a Cure or two will do
     it. Goblins here can teach Goblin Punch to a Blue Mage later.
 
@@ -298,7 +298,7 @@ MATOYA'S CAVE
 
 PRAVOKA (port town)
   Pirates hold the town. Talk to their captain, Bikke, and beat his crew
-  (ordinary Pirates: Lv 7, 36 HP each). He gives you his ship.
+  (ordinary Pirates: Lv 10, 91 HP each). He gives you his ship.
 
   Weapons   Hammer, Broadsword I, Battle Axe I, Scimitar
   Armor     Leather Armor, Chain Mail, Iron Armor, Leather Shield,
@@ -351,7 +351,7 @@ MARSH CAVE (south-west of Elfheim)
 WESTERN KEEP (north of Elfheim)
   Give the Crown to the "king". It's Astos.
 
-  BOSS: ASTOS         Lv 16  HP 1500
+  BOSS: ASTOS         Lv 21  HP 3000
     Casts a wide spread: Sleep, Dark, Slow, Slowra, Fira, Thundara, Haste
     and Death. Spread Protect, keep a healer free, and bring Phoenix
     Downs.
@@ -404,7 +404,7 @@ CAVERN OF EARTH (south-west of Melmond)
             and gil: 4500 x2, 4000 x2, 3300, 3200 x2, 2500 x2, 1600 x2,
             1500, 960
 
-  MID-BOSS: VAMPIRE   Lv 4   HP 868   weak: fire, holy   half: ice, earth
+  MID-BOSS: VAMPIRE   Lv 25  HP 3300  weak: fire, holy   half: ice, earth
     On B3. Fire and Dia shred it. Its Vampire drain teaches a Blue Mage
     later on (Appendix D).
 
@@ -414,7 +414,7 @@ CAVERN OF EARTH (south-west of Melmond)
 
   Use the Earth Rod on the stone tablet on B3 to open the way down.
 
-  BOSS: LICH          Lv 21  HP 2500
+  BOSS: LICH          Lv 28  HP 8900
                       weak: fire, holy   half: ice, earth, poison
     Casts Sleep, Slow, Hold, Fira, Thundara, Blizzara, Sleepra and Haste.
     Fira and Dia/Diara hit hard; Firaga from Melmond hits harder. Keep
@@ -454,7 +454,7 @@ MOUNT GULG (the volcano, by canoe up the river)
             Potion x4, Antidote x2, Gold Needle, Tent, Cottage,
             and gil: 3800, 3300 x4, 3200 x3, 2600, 2500 x5
 
-  BOSS: MARILITH      Lv 26  HP 3433
+  BOSS: MARILITH      Lv 31  HP 11,500
                       half: fire, lightning, earth, poison
     Attacks with Fira, Dark and Hold, and goes all-out with Fira below
     half HP. She has no weakness and halves fire and lightning: use ice
@@ -477,7 +477,7 @@ CAVERN OF ICE (by canoe, east of Crescent Lake)
             Clothes, Mythril Gloves I, Ice Armor, Elven Bow,
             and gil: 6400, 6300, 5700, 4500 x2, 2500
 
-  BOSS: EVIL EYE      Lv 31  HP 1000   half: earth
+  BOSS: EVIL EYE      Lv 34  HP 2500   half: earth
     Guards the Levistone. Low HP: hit it hard and fast.
   Reward: the LEVISTONE.
 
@@ -557,7 +557,7 @@ SUNKEN SHRINE
             and gil: 6400, 6300, 6100, 5500, 5300, 4500 x2, 4400,
             3800 x2, 3300 x2, 3200, 2600, 2500 x3
 
-  BOSS: KRAKEN        Lv 29  HP 6000
+  BOSS: KRAKEN        Lv 37  HP 12,888
                       weak: lightning   half: fire, earth, poison
     Ink blinds the party (Blindna, Eye Drops); below half HP it inks more
     often. Thundara / Thundaga and the Thunder blade end it quickly.
@@ -598,7 +598,7 @@ MIRAGE TOWER (in the northern desert; the Chime opens it)
 
 FLYING FORTRESS
   The hardest dungeon so far. One long corridor is home to WARMECH
-  (Lv 63, HP 39,393, half fire / ice / lightning / earth): a rare,
+  (Lv 29, HP 19,999, half fire / ice / lightning / earth): a rare,
   optional encounter, much tougher than Tiamat. Its Nuke teaches Missile.
   Blue Magic: Spirit Naga (Transfusion, by Control), Death Knight
               (Roulette), Air Elemental (Aeroga), Stone Golem (Mighty
@@ -612,7 +612,7 @@ FLYING FORTRESS
   The ADAMANTITE is here too: take it to Smyth in Mount Duergar for
   EXCALIBUR.
 
-  BOSS: TIAMAT        Lv 36  HP 8908
+  BOSS: TIAMAT        Lv 40  HP 15,554
                       half: fire, ice, lightning, earth, poison
     Breathes Icestorm, Blaze, Poison Gas and Thunderbolt at the party.
     Spread NulAll (or NulBlaze / NulFrost / NulShock) and Protera, and
@@ -630,13 +630,13 @@ orb. You fall 2000 years into the past.
 CHAOS SHRINE (past)
   The Lufenian tablet on the first floor tells you the way. The four Fiends
   wait inside, far stronger now:
-    LICH          Lv 42  HP 13,333  weak: holy  half: ice, earth, poison
+    LICH          Lv 46  HP 22,551  weak: holy  half: ice, earth, poison
                   (Flare, Warp, Stop, Kill; all Flare below half HP)
-    MARILITH      Lv 53  HP 19,674  half: fire, ice, lightning, earth,
+    MARILITH      Lv 51  HP 25,105  half: fire, ice, lightning, earth,
                   poison (Firaga, Death, Stun)
-    KRAKEN        Lv 63  HP 29,151  half: fire, earth, poison
+    KRAKEN        Lv 56  HP 27,660  half: fire, earth, poison
                   (Thundara, Ink)
-    TIAMAT        Lv 75  HP 49,634  half: fire, ice, lightning, earth,
+    TIAMAT        Lv 61  HP 30,214  half: fire, ice, lightning, earth,
                   poison (all eight of her elements and spells)
   Blue Magic: Death Knight, Air Elemental and Stone Golem appear here too.
   Treasure: Dry Ether, Elixir x2, Protect Ring I, Protect Cloak,
@@ -645,7 +645,7 @@ CHAOS SHRINE (past)
   Masamune I is the strongest weapon in the game, and Thieves, Monks, Red,
   White and Black Mages, Knights and Samurai can all equip it.
 
-  FINAL BOSS: CHAOS   Lv 99  HP 60,000
+  FINAL BOSS: CHAOS   Lv 66  HP 32,768
                       half: fire, ice, lightning, earth, poison
     Casts nearly everything: Firaga, Blizzaga, Thundaga, Flare, Slowra,
     Earthquake, Blaze, Tsunami and Cyclone, and Curaja on himself.
@@ -807,41 +807,41 @@ E. BOSSES                                                              [APX0E]
 
   Boss            Where                   Lv    HP      Weak        Half
   --------------  ----------------------  ----  ------  ----------  ---------
-  Garland         Chaos Shrine              1     250   -           -
-  Astos           Western Keep             16    1500   -           -
-  Vampire         Cavern of Earth B3        4     868   fire, holy  ice, earth
-  Lich            Cavern of Earth          21    2500   fire, holy  ice,
+  Garland         Chaos Shrine              5     250   -           -
+  Astos           Western Keep             21    3000   -           -
+  Vampire         Cavern of Earth B3       25    3300   fire, holy  ice, earth
+  Lich            Cavern of Earth          28    8900   fire, holy  ice,
                                                                     earth,
                                                                     poison
-  Marilith        Mount Gulg               26    3433   -           fire,
+  Marilith        Mount Gulg               31   11500   -           fire,
                                                                     bolt,
                                                                     earth,
                                                                     poison
-  Evil Eye        Cavern of Ice            31    1000   -           earth
-  Kraken          Sunken Shrine            29    6000   lightning   fire,
+  Evil Eye        Cavern of Ice            34    2500   -           earth
+  Kraken          Sunken Shrine            37   12888   lightning   fire,
                                                                     earth,
                                                                     poison
-  Tiamat          Flying Fortress          36    8908   -           all five
-  Warmech         Flying Fortress (rare)   63   39393   -           fire, ice,
+  Tiamat          Flying Fortress          40   15554   -           all five
+  Warmech         Flying Fortress (rare)   29   19999   -           fire, ice,
                                                                     bolt,
                                                                     earth
-  Lich            Chaos Shrine (past)      42   13333   holy        ice,
+  Lich            Chaos Shrine (past)      46   22551   holy        ice,
                                                                     earth,
                                                                     poison
-  Marilith        Chaos Shrine (past)      53   19674   -           all five
-  Kraken          Chaos Shrine (past)      63   29151   -           fire,
+  Marilith        Chaos Shrine (past)      51   25105   -           all five
+  Kraken          Chaos Shrine (past)      56   27660   -           fire,
                                                                     earth,
                                                                     poison
-  Tiamat          Chaos Shrine (past)      75   49634   -           all five
-  Chaos           Chaos Shrine (past)      99   60000   -           all five
+  Tiamat          Chaos Shrine (past)      61   30214   -           all five
+  Chaos           Chaos Shrine (past)      66   32768   -           all five
 
   "Bolt" = lightning. "All five" = fire, ice, lightning, earth and poison.
   Holy is never halved: Holy, Diaga and Diaja are the safest magic against
   the late bosses.
 
   Every boss shrugs off the usual status spells (FFV's boss immunities).
-  Most bosses give next to no EXP or gil, as FFV's do; Kraken and Tiamat
-  are the exceptions.
+  Story bosses give no EXP, as FFV's, only FFI's gil. Evil Eye and Warmech
+  do give EXP.
 
 -------------------------------------------------------------------------------
 F. FFV PIECES HIDDEN IN CHESTS                                         [APX0F]

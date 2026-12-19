@@ -12,8 +12,8 @@ Output (out_dir):
 Nothing of FFV is replaced: every row has a new id (see IDS below).
 
 Design (docs/MONSTERS.md has the long form):
-  * stats are the user's balance sheet (stats.py, imported from research/monster_scaling.xlsx) fitted to FFV's
-    rules by scale.py, which also gives each battle's ABP.
+  * stats are the balance sheet's (stats.py, imported from research/ff1-monster-balance.xlsx): each monster has the
+    stats FFV gives one of the same kind at the same point of the story. abp.py gives each battle's ABP.
   * abilities: FFI spells and skills map to the FFV ability with the same effect; when the FFI name
     differs from FFV's, a copy of that FFV ability is added under the FFI name (new id), with the FFI
     status effect where they differ.
@@ -23,7 +23,8 @@ import collections, csv, io, json, math, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from data import table, by_id, text, ai_scripts, acts  # noqa: E402
-import scale  # noqa: E402
+from abp import abp  # noqa: E402
+from stats import STATS, COLS  # noqa: E402
 
 # ---- id ranges for everything added (FFV's own max ids in brackets) ----
 IDS = dict(
@@ -165,7 +166,7 @@ class Gen:
                 self.fnames.setdefault(int(r["type_value"]), clean(self.ti.get(r["mes_id_name"], "")))
         self.fsc = {int(r["id"]): r["script_name"] for r in table("ffi", "monster_ai_script")}
         self.fai = ai_scripts("ffi")
-        self.scale = scale.Scale()
+        if {num(m, "id") for m in self.fm} != set(STATS): raise SystemExit("stats.py and FFI's monsters differ")
 
     def take(self, key):
         v = self.next[key]; self.next[key] += 1; return v
@@ -327,14 +328,12 @@ class Gen:
         fid = num(m, "id"); boss = m["boss"] == "1"
         acts_ = self.f_acts(m)
         name = clean(self.ti.get(m["mes_id_name"], m["mes_id_name"]))
-        used = [(self.vab[self._shell() if ABIL[a][0] == SHELL else ABIL[a][0]], ABIL[a][1].get("power"))
+        used = [self.vab[self._shell() if ABIL[a][0] == SHELL else ABIL[a][0]]
                 for a, _ in acts_ if a in ABIL and a not in DROP_ABIL]
         blue = self.vab[BLUE_TEACH[name]] if name in BLUE_TEACH else None
-        # (the skills with a power of their own hit the whole party: they count double)
-        st = self.scale.monster(fid, [2 * p if p else num(r, "data_b") for r, p in used + ([(blue, None)] if blue else [])
-                                      if r["process_prog"] in ("ELEMENT_DAMAGE", "VIRUS")])
+        st = dict(zip(COLS, STATS[fid]))
         # the sheet's MP, plus two casts of the Blue spell it does not know about; at least one cast of everything
-        mp = max([st["mp"] + (2 * num(blue, "use_value") if blue else 0)] + [num(r, "use_value") for r, _ in used])
+        mp = max([st["mp"] + (2 * num(blue, "use_value") if blue else 0)] + [num(r, "use_value") for r in used])
         # resistances
         ffi_ag = collections.defaultdict(list)
         for r in table("ffi", "attribute_group"): ffi_ag[int(r["group_id"])].append((int(r["attribute_id"]), int(r["type_id"])))
@@ -490,7 +489,7 @@ class Gen:
                        # FFI's own track as 1000 + FFI's bgm id (FfiMusic adds those tracks; without FFI battle music
                        # it puts FFV's battle / boss theme back)
                        battle_bgm_asset_id=1000 + num(r, "battle_bgm_asset_id"), appearance_production=r["appearance_production"],
-                       script_name=0, not_escape=ne, get_ap=scale.abp([num(r, f"monster{i}") for i in range(1, 10) if num(r, f"monster{i}")]))
+                       script_name=0, not_escape=ne, get_ap=abp([num(r, f"monster{i}") for i in range(1, 10) if num(r, f"monster{i}")]))
             for i, v in enumerate(common[ne], 1): out[f"battle_pattern{i}"] = v
             for i in range(1, 10):
                 mid = num(r, f"monster{i}")

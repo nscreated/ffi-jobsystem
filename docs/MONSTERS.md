@@ -9,7 +9,7 @@ Switch: `[Monsters] Ffi = Off | On` (default Off). With it on, the FFI world map
 ## Pipeline
 
 1. **The extractor** (`tools/extractor`, the `monsters` step) needs the FFV install as well, because
-   monsters are scaled against FFV's. It:
+   rows and abilities are copied from FFV's. It:
    - copies FFI's 58 monster sprite bundles (`mn_ff1_NNN`, 520 KB) to `ff1-cache/monsters/sprites/` as-is;
    - dumps both games' monster tables, English text and monster AI scripts to `ff1-cache/monsters/src/`;
    - runs `tools/monsters/gen.py` on that dump.
@@ -45,44 +45,49 @@ Map 1001's `encount_grid.json` cells and its `unique_grid_number` list get +500 
 (WorldMap.cs). Map 1001's row then uses grid 6 and FFI's steps (150–200, −5). With monsters off it
 keeps the old values (steps 30000, no random battles).
 
-## Stat scaling (decision: the user's balance sheet, 2026-12-16)
+## Stats (decision: act and archetype, 2026-12-18)
 
-Source: `research/monster_scaling.xlsx`, sheet `adjusted_ffi` (git-ignored). After a change to it:
+Each FFI monster has the stats FFV gives a monster of the same kind at the same point of the story. Gil, species,
+elements, statuses, attacks and AI odds stay FFI's. This replaces the balance sheet of 2026-12-16 (one multiplier
+per monster). Workbook: `research/ff1-monster-balance.xlsx` (git-ignored), with a note for every monster.
 
-    python3 tools/monsters/import_sheet.py     # sheet -> tools/monsters/stats.py (tracked, goes into the extractor)
+    python3 tools/monsters/export_csv.py       # once: both games' lists -> extracted/csv
+    python3 tools/monsters/translate.py        # once: FFI's list in FFV's terms (MP, % evasion)
+    python3 tools/monsters/match.py            # the result and its checks, printed
+    python3 tools/monsters/match_sheet.py      # -> the workbook (needs openpyxl). OVERWRITES hand edits in it
+    python3 tools/monsters/import_sheet.py     # workbook -> tools/monsters/stats.py (tracked, goes into the extractor)
     python3 tools/monsters/gen.py              # -> the game's ff1-cache/monsters
-    python3 tools/monsters/balance.py          # check: every monster against the party that meets it
 
-**The sheet's method** (its `combined` tab): danger = the average of a monster's stats. Both games' monsters are
-ranked by danger, and each FFI monster's stats are multiplied by one number (about 3) that gives it the danger of its
-FFV neighbours. It replaces the stage scaling of 2026-12-14 (HP and attack solved from FFI's fights).
+To change one monster's numbers, edit the workbook and run the last two. To change its archetype, scene or model
+boss, edit `archetypes.py` and run from `match.py` on.
 
-**`tools/monsters/scale.py` fits it to FFV's rules** where one multiplier breaks:
+- **Scenes:** FFI's nine scenes lie on FFV's Worlds 1 and 2 only (FFI is shorter). World 3 is not used.
+- **Ranges:** per archetype and point, the 20th to 80th percentile of FFV's own monsters, nearby ones counting most;
+  HP, attack, hits, agility, level and EXP as a multiple of FFV's trend. FFI's rank inside the archetype picks the place.
+- **Outside the ranges on purpose:** multi-hitters (an ordinary total in more blows); Green Slime and Black Flan
+  (FFI's defense 255: 75% / 90% of the area's best weapon).
+- **Bosses** copy a named FFV boss (`BOSS`); Chaos is the Exdeath of World 2's end, the rematches lead up to him.
+  They give no EXP, as FFV's.
+- **EXP** is FFV's, x3 up to the Marsh Cave and back to x1 by Lich, since FFI has few early battles. The model's
+  party is level 34 at Chaos (at 1x EXP, the default; about 40 with the Boost menu's 2x).
+- **Magic** is mostly 0, as FFV's. Even so Firaga (Dark Wizard) and Flare (Death Knight) take 90-100% of an average
+  member's HP where they are met: left so, since attacks stay FFI's.
+- gen.py raises MP where the added Blue spell needs it (two casts).
 
-- Evasion, magic evasion, agility, hit count (`attack_count`) and magic keep their value from before the multiplier.
-  The first two are percentages (42 monsters had 95+ evasion, so weapons never hit), agility is a speed, and hit count
-  and magic multiply damage (scaling them too applied the number twice). Evasion levels off at 40, magic evasion at 60.
-- Attack, defense and magic defense are limited by the party that meets the monster. At equal levels the sheet mostly
-  holds, but FFI is shorter than FFV: with the sheet's EXP the party is level 2-3 at Garland (level 20), about 17 at
-  Lich (36) and 28 at Chaos (92). One attack takes at most 45% of a member's HP (bosses 50%); stronger monsters still
-  hit harder. Defense: at most 40% of a fighter's weapon attack, except FFI's armored monsters (Green Slime, Black
-  Flan, Iron Golem), which stay meant for magic.
-- Magic is lowered until the strongest damage spell takes at most 75% of a member's HP, or to 0 (FFV's minimum, x4).
-- The danger taken away goes into a regular monster's HP, up to twice the sheet's (FFV's monsters of the same danger
-  have more HP and lower other stats). Bosses keep the sheet's HP.
-- Level, EXP and gil are the sheet's. MP too, plus two casts of an added Blue spell, and at least one cast of every
-  spell. Drops, steals, elements and statuses are not taken from the sheet (see below).
-
-| monster | L | HP | attack × hits | defense | evasion | EXP | gil |
+| monster | L | HP | attack x hits | defense | evasion | EXP | gil |
 |---|---|---|---|---|---|---|---|
-| Goblin | 3 | 4 | 3 × 1 | 2 | 2 | 5 | 6 |
-| Wolf | 16 | 80 | 20 × 1 | 0 | 18 | 66 | 6 |
-| Warg Wolf | 22 | 340 | 52 × 1 | 0 | 26 | 244 | 22 |
-| Ogre | 22 | 418 | 69 × 1 | 15 | 9 | 254 | 195 |
-| Garland (boss) | 20 | 613 | 25 × 1 | 9 | 6 | 0 | 250 |
-| Astos (boss) | 36 | 1,352 | 123 × 1 | 26 | 32 | 0 | 2,000 |
-| Warmech | 58 | 7,653 | 241 × 2 | 96 | 35 | 2,024 | 32,000 |
-| Chaos (boss) | 92 | 64,546 | 247 × 2 | 47 | 36 | 0 | 0 |
+| Goblin | 2 | 14 | 4 x 2 | 0 | 0 | 23 | 6 |
+| Ogre | 16 | 329 | 21 x 5 | 0 | 0 | 463 | 195 |
+| Green Slime | 16 | 271 | 20 x 4 | 50 | 0 | 309 | 20 |
+| Dark Wizard | 30 | 959 | 33 x 6 | 5 | 0 | 560 | 1,095 |
+| Red Dragon | 29 | 3,609 | 45 x 8 | 19 | 8 | 3,137 | 4,000 |
+| Garland (boss) | 5 | 250 | 7 x 2 | 0 | 0 | 0 | 250 |
+| Lich (boss) | 28 | 8,900 | 39 x 7 | 18 | 10 | 0 | 3,000 |
+| Warmech | 29 | 19,999 | 40 x 25 | 40 | 0 | 10,252 | 32,000 |
+| Chaos (boss) | 66 | 32,768 | 58 x 20 | 25 | 10 | 0 | 0 |
+
+Tested in battle: Goblins, Chaos (his blows did 1,260-1,280 to unarmored members, the model says 1,160-1,300).
+The rest is from the model.
 
 **ABP** (not in the sheet): FFV's own averages by the highest monster level in the battle, which FFV's ABP follows (rank
 correlation 0.77; with the number of monsters 0.10). Random battles give 1 to about level 22, then 2, 3 and 4. Bosses: Garland

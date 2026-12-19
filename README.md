@@ -31,7 +31,7 @@ How do I smush the two games together? The goal is to change Final Fantasy I **a
  
 
 ### *Regarding the difficulty curve
-Final Fantasy I's monsters have been scaled upward to compare in difficulty to Final Fantasy V. However, Final Fantasy V was a much longer game than Final Fantasy I, which means that the difficulty ramps up quite a bit faster than normal. For that reason, EXP and ABP are set to 2x by default for new games using the included "Boost" menu.
+Final Fantasy I's monsters have been scaled upward to compare in difficulty to Final Fantasy V. However, Final Fantasy V was a much longer game than Final Fantasy I, which means that the difficulty ramps up quite a bit faster than normal.
 
 ## Requirements (AI generated text here on out, because it's just instructions!)
 
