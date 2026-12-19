@@ -169,6 +169,11 @@ How to build and test: docs/DEVELOPMENT.md. History of how each fact was found: 
   postfix): re-caching later is timing-dependent and lost the minimap once the start equipment shifted the timing. FieldResourceLoader keeps far-BG sprites per group.
 - [C] "Loaded" needs FieldMap + FieldPlayer, an empty MapLoadProcessor task machine,
   `FieldMapInitCompleteWaitTask()` true and no visible "Now Loading" text.
+- [C] Walking speed (WalkSpeed.cs): a 16 px cell takes 0.24 / `entityMoveMagnification` seconds. 0.24 is one
+  .rdata float, read only by `FieldPlayer.GetMoveSpeed` and the common move-time function (party, followers, NPCs;
+  moves with a speed id use constants of their own). The magnifications (walk 1.2, dash 2.4, ship 2.4, airship 4,
+  chocobo / low flight 1.8) are immediates in `ChangeEntityMoveMagnificationByCurrentMoveState`; the
+  `FieldPlayerConstants` fields of the same names are compiled-in constants, so writing them does nothing.
 
 ## 9. Scripts and FFI's opening
 

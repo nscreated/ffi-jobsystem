@@ -93,13 +93,21 @@ for _f in _glob.glob(os.path.join(CACHE_MAPS, "Map_*", "*", "sc_*.json")):
 
 # special sellers (docs/ITEMS.md decision 6, user design 2026-12-12): a magus sells Time Magic in the Black Magic
 # shop, a dark knight Spellblades in the weapon shop, a bard songs in the White Magic shop, a hooded figure summons
-# in the church (tools/items/sellers.json: kind, where, FFI's group there, our product group). Each stands on the
+# in the church, or the White Magic shop where there is none (tools/items/sellers.json: kind, where, FFI's group there, our product group). Each stands on the
 # reachable back-row tile farthest from the shop's clerk (or the priest), with a free tile below to talk from
 # (collision 0 = walkable; a tile object's x is its left edge, y its bottom edge). The seller is a copy of a shopkeeper (Corneria's Black
 # Magic clerk) with its sprite, group and position; FfiMaps adds it with new object / entity ids.
 SELLER_SPRITE = {"time": 1913, "song": 1919, "summon": 1028}   # FFIII Magus / Bard (1900 + FFIII job); FFI's wizard 28 (purple hood, white beard; user's pick 2026-12-13)
 SELLER_NAME = {"time": "Time Magic seller", "blade": "Spellblade seller", "song": "song seller", "summon": "summon seller"}
 FF3_SPRITES = [(1913, "mo_ff3_p012_c00"), (1919, "mo_ff3_p018_c00"), (1920, "mo_ff3_p019_c00")]
+# FFI's churches (one layout, 25 x 19) can be walked in only along the aisle (column 12). The party may also step
+# between the candlesticks beside it (rows 9 and 11, the gaps between their feet) onto the floor on both sides (user
+# decision 2026-12-19). The altar, the organ and the candlesticks stay solid. FfiMaps opens these cells (FfiMapRows.OpenCells).
+CHURCH_W = 25
+CHURCH_FLOOR = {r * CHURCH_W + c for r, c in
+                [(r, c) for r in range(6, 13) for c in (9, 10)] + [(r, c) for r in range(7, 13) for c in (14, 15)]
+                + [(6, 11)] + [(r, c) for r in (9, 11) for c in (11, 13)]}
+SUMMONER_TILE = (10, 15)
 def _objects(layers):
     for L in layers:
         yield from _objects(L.get("layers", []))
@@ -121,12 +129,19 @@ for _f in sorted(_glob.glob(os.path.join(CACHE_MAPS, "Map_*", "*", "entity_defau
             if os.path.basename(_sc).startswith("sc_chu_") and os.path.exists(_sc):
                 for _m in _json.load(open(_sc, encoding="utf-8"))["Mnemonics"]:
                     if _m["mnemonic"] == "SetGilTag": _anchors[("church", _m["operands"]["iValues"][0])] = (_mapname, _dir, _o, _objs)
+# every church has the one layout: the cells opened are solid in FFI, and inside the map
+church_maps = sorted((m, d) for (w, _), (m, d, _, _) in _anchors.items() if w == "church")
+assert len(church_maps) == 6
+for _m, _dir in church_maps:
+    _col = _json.load(open(os.path.join(_dir, "collision.json"), encoding="utf-8"))["layers"]
+    assert len(_col) == 1 and _col[0]["width"] == CHURCH_W and all(_col[0]["data"][i] == 1 for i in CHURCH_FLOOR), _m
 sellers = []
 _taken = collections.defaultdict(set)            # map -> tiles given to sellers (and the tiles below them)
 for _s in _sellers_in:
     _mapname, _dir, _o, _objs = _anchors[(_s["where"], _s["ffi_group"])]
     _col = _json.load(open(os.path.join(_dir, "collision.json"), encoding="utf-8"))["layers"][0]
     _w, _d = _col["width"], _col["data"]
+    if _s["where"] == "church": _d = [0 if i in CHURCH_FLOOR else v for i, v in enumerate(_d)]
     # a tile object's y is its bottom edge: its cell's row is y/16 - 1
     _cx, _cy = int(_o["x"]) // 16, int(_o["y"]) // 16 - 1
     _tile = lambda o: (int(o["y"]) // 16 - 1, int(o["x"]) // 16)
@@ -155,10 +170,8 @@ for _s in _sellers_in:
         reach = _reach(_blocked | {(r, c)})
         if (_needed - {(r, c)}) <= reach and (r + 1, c) in reach: _ok.append((r, c)); break
     if _s["where"] == "church":
-        # FFI's churches are one aisle wide: the summoner stands beside the aisle (on a pew tile), and the
-        # player talks to them from the aisle, two tiles below the priest's talk tile
-        _ok = [(r, c) for r in range(_cy + 3, _H) for c in (_cx + 1, _cx - 1)
-               if _d[r * _w + c] != 0 and (r, _cx) in _seen and (r, _cx) not in _busy and (r, c) not in _busy][:1]
+        # on the open floor right of the candlesticks (CHURCH_FLOOR), near the wall, off the way in through the gaps
+        _ok = [SUMMONER_TILE] if SUMMONER_TILE in _free else []
     if not _ok: raise SystemExit(f"no place for the {_s['kind']} seller in {_mapname}")
     _r, _c = _ok[0]
     _taken[_mapname] |= {(_r, _c), (_r + 1, _c)}
@@ -169,9 +182,6 @@ for _s in _sellers_in:
         elif _q["name"] == "product_group_id": _q["value"] = _s["group"]
         elif _q["name"] in ("message_key", "close_message_key") and _q["value"]: _q["value"] = "MSG_FF1_" + _q["value"][4:]
         elif _q["name"] in ("link_object_id", "script_id"): _q["value"] = 0
-    if _s["where"] == "church":
-        # the priest's entity, for the summoner's scene (FfiSummoner: the priest turns to him); FfiMaps removes it
-        _obj["properties"].append({"name": "ffv_priest_entity", "type": "int", "value": _props(_o)["entity_id"]})
     sellers.append((_mapname, _s["kind"], _c * 16, (_r + 1) * 16, _json.dumps(_obj, ensure_ascii=False, separators=(",", ":"))))
 assert len(sellers) == len(_sellers_in)
 
@@ -240,10 +250,10 @@ CHURCH_HINTS = [
     "Monsters feel fear too. The mighty ones, though, never run.",
     "Some spells are never sold in any shop. Where do mages learn them, then?",
     "Have you ever wondered why Time Magic is so hard to find in the shops?",
-    "Have you noticed the mage in the corner of the Black Magic shop? I wonder what they sell.",
+    "In Melmond, a mage keeps to the corner of the Black Magic shop. I wonder what they sell.",
     "A mystic knight's blade drinks the spells the party knows. Learn a spell, and the blade learns it too.",
-    "A bard keeps company with the White Magic shop. Do they sing for coin, or teach?",
-    "There is an old wizard who sits in the pews, though not, I think, to pray to any god of mine.",
+    "A bard keeps company with the White Magic shop in Melmond. Do they sing for coin, or teach?",
+    "An old wizard wanders between Melmond and Crescent Lake. He does not, I think, pray to any god of mine.",
     "The old wizard sells only the gentler names. The mighty ones must be earned, not bought.",
     "There is a prayer that mends every wound and every ailment at once, though only for one soul at a time.",
     "Darken a foe's eyes and its blows go astray. Some black mages can darken a whole crowd at once.",
@@ -358,6 +368,9 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     f.write("    public static readonly string[] ChurchHints =\n    {\n")
     for h in CHURCH_HINTS: f.write(f"        {cs_str(h)},\n")
     f.write("    };\n\n")
+    f.write("    /// <summary>The churches, and the cells of their collision layer the party may walk on besides FFI's.</summary>\n")
+    f.write("    public static readonly string[] Churches = { " + ", ".join(cs_str(m) for m, _ in church_maps) + " };\n")
+    f.write("    public static readonly int[] ChurchFloor = { " + ", ".join(map(str, sorted(CHURCH_FLOOR))) + " };\n\n")
     f.write("    /// <summary>Special sellers: (map, kind, x, y, the seller's object as JSON).</summary>\n")
     f.write("    public static readonly (string Map, string Kind, int X, int Y, string Json)[] Sellers =\n    {\n")
     for e in sellers: f.write(f'        ("{e[0]}", "{e[1]}", {e[2]}, {e[3]}, {cs_str(e[4])}),\n')

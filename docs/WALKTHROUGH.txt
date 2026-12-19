@@ -93,10 +93,11 @@ the map and the order of events is FFI's.
     lists are long.
 
   * NEW SELLERS. Three kinds of magic that FFI never sold have their own
-    sellers in FFI's towns:
+    sellers, from Melmond on (the last town before their jobs):
       - a Magus (Time Magic) in the back of the Black Magic shop,
       - a Bard (songs) in the White Magic shop,
-      - an old Wizard (summons) sitting in the church pews.
+      - an old Wizard (summons): in Melmond's White Magic shop, then in
+        Crescent Lake's church.
     They don't show on the map. See Appendix B.
 
   * SPELLBLADE is not sold anywhere. As in FFV, a Mystic Knight's blade
@@ -254,13 +255,8 @@ CORNERIA (town)
             Echo Grass, Gold Needle, Remedy, Sleeping Bag, Tent, Cottage
   White     Cure, Dia, Protect
   Black     Fire, Thunder, Sleep, Focus
-  Time      Speed, Slow, Regen            (the Magus, Black Magic shop)
-  Songs     Sinewy Etude, Swift Song      (the Bard, White Magic shop)
-  Summons   Chocobo, Sylph, Remora        (the Wizard, in the church)
 
-  Talk to the Wizard in the church for a short scene with the priest, then
-  his shop. Leather Armor is a step above Clothes for everyone but the
-  mages.
+  Leather Armor is a step above Clothes for everyone but the mages.
 
   Shopping list: weapons first (a Rapier or Nunchaku), Leather Armor for
   the fighters, Cure and Fire. Don't overspend on spells yet: 500 gil goes
@@ -306,9 +302,6 @@ PRAVOKA (port town)
   Items     as Corneria
   White     Invis, Blindna, Silence, NulShock
   Black     Blizzard, Dark
-  Time      Mute, Haste, Float, Temper
-  Songs     Mighty March, Mana's Paean
-  Summons   Shiva, Ramuh, Ifrit
 
   Copper Cuirass is the first light armor for a Thief or Monk.
   Silence also gives a Mystic Knight the Silence blade later.
@@ -327,13 +320,9 @@ ELFHEIM (elf town)
   Items     as Corneria
   White     Cura, Diara, NulBlaze, Heal, Confuse / Poisona, Vox, NulFrost
   Black     Fira, Thundara, Focara / Sleepra, Blizzara
-  Time      Hold, Gravity, Stop, Teleport, Fear
-  Songs     Hero's Rime
-  Summons   Titan, Golem, Catoblepas
 
   Elfheim has two shops for each school; the second list is in the
-  neighbouring shop. Teleport takes the party out of a dungeon. The
-  Silver Armlet is an accessory: wear it with armor.
+  neighbouring shop. The Silver Armlet is an accessory: wear it with armor.
 
 ELVEN CASTLE
   The prince sleeps under Astos's curse. The treasure room needs the Mystic
@@ -388,12 +377,18 @@ Ninja's scrolls and the Chemist's Mix ingredients.
             Silk Robe, Silver Plate
   White     Raise, Curaga, Diaga, Healara
   Black     Firaga, Scourge
-  Time      Slowra, Comet, Slowga, Return
-  Songs     Requiem
+  Time      Speed, Slow, Regen, Mute, Haste, Float, Temper, Hold, Teleport,
+            Slowra                        (the Magus, Black Magic shop)
+  Songs     Sinewy Etude, Swift Song, Mighty March, Mana's Paean
+                                          (the Bard, White Magic shop)
+  Summons   Chocobo, Sylph, Remora, Shiva, Ramuh, Ifrit
+                                          (the Wizard, White Magic shop)
 
   RAISE is the big buy: it's your only revival spell until Arise.
-  The bows, harps, whips, katanas and rods are for the Earth Crystal's jobs.
-  Buy them after Lich, unless you want to stock up now.
+  The Magus, the Bard and the Wizard set up here first. Their magic, and the
+  bows, harps, whips, katanas and rods, are for the Earth Crystal's jobs.
+  Buy them after Lich, unless you want to stock up now. Teleport takes the
+  party out of a dungeon.
 
 CAVERN OF EARTH (south-west of Melmond)
   Blue Magic: Mummy (Level 2 Old), Piscodemon (Lilliputian Lyric),
@@ -436,8 +431,12 @@ CRESCENT LAKE (south of the inner sea)
   Items     as Corneria, plus Turtle Shell (for Mix)
   White     Stona, Protera, Blink, Invisira
   Black     Quake, Thundaga, Death
-  Time      Stun, Graviga, Hastega, Old
-  Songs     Romeo's Ballad
+  Time      Gravity, Comet, Slowga, Return, Stun
+  Songs     Hero's Rime, Requiem
+  Summons   Titan, Golem, Catoblepas      (the Wizard, in the church)
+
+  The Wizard is on the right side of the church: walk between the
+  candlesticks to reach him.
 
   The Circle of Sages gives you the CANOE: you can now travel rivers.
   Blink is FFV's Lv. 4 White spell; it's sold here, the last stop before
@@ -521,7 +520,8 @@ ONRAC (in the west, by airship)
   Items     as Corneria
   White     NulDeath, Healaga
   Black     Blind
-  Time      Saber
+  Time      Graviga, Hastega, Old, Saber, Fear
+  Songs     Romeo's Ballad
   Onrac has no weapon or armor shop.
 
 THE CARAVAN (in the desert near Onrac, as in FFI)
@@ -536,7 +536,7 @@ GAIA (far north, by airship)
   Items     as Corneria
   White     Curaja, Diaja / Holy, NulAll, Dispel
   Black     Break, Blizzaga / Kill
-  Time      Meteor, Quick, Banish
+  Time      Stop, Meteor, Quick, Banish
   Songs     Alluring Air
 
   Open the Faerie's bottle at Gaia's spring; she gives you the OXYALE.
@@ -698,28 +698,32 @@ FFV pieces added for the new jobs, by town:
 B. SPECIAL SELLERS (TIME MAGIC, SONGS, SUMMONS)                        [APX0B]
 -------------------------------------------------------------------------------
 
-None of them shows on the town map. Look for them:
+They set up shop from Melmond on, the last town before the Earth Crystal
+gives you the jobs that use their magic. None shows on the town map:
   * MAGUS: in a back corner of the Black Magic shop. Time Magic.
   * BARD: in the White Magic shop. Songs.
-  * WIZARD: in the church pews, beside the aisle. Summons. The first time
-    you meet him he has words with the priest; after that he asks "Come to
-    meet my friends?" and opens his shop.
+  * WIZARD: summons. Melmond has no church, so he stands in its White Magic
+    shop. In Crescent Lake's church he stands on the right: walk between
+    the candlesticks to reach him.
 
   Town           Time Magic (Magus)            Songs (Bard)
   -------------  ----------------------------  ------------------------------
-  Corneria       Speed, Slow, Regen            Sinewy Etude, Swift Song
-  Pravoka        Mute, Haste, Float, Temper    Mighty March, Mana's Paean
-  Elfheim        Hold, Gravity, Stop,          Hero's Rime
-                 Teleport, Fear
-  Melmond        Slowra, Comet, Slowga,        Requiem
-                 Return
-  Crescent Lake  Stun, Graviga, Hastega, Old   Romeo's Ballad
-  Onrac          Saber                         -
-  Gaia           Meteor, Quick, Banish         Alluring Air
+  Melmond        Speed, Slow, Regen, Mute,     Sinewy Etude, Swift Song,
+                 Haste, Float, Temper, Hold,   Mighty March, Mana's Paean
+                 Teleport, Slowra
+  Crescent Lake  Gravity, Comet, Slowga,       Hero's Rime, Requiem
+                 Return, Stun
+  Onrac          Graviga, Hastega, Old,        Romeo's Ballad
+                 Saber, Fear
+  Gaia           Stop, Meteor, Quick, Banish   Alluring Air
 
-  Summons (Wizard): Corneria  Chocobo, Sylph, Remora     (Lv. 1)
-                    Pravoka   Shiva, Ramuh, Ifrit        (Lv. 2)
-                    Elfheim   Titan, Golem, Catoblepas   (Lv. 3)
+  Summons (Wizard): Melmond        Chocobo, Sylph, Remora     (Lv. 1)
+                                   Shiva, Ramuh, Ifrit        (Lv. 2)
+                    Crescent Lake  Titan, Golem, Catoblepas   (Lv. 3)
+
+  Prices by spell level (Lv. 1-6): 1000, 2500, 4000, 13,000, 30,000 and
+  40,000 gil. Time spells that FFI itself sold keep FFI's price (Slow 250,
+  Haste 2500, Stop 40,000).
   Story summons:    Odin (Earth Crystal), Carbuncle (Fire Crystal),
                     Bahamut (class change), Leviathan (Water Crystal),
                     Phoenix (Wind Crystal)
@@ -744,7 +748,7 @@ Bahamut, 5-6 after). Only swords and knives can hold a blade.
   Fira         Fira               Elfheim
   Thundara     Thundara           Elfheim
   Blizzara     Blizzara           Elfheim
-  Hold         Hold (Time)        Elfheim      (35% to paralyze on hit)
+  Hold         Hold (Time)        Melmond      (35% to paralyze on hit)
   Firaga       Firaga             Melmond
   Thundaga     Thundaga           Crescent Lake
   Quake        Quake              Crescent Lake (earth damage; misses
@@ -879,10 +883,10 @@ A: That's the cap before Bahamut. Switch to another job to keep earning
    abilities, and bring the Rat's Tail to Bahamut to lift it.
 
 Q: Where do I buy Haste? Spellblades? Summons? Songs?
-A: Haste: the Magus in Pravoka's Black Magic shop. Spellblades: you don't;
-   they come with their spells (Appendix C). Summons: the Wizard in the
-   church (Lv. 1-3); the stronger ones come from the crystals. Songs: the
-   Bard in the White Magic shop.
+A: Haste: the Magus in Melmond's Black Magic shop. Spellblades: you don't;
+   they come with their spells (Appendix C). Summons: the Wizard in
+   Melmond and Crescent Lake (Lv. 1-3); the stronger ones come from the
+   crystals. Songs: the Bard in the White Magic shop, from Melmond on.
 
 Q: Why does my sword say "I" after its name?
 A: FFV has a different piece with the same name. The "I" marks the FFI one;

@@ -2,24 +2,6 @@
  {
   "kind": "time",
   "where": "black",
-  "ffi_group": 5,
-  "group": 1301
- },
- {
-  "kind": "time",
-  "where": "black",
-  "ffi_group": 10,
-  "group": 1302
- },
- {
-  "kind": "time",
-  "where": "black",
-  "ffi_group": 16,
-  "group": 1303
- },
- {
-  "kind": "time",
-  "where": "black",
   "ffi_group": 21,
   "group": 1304
  },
@@ -44,24 +26,6 @@
  {
   "kind": "song",
   "where": "white",
-  "ffi_group": 4,
-  "group": 1501
- },
- {
-  "kind": "song",
-  "where": "white",
-  "ffi_group": 9,
-  "group": 1502
- },
- {
-  "kind": "song",
-  "where": "white",
-  "ffi_group": 14,
-  "group": 1503
- },
- {
-  "kind": "song",
-  "where": "white",
   "ffi_group": 20,
   "group": 1504
  },
@@ -74,25 +38,25 @@
  {
   "kind": "song",
   "where": "white",
+  "ffi_group": 28,
+  "group": 1506
+ },
+ {
+  "kind": "song",
+  "where": "white",
   "ffi_group": 33,
   "group": 1507
  },
  {
   "kind": "summon",
-  "where": "church",
-  "ffi_group": 201,
-  "group": 1601
+  "where": "white",
+  "ffi_group": 20,
+  "group": 1604
  },
  {
   "kind": "summon",
   "where": "church",
-  "ffi_group": 202,
-  "group": 1602
- },
- {
-  "kind": "summon",
-  "where": "church",
-  "ffi_group": 203,
-  "group": 1603
+  "ffi_group": 204,
+  "group": 1605
  }
 ]

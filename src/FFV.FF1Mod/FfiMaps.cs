@@ -250,7 +250,6 @@ internal static class FfiMaps
         int row = 0;
         foreach (var l in FfiMapRows.Script)
             if (l.Substring(l.IndexOf(',') + 1) == name) row = int.Parse(l.Substring(0, l.IndexOf(',')));
-        foreach (int g in FfiSummoner.Groups) if (FfiSummoner.ScriptName(g) == name) row = FfiSummoner.Row(g);
         if (row == 0) { Plugin.L.LogWarning($"[MAPS] test: RunScript {name}: no such script row"); return; }
         Last.Entity.Field.FieldEntity? who = null;
         foreach (var e in UnityEngine.Object.FindObjectsOfType<Last.Entity.Field.FieldEntity>())
@@ -375,16 +374,9 @@ internal static class FfiMaps
                     string text = File.ReadAllText(Path.Combine(dir, asset + ".json"));
                     if (k == "entity_default") text = TrimEntities(text, (string)map["name"]!, out _);
                     if (k == "damage") text = DamageCells(text);
+                    if (k == "collision" && FfiMapRows.Churches.Contains((string)map["name"]!)) text = OpenChurch(text);
                     if (k == "tilemap") { text = FarGroups(text, pm, cacheDir); FfiRoofs.Note((string)map["name"]!, text); }
                     Put(asset, Text(asset, text));
-                }
-                // the summoner's scene (FfiSummoner), now that Sellers gave him his entity
-                if (_summoners.TryGetValue((string)map["name"]!, out var su))
-                {
-                    string sname = FfiSummoner.ScriptName(su.Group);
-                    Put(sname, Text(sname, FfiSummoner.Script(su.Group, su.Me, su.Priest)));
-                    scripts.Add(new JsonObject { ["name"] = sname, ["asset"] = sname });
-                    Plugin.L.LogInfo($"[SUMMONER] {map["name"]}: scene script {sname} (summoner entity {su.Me}, priest {su.Priest})");
                 }
             }
             foreach (var t in pkg["texture"]!.AsArray())
@@ -480,6 +472,16 @@ internal static class FfiMaps
             n++;
         }
         Plugin.L.LogInfo($"[MAPS] tile_damage: {n} FFI row(s) as {TileDamageBase}+ (1 hp a step); FFV's: {string.Join("; ", ffv)}");
+    }
+
+    // a church's collision.json: the floor beside the aisle and the gaps between the candlesticks become walkable
+    // (tools/maps/gen.py, CHURCH_FLOOR)
+    private static string OpenChurch(string text)
+    {
+        var j = JsonNode.Parse(text)!;
+        var data = j["layers"]![0]!["data"]!.AsArray();
+        foreach (int cell in FfiMapRows.ChurchFloor) data[cell] = 0;
+        return j.ToJsonString();
     }
 
     // a damage.json (Tiled tile layers, cell = tile_damage id): FFI's ids -> ours
@@ -597,7 +599,6 @@ internal static class FfiMaps
     // get object and entity ids after the map's highest, next to the map's people. Left out when their sprite
     // did not load.
     private const int SellerIds = 9000;
-    private static readonly Dictionary<string, (int Group, int Me, int Priest)> _summoners = new();
     private static void Sellers(JsonArray layers, string mapName)
     {
         var mine = FfiMapRows.Sellers.Where(s => s.Map == mapName).ToList();
@@ -628,11 +629,6 @@ internal static class FfiMaps
             if (!FfiMapObjects.HasRow((int)Prop(o, "asset_id")!["value"]!)) { Plugin.L.LogWarning($"[MAPS] {mapName}: no sprite for the {s.Kind} seller"); continue; }
             o["id"] = ++maxId;
             Prop(o, "entity_id")!["value"] = ++maxEntity;
-            if (s.Kind == "summon")
-            {
-                int group = FfiSummoner.Person(o, out int priest);
-                _summoners[mapName] = (group, maxEntity, priest);
-            }
             (where ?? first)?.Add(o);
         }
     }
@@ -763,7 +759,6 @@ internal static class FfiMaps
         if (dict.Count == _msgCount || _story.Count == 0) return;
         int added = 0;
         foreach (var (k, v) in _story) if (!dict.ContainsKey(k)) { dict[k] = v; added++; }
-        FfiSummoner.Messages(dict);
         bool first = _msgCount < 0;
         _msgCount = dict.Count;
         if (first) Plugin.L.LogInfo($"[MAPS] FFI story text: {added} lines as MSG_FF1_*; check MSG_FF1_KON_CTY_30 = '{MessageManager.Instance.GetMessage("MSG_FF1_KON_CTY_30")}'");

@@ -78,22 +78,29 @@ the shops sell. Status per part: MASTER-PLAN Phase 5. FFI's data: `ff1-cache/dat
    hook the touch attacks use (`FfiSpellRules.Touch`), keyed on the attacker's active blade.
 6. **Time Magic: a secret shop in each magic town.** FFI's shops sell some spells our design files under Time
    Magic (Haste, Slow, Slowra, Hold, Stun, Temper, Saber, Fear, Stop, Teleport, Warp). They leave the White and
-   Black lists and, with FFV's Time spells of the same level, go to a hidden shop in the same town: a seller
+   Black lists and, with FFV's Time spells, go to a hidden shop (towns and prices: decision 7): a seller
    off the beaten path (behind a counter, in a back room, a hidden corridor), different in each town and
-   unmarked on the map. Each town's secret shop sells the Time spells of that town's spell level.
+   unmarked on the map.
    Placed (user design, 2026-12-12): a magus (FFIII's field sprite) in a back corner of each magic town's
-   Black Magic shop (tools/maps/gen.py places every special seller: the reachable back-row tile farthest from
+   Black Magic shop from Melmond on (tools/maps/gen.py places every special seller: the reachable back-row tile farthest from
    the clerk that blocks no one's way). Lufenia has none.
 7. **Special sellers** (user design, 2026-12-12): each kind of
-   magic FFI has no shop for is sold by its own figure, product groups 1000 + 100·kind + 1 + town index:
+   magic FFI has no shop for is sold by its own figure, product groups 1000 + 100·kind + 1 + town index.
+   **None before Melmond** (user decision 2026-12-19): their jobs come with the Earth Crystal, and Melmond is the last
+   town before it. Until then they started in Corneria.
+   - Towns (`SELLER_TOWN`): by FFV level, 1–2 Melmond, 3–4 Crescent Lake, 5 Onrac (of no use before Bahamut), 6 Gaia.
+     FFI's own Time spells stay in FFI's town; those of Corneria, Pravoka and Elfheim move to Melmond, except Fear
+     (FFV level 5: Onrac).
+   - Prices (`SELLER_PRICE`), on FFI's price steps: level 1–6 cost 1000, 2500, 4000, 13,000, 30,000, 40,000. FFI's own
+     spells keep FFI's price (Slow 250, Haste 2500, Stop 40,000 ...).
    - Spellblade: no seller (decision 5; the dark knight was removed 2026-12-13).
    - Songs: a bard (FFIII) in the White Magic shop, groups 1501+ (FFV teaches them at pianos). Levels: Sinewy
      Etude and Swift Song 1, Mighty March and Mana's Paean 2, Hero's Rime 3, Requiem 4, Romeo's Ballad 5,
-     Alluring Air 6; price `SPELL_PRICE` by level.
+     Alluring Air 6.
    - Summons: an old wizard (FFI's mapobject 28; was the hooded mapobject 84 until 2026-12-13) beside the church
-     aisle, with a scene with the priest at the first talk (FfiSummoner), groups 1601+: Lv. 1 Corneria,
-     2 Pravoka, 3 Elfheim. Price `SPELL_PRICE` by level. Lv. 4–5 and Bahamut
-     are story rewards (Phase 6).
+     aisle, a plain shopkeeper (his scene with the priest was removed 2026-12-19), groups 1601+. He stands on the floor right of the
+     candlesticks (which are drawn over anyone in their column); the party walks to him between them (2026-12-19, tested in game). Melmond has no
+     church: there he stands in the White Magic shop. Lv. 4–5 and Bahamut are story rewards (Phase 6).
    - FFV's White and Black spells FFI never sold (Libra, Mini, Shell, Reflect, Berserk, Esuna, Poison, Toad,
      Drain, Bio, Osmose): **not sold** (user decision 2026-12-13: only what the added jobs need is added;
      `SELL_FFV_ONLY_SPELLS` in tools/items/gen.py).
@@ -165,12 +172,12 @@ item:
 - Added: the FFV-only ladders (the town's shop of the piece's kind; Melmond has no item shop, so its scrolls
   and Mix ingredients are in the weapon shop), the special sellers (decision 7).
 - Town spell levels on FFV's scale, in travel order: Corneria 1, Pravoka 2, Elfheim 3, Melmond 4, Crescent Lake
-  and Onrac 5, Gaia and Lufenia 6. FFV's Time spells of a level are sold in the first town of that level; a Time spell in two FFI lists (Exit / Teleport, Warp / Banish) is sold once.
+  and Onrac 5, Gaia and Lufenia 6. The special sellers have their own towns (decision 7); a Time spell in two FFI lists (Exit / Teleport, Warp / Banish) is sold once.
 - A spell of the other school (FFI's black Confuse is FFV's white Confuse) moves to that town's shop of its
   school.
 - **FFI's economy throughout** (user decision 2026-12-17): monster gil, shops, spells, inns, chests and what shops pay
   are FFI's. An FFI spell costs FFI's price wherever it is sold; FFV-only spells, songs and summons cost what FFI's
-  spells do at that stage (table "Spell prices"). `FfiItems` sets the spell prices in FFI mode only.
+  spells do where they are sold (decision 7; table "Spell prices"). `FfiItems` sets the spell prices in FFI mode only.
   Exceptions, from earlier decisions: armlets cost half of FFV's accessory prices, the priest's counsel is 10 gil,
   and 22 gil chests hold an FFV-only piece.
 
@@ -424,97 +431,97 @@ Robe classes (FFV's robes besides FFV's own robe wearers): White Mage, Black Mag
 | Spell | FFV's price | In this mod | Why |
 |---|---|---|---|
 | Blink | 3000 | 50 | FFI's price |
-| Chocobo | 300 | 50 | FFV only, level 1 |
 | Cure | 180 | 50 | FFI's price |
 | Dia | - | 50 | FFI's price |
 | Fire | 150 | 50 | FFI's price |
 | Focus | - | 50 | FFI's price |
 | Protect | 280 | 50 | FFI's price |
-| Regen | 100 | 50 | FFV only, level 1 |
-| Remora | 250 | 50 | FFV only, level 1 |
-| Sinewy Etude | - | 50 | FFV only |
 | Sleep | 300 | 50 | FFI's price |
-| Speed | 30 | 50 | FFV only, level 1 |
-| Swift Song | - | 50 | FFV only |
-| Sylph | 350 | 50 | FFV only, level 1 |
 | Thunder | 150 | 50 | FFI's price |
 | Blindna | - | 250 | FFI's price |
 | Blizzard | 150 | 250 | FFI's price |
 | Dark | - | 250 | FFI's price |
-| Float | 300 | 250 | FFV only, level 2 |
-| Ifrit | - | 250 | FFV only |
 | Invis | - | 250 | FFI's price |
-| Mana's Paean | - | 250 | FFV only |
-| Mighty March | - | 250 | FFV only |
-| Mute | 320 | 250 | FFV only, level 2 |
 | NulShock | - | 250 | FFI's price |
-| Ramuh | - | 250 | FFV only |
-| Shiva | - | 250 | FFV only |
 | Silence | 280 | 250 | FFI's price |
 | Slow | 80 | 250 | FFI's price |
 | Temper | - | 250 | FFI's price |
-| Catoblepas | - | 1000 | FFV only |
+| Chocobo | 300 | 1000 | FFV only, level 1 |
 | Cura | 620 | 1000 | FFI's price |
 | Diara | - | 1000 | FFI's price |
 | Fira | 600 | 1000 | FFI's price |
 | Focara | - | 1000 | FFI's price |
-| Golem | - | 1000 | FFV only |
-| Gravity | 620 | 1000 | FFV only, level 3 |
 | Heal | - | 1000 | FFI's price |
-| Hero's Rime | - | 1000 | FFV only |
 | Hold | - | 1000 | FFI's price |
 | NulBlaze | - | 1000 | FFI's price |
+| Regen | 100 | 1000 | FFV only, level 1 |
+| Remora | 250 | 1000 | FFV only, level 1 |
+| Sinewy Etude | - | 1000 | FFV only |
+| Speed | 30 | 1000 | FFV only, level 1 |
+| Swift Song | - | 1000 | FFV only |
+| Sylph | 350 | 1000 | FFV only, level 1 |
 | Thundara | 600 | 1000 | FFI's price |
-| Titan | - | 1000 | FFV only |
 | Blizzara | 600 | 2500 | FFI's price |
 | Confuse | 650 | 2500 | FFI's price |
 | Fear | - | 2500 | FFI's price |
+| Float | 300 | 2500 | FFV only, level 2 |
 | Haste | 320 | 2500 | FFI's price |
+| Ifrit | - | 2500 | FFV only |
+| Mana's Paean | - | 2500 | FFV only |
+| Mighty March | - | 2500 | FFV only |
+| Mute | 320 | 2500 | FFV only, level 2 |
 | NulFrost | - | 2500 | FFI's price |
 | Poisona | 90 | 2500 | FFI's price |
+| Ramuh | - | 2500 | FFV only |
+| Shiva | - | 2500 | FFV only |
 | Sleepra | - | 2500 | FFI's price |
 | Vox | - | 2500 | FFI's price |
-| Comet | 3000 | 4000 | FFV only, level 4 |
+| Catoblepas | - | 4000 | FFV only |
 | Curaga | 6000 | 4000 | FFI's price |
 | Diaga | - | 4000 | FFI's price |
 | Firaga | 6000 | 4000 | FFI's price |
+| Golem | - | 4000 | FFV only |
+| Gravity | 620 | 4000 | FFV only, level 3 |
 | Healara | - | 4000 | FFI's price |
+| Hero's Rime | - | 4000 | FFV only |
 | Raise | 700 | 4000 | FFI's price |
-| Requiem | - | 4000 | FFV only |
-| Return | 3000 | 4000 | FFV only, level 4 |
 | Scourge | - | 4000 | FFI's price |
-| Slowga | 3000 | 4000 | FFV only, level 4 |
 | Slowra | - | 4000 | FFI's price |
 | Teleport | 600 | 4000 | FFI's price |
+| Titan | - | 4000 | FFV only |
+| Comet | 3000 | 13000 | FFV only, level 4 |
 | Death | 10000 | 13000 | FFI's price |
-| Graviga | 6000 | 13000 | FFV only, level 5 |
-| Hastega | 6000 | 13000 | FFV only, level 5 |
 | Invisira | - | 13000 | FFI's price |
-| Old | 6000 | 13000 | FFV only, level 5 |
 | Protera | - | 13000 | FFI's price |
 | Quake | - | 13000 | FFI's price |
-| Romeo's Ballad | - | 13000 | FFV only |
+| Requiem | - | 13000 | FFV only |
+| Return | 3000 | 13000 | FFV only, level 4 |
+| Slowga | 3000 | 13000 | FFV only, level 4 |
 | Stona | - | 13000 | FFI's price |
 | Stun | - | 13000 | FFI's price |
 | Thundaga | 6000 | 13000 | FFI's price |
-| Alluring Air | - | 30000 | FFV only |
 | Blind | - | 30000 | FFI's price |
 | Blizzaga | 6000 | 30000 | FFI's price |
 | Break | 3000 | 30000 | FFI's price |
 | Curaja | - | 30000 | FFI's price |
 | Diaja | - | 30000 | FFI's price |
+| Graviga | 6000 | 30000 | FFV only, level 5 |
+| Hastega | 6000 | 30000 | FFV only, level 5 |
 | Healaga | - | 30000 | FFI's price |
-| Meteor | 10000 | 30000 | FFV only, level 6 |
 | NulDeath | - | 30000 | FFI's price |
-| Quick | 10000 | 30000 | FFV only, level 6 |
+| Old | 6000 | 30000 | FFV only, level 5 |
+| Romeo's Ballad | - | 30000 | FFV only |
 | Saber | - | 30000 | FFI's price |
+| Alluring Air | - | 40000 | FFV only |
 | Arise | 10000 | 40000 | FFI's price |
 | Banish | 10000 | 40000 | FFI's price |
 | Dispel | 10000 | 40000 | FFI's price |
 | Flare | 10000 | 40000 | FFI's price |
 | Holy | 10000 | 40000 | FFI's price |
 | Kill | - | 40000 | FFI's price |
+| Meteor | 10000 | 40000 | FFV only, level 6 |
 | NulAll | - | 40000 | FFI's price |
+| Quick | 10000 | 40000 | FFV only, level 6 |
 | Stop | 580 | 40000 | FFI's price |
 
 ### FFV pieces with FFI-mode prices
@@ -578,9 +585,9 @@ Merged pieces cost FFI's price; FFV-only pieces cost what an FFI piece of their 
 
 ### Shops
 
-FFI's lists with our rows. Time spells (with FFV's Time spells up to the town's level, each in the first
-town) are sold by a magus in the Black Magic shop; songs by a bard in the White Magic shop; summons by an
-old wizard in the church. Spellblades are not sold: each comes with its spell. FFV's White / Black spells FFI
+FFI's lists with our rows. From Melmond on, Time spells are sold by a magus in the Black Magic shop, songs by
+a bard in the White Magic shop and summons by an old wizard in the church (Melmond: the White Magic shop).
+Spellblades are not sold: each comes with its spell. FFV's White / Black spells FFI
 never sold are not sold (decision 7); then the FFV-only ladders.
 
 | Town | Shop | Group | Sells |
@@ -638,21 +645,15 @@ never sold are not sold (decision 7); then the FFV-only ladders.
 |  | Church | 1204 | 10 gil |
 |  | Church | 1205 | 10 gil |
 |  | Church | 1206 | 10 gil |
-| Corneria | Time Magic (Black Magic shop) | 1301 | Speed, Slow, Regen |
-| Pravoka | Time Magic (Black Magic shop) | 1302 | Mute, Haste, Float, Temper |
-| Elfheim | Time Magic (Black Magic shop) | 1303 | Hold, Gravity, Stop, Teleport, Fear |
-| Melmond | Time Magic (Black Magic shop) | 1304 | Slowra, Comet, Slowga, Return |
-| Crescent Lake | Time Magic (Black Magic shop) | 1305 | Stun, Graviga, Hastega, Old |
-| Onrac | Time Magic (Black Magic shop) | 1306 | Saber |
-| Gaia | Time Magic (Black Magic shop) | 1307 | Meteor, Quick, Banish |
-| Corneria | Songs (White Magic shop) | 1501 | Sinewy Etude, Swift Song |
-| Pravoka | Songs (White Magic shop) | 1502 | Mighty March, Mana's Paean |
-| Elfheim | Songs (White Magic shop) | 1503 | Hero's Rime |
-| Melmond | Songs (White Magic shop) | 1504 | Requiem |
-| Crescent Lake | Songs (White Magic shop) | 1505 | Romeo's Ballad |
+| Melmond | Time Magic (Black Magic shop) | 1304 | Speed, Slow, Regen, Mute, Haste, Float, Temper, Hold, Teleport, Slowra |
+| Crescent Lake | Time Magic (Black Magic shop) | 1305 | Gravity, Comet, Slowga, Return, Stun |
+| Onrac | Time Magic (Black Magic shop) | 1306 | Graviga, Hastega, Old, Saber, Fear |
+| Gaia | Time Magic (Black Magic shop) | 1307 | Stop, Meteor, Quick, Banish |
+| Melmond | Songs (White Magic shop) | 1504 | Sinewy Etude, Swift Song, Mighty March, Mana's Paean |
+| Crescent Lake | Songs (White Magic shop) | 1505 | Hero's Rime, Requiem |
+| Onrac | Songs (White Magic shop) | 1506 | Romeo's Ballad |
 | Gaia | Songs (White Magic shop) | 1507 | Alluring Air |
-| Corneria | Summons (church) | 1601 | Chocobo, Sylph, Remora |
-| Pravoka | Summons (church) | 1602 | Shiva, Ramuh, Ifrit |
-| Elfheim | Summons (church) | 1603 | Titan, Golem, Catoblepas |
+| Melmond | Summons (White Magic shop) | 1604 | Chocobo, Sylph, Remora, Shiva, Ramuh, Ifrit |
+| Crescent Lake | Summons (church) | 1605 | Titan, Golem, Catoblepas |
 
 <!-- /gen:items -->

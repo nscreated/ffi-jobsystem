@@ -266,7 +266,6 @@ internal static class FfiScripts
             int id = int.Parse(l.Substring(0, l.IndexOf(',')));
             if (!se.ContainsKey(id)) { se[id] = new SeAsset(l); s++; }
         }
-        int su = FfiSummoner.AddRows(scripts);
-        Plugin.L.LogInfo($"[MAPS] {n} script rows, {s} sound rows (1000 + FFI's), {su} summoner scenes");
+        Plugin.L.LogInfo($"[MAPS] {n} script rows, {s} sound rows (1000 + FFI's)");
     }
 }

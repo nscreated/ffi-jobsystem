@@ -942,10 +942,15 @@ TOWNS = [  # town, FFV level, weapon, armor, item, [white], [black]
     ("Gaia", 6, 30, 31, 32, [33, 39], [34, 40]),
     ("Lufenia", 6, None, None, None, [35], [36]),
 ]
-# FFI's economy (user decision 2026-12-17): an FFI spell costs FFI's price wherever it is sold. FFV-only ones (Time
-# spells, songs, summons) cost what FFI's spells do in the town that first sells their level: by FFV level 1-6
-# (Corneria, Pravoka, Elfheim, Melmond, Crescent Lake, Gaia)
+# FFI's economy (user decision 2026-12-17): an FFI spell costs FFI's price wherever it is sold
 SPELL_PRICE = [50, 250, 1000, 4000, 13000, 30000]
+# The special sellers (Time Magic, songs, summons) serve jobs of the Earth Crystal, so they start in Melmond, the last
+# town before it (user decision 2026-12-19). What FFI never sold goes by its level: 1-2 Melmond, 3-4 Crescent Lake,
+# 5 Onrac (Lv. 5+ needs Bahamut), 6 Gaia. FFI's own Time spells stay in FFI's town, the earlier ones move to Melmond.
+SELLER_TOWN = {1: "Melmond", 2: "Melmond", 3: "Crescent Lake", 4: "Crescent Lake", 5: "Onrac", 6: "Gaia"}
+SELLER_MOVE = {"Fear": "Onrac"}            # FFI's Elfheim, but FFV level 5: of no use before Bahamut
+# price by level, on FFI's own price steps: the town's price for its higher level, a step or two less for its lower one
+SELLER_PRICE = [1000, 2500, 4000, 13000, 30000, 40000]
 SPELL_BUY = {}                             # ability id -> price in FFI mode (FfiItems sets it on FFV's and our rows)
 CARAVAN = (37, 38)                         # FFI's Caravan product groups (Bottled Faerie, tonics)
 SECRET_BASE = 1300                         # Time Magic seller of town i: product group 1301 + i
@@ -956,13 +961,13 @@ FFV_SPELLS_ADDED = []                      # (town, spell): FFV's White / Black 
 # FFV's White / Black spells FFI never sold (Libra, Mini, Shell, Reflect, Berserk, Esuna, Poison, Toad, Drain, Bio,
 # Osmose) stay out of FFI's shops (user decision 2026-12-13: only what the added jobs need is added)
 SELL_FFV_ONLY_SPELLS = False
-# songs by level (FFV teaches them at pianos): level -> price SPELL_PRICE, first town of that level
+# songs by level (FFV teaches them at pianos): level -> price SELLER_PRICE, town SELLER_TOWN
 SONGS = [("Sinewy Etude", 1), ("Swift Song", 1), ("Mighty March", 2), ("Mana's Paean", 2), ("Hero's Rime", 3),
          ("Requiem", 4), ("Romeo's Ballad", 5), ("Alluring Air", 6)]
 # spells moved from FFI's shop: Blink is FFV level 4, castable by a level-3-capped job only after Bahamut, so it is
 # sold in the last town before him (2026-12-12)
 MOVE_SPELLS = {"Blink": "Crescent Lake"}
-SUMMON_TOWNS = {1: "Corneria", 2: "Pravoka", 3: "Elfheim"}   # Lv. 4+ (and Bahamut) are story rewards (Phase 6)
+SUMMON_LEVELS = (1, 2, 3)                  # Lv. 4+ (and Bahamut) are story rewards (Phase 6)
 CHURCHES = {"Corneria": 201, "Pravoka": 202, "Elfheim": 203, "Crescent Lake": 204, "Onrac": 205, "Gaia": 206}
 INN_PRICES = []                            # (group, price): inns 1101+, churches 1201+
 CHURCH_PRICE = 10                          # a priest's counsel (a hint)
@@ -1003,9 +1008,9 @@ def shops():
     def add(g, c):
         if c not in groups.setdefault(g, []): groups[g].append(c)
 
-    sold_time, sold_armlets = set(), set()
+    town_no = {t[0]: i for i, t in enumerate(TOWNS)}
+    time_town, sold_armlets = {}, set()    # Time spell -> its town's number
     for i, (town, lv, wg, ag, ig, whites, blacks) in enumerate(TOWNS):
-        secret = SECRET_BASE + 1 + i
         for fg in [wg, ag, ig] + whites + blacks:
             if fg is None: continue
             g = 1000 + fg
@@ -1016,7 +1021,7 @@ def shops():
                 if c is None: print(f"  ! shop {fg}: FFI content {fc} has no row"); continue
                 sp = school(c)
                 if sp and sp[0] == "T":
-                    if c not in sold_time: add(secret, c); sold_time.add(c)
+                    time_town.setdefault(c, max(i, town_no["Melmond"]))
                 elif sp and fg in whites + blacks and (sp[0] == "W") != (fg in whites):
                     # a spell of the other school (FFI's black Confuse is FFV's white Confuse): that school's shop
                     add(1000 + (whites if sp[0] == "W" else blacks)[0], c)
@@ -1024,16 +1029,21 @@ def shops():
                 else:
                     add(g, c)
                     if "Armlet" in name(c): sold_armlets.add(c)
-        # FFV's Time spells up to the town's level, each in the first town that reaches it
-        for cid, row in sorted(vc.items()):
-            sp = school(cid)
-            if sp and sp[0] == "T" and cid < 6000 and sp[1] <= lv and cid not in sold_time:
-                add(secret, cid); sold_time.add(cid)
-        if secret in groups:
-            groups[secret].sort(key=lambda c: (school(c)[1], c))
-            names[secret] = "MSG_FF1_SHOP_TIME"; MESSAGES["MSG_FF1_SHOP_TIME"] = "Time Magic"
-        # Spellblades are not sold (user decision 2026-12-13, as FFV): a blade comes with its spell (FfiSpellblade)
-        if secret in groups: SELLERS.append(("time", "black", blacks[0], secret))
+    # Time Magic: a magus in the Black Magic shop; FFI's spells in their town, FFV's by level
+    for cid in sorted(vc):
+        sp = school(cid)
+        if sp and sp[0] == "T" and cid < 6000 and 1 <= sp[1] <= 6: time_town.setdefault(cid, town_no[SELLER_TOWN[sp[1]]])
+    for c, i in time_town.items():
+        if name(c) in SELLER_MOVE: i = town_no[SELLER_MOVE[name(c)]]
+        if not TOWNS[i][6] or i > town_no["Gaia"]: i = town_no["Gaia"]     # Lufenia has no magus
+        add(SECRET_BASE + 1 + i, c)
+    for i, t in enumerate(TOWNS):
+        g = SECRET_BASE + 1 + i
+        if g not in groups: continue
+        groups[g].sort(key=lambda c: (school(c)[1], c))
+        names[g] = "MSG_FF1_SHOP_TIME"; MESSAGES["MSG_FF1_SHOP_TIME"] = "Time Magic"
+        SELLERS.append(("time", "black", t[6][0], g))
+    # Spellblades are not sold (user decision 2026-12-13, as FFV): a blade comes with its spell (FfiSpellblade)
     # FFV's White and Black spells FFI's shops do not sell: the town of their level (its first list of the school)
     sold = {c for g in groups.values() for c in g}
     for cid in (sorted(vc) if SELL_FFV_ONLY_SPELLS else []):
@@ -1051,31 +1061,28 @@ def shops():
         add(1000 + (t[5] if school(c)[0] == "W" else t[6])[0], c)
     for g in groups:
         if 1000 < g < 1100: groups[g].sort(key=lambda c: school(c)[1] if school(c) else 0)   # spells by level
-    # songs: a bard in the White Magic shop of the first town of their level
+    # songs: a bard in the White Magic shop
     by_name = {clean(TV.get(r["mes_id_name"], "")): int(r["id"]) for r in V["content"] if r["type_id"] == "4"}
-    def first_town(level, cond):
-        return next((i for i, t in enumerate(TOWNS) if t[1] >= level and cond(t)), None)
     for n, lv in SONGS:
-        i = first_town(lv, lambda t: t[5])
-        g = SONG_BASE + 1 + i
-        add(g, by_name[n]); SONG_PRICE[by_name[n]] = SPELL_PRICE[lv - 1]
+        g = SONG_BASE + 1 + town_no[SELLER_TOWN[lv]]
+        add(g, by_name[n]); SONG_PRICE[by_name[n]] = SELLER_PRICE[lv - 1]
         names[g] = "MSG_FF1_SHOP_SONG"; MESSAGES["MSG_FF1_SHOP_SONG"] = "Songs"
     for i, t in enumerate(TOWNS):
         if SONG_BASE + 1 + i in groups: SELLERS.append(("song", "white", t[5][0], SONG_BASE + 1 + i))
-    # summons Lv. 1-3: an old wizard (FFI's mapobject 28) in the church of the town SUMMON_TOWNS names for their level
+    # summons Lv. 1-3: an old wizard (FFI's mapobject 28) in the church; Melmond has none: in its White Magic shop
     for a in V["ability"]:
         if a["ability_group_id"] != "5" or ("4", a["id"]) not in VCONT: continue
         c = int(VCONT[("4", a["id"])]["id"]); lv = int(a["ability_lv"])
         n = clean(TV.get(VCONT[("4", a["id"])]["mes_id_name"], ""))
-        if lv not in SUMMON_TOWNS: continue
-        town = SUMMON_TOWNS[lv]
-        i = next(k for k, t in enumerate(TOWNS) if t[0] == town)
-        g = SUMMON_BASE + 1 + i
+        if lv not in SUMMON_LEVELS: continue
+        g = SUMMON_BASE + 1 + town_no[SELLER_TOWN[lv]]
         add(g, c)
-        if num(a, "buy") == 0: SONG_PRICE[c] = SPELL_PRICE[lv - 1]
+        if num(a, "buy") == 0: SONG_PRICE[c] = SELLER_PRICE[lv - 1]
         names[g] = "MSG_FF1_SHOP_SUMMON"; MESSAGES["MSG_FF1_SHOP_SUMMON"] = "Summons"
     for i, t in enumerate(TOWNS):
-        if SUMMON_BASE + 1 + i in groups: SELLERS.append(("summon", "church", CHURCHES[t[0]], SUMMON_BASE + 1 + i))
+        if SUMMON_BASE + 1 + i in groups:
+            at = ("church", CHURCHES[t[0]]) if t[0] in CHURCHES else ("white", t[5][0])
+            SELLERS.append(("summon", *at, SUMMON_BASE + 1 + i))
     # for tools/maps/gen.py, which places the sellers in FFI's maps
     import json
     with open(os.path.join(HERE, "sellers.json"), "w", encoding="utf-8") as f:
@@ -1103,7 +1110,8 @@ def shops():
         a = None if ours or c not in vc or vc[c]["type_id"] != "4" else vab.get(vc[c]["type_value"])
         if ours is None and (a is None or c in SONG_PRICE): continue     # not a spell, or priced by its product row
         lv = school(c)[1] if ours else int(a["ability_lv"])
-        SPELL_BUY[ours or int(a["id"])] = ffi_cost.get(c) or SPELL_PRICE[lv - 1]
+        special = (school(c) or (None,))[0] == "T" or (a or {}).get("ability_group_id") == "5"
+        SPELL_BUY[ours or int(a["id"])] = ffi_cost.get(c) or (SELLER_PRICE if special else SPELL_PRICE)[lv - 1]
         SPELL_REPORT.append((name(c), num(a, "buy") if a else None, SPELL_BUY[ours or int(a["id"])],
                              "FFI's price" if c in ffi_cost else f"FFV only, level {lv}"))
     for c, v in sorted(SONG_PRICE.items()): SPELL_REPORT.append((name(c), None, v, "FFV only"))
@@ -1144,7 +1152,7 @@ def shops():
             ROWS["product"].append(f"{pid},{c},{g},{coef},{limit.get((g, c), 0)}")
         town = "Caravan" if g - 1000 in CARAVAN else next((t[0] for i, t in enumerate(TOWNS) if g in (SECRET_BASE + 1 + i, BLADE_BASE + 1 + i, SONG_BASE + 1 + i, SUMMON_BASE + 1 + i)
                      or g - 1000 in [t[2], t[3], t[4]] + t[5] + t[6]), "?")
-        kind = ("Summons (church)" if g > SUMMON_BASE else "Songs (White Magic shop)" if g > SONG_BASE else
+        kind = (("Summons (church)" if town in CHURCHES else "Summons (White Magic shop)") if g > SUMMON_BASE else "Songs (White Magic shop)" if g > SONG_BASE else
                 "Spellblade (weapon shop)" if g > BLADE_BASE else "Time Magic (Black Magic shop)" if g > SECRET_BASE
                 else clean(TF.get(fgname.get(g - 1000, ""), "")))
         SHOP_REPORT.append((town, kind, g, [name(c) for c in groups[g]]))
@@ -1242,9 +1250,9 @@ def write():
               "| Piece | FFV's price | In this mod | Why |", "|---|---|---|---|"]
     for n, a, b, why in sorted(PRICE_REPORT): lines.append(f"| {n} | {a} | {b} | {why} |")
     lines += ["", "### Shops", "",
-              "FFI's lists with our rows. Time spells (with FFV's Time spells up to the town's level, each in the first",
-              "town) are sold by a magus in the Black Magic shop; songs by a bard in the White Magic shop; summons by an",
-              "old wizard in the church. Spellblades are not sold: each comes with its spell. FFV's White / Black spells FFI",
+              "FFI's lists with our rows. From Melmond on, Time spells are sold by a magus in the Black Magic shop, songs by",
+              "a bard in the White Magic shop and summons by an old wizard in the church (Melmond: the White Magic shop).",
+              "Spellblades are not sold: each comes with its spell. FFV's White / Black spells FFI",
               "never sold are not sold (decision 7); then the FFV-only ladders.", "",
               "| Town | Shop | Group | Sells |", "|---|---|---|---|"]
     for town, kind, g, ns in SHOP_REPORT: lines.append(f"| {town} | {kind} | {g} | {', '.join(ns)} |")
