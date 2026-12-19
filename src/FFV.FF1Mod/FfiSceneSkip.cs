@@ -10,7 +10,8 @@ namespace FFV.FF1Mod;
 // closed as they come. So no scene can lose a side effect.
 // - FfiScripts.Remap turns the first instruction (Nop "Main") of each story scene into the system call
 //   "ffv.ff1mod scene" (Mark). A scene here is sc_e_* with a message, not the opening sc_e_0001 (its own skip)
-//   and not the two scenes with a Select (an auto-press would answer the question).
+//   and not the two scenes with a Select (an auto-press would answer the question). The bridge prologue
+//   (sc_e_0006_1) has no message but its own text call: it counts too, and FfiPrologue ends its text on Fast.
 // - While a scene plays, the key bar shows Skip (Done: Tab / Triangle / Y). Pressing it sets Time.timeScale to
 //   Speed and presses Action every 0.12 s (GameInput.Hold) to close messages.
 // - A battle, shop, menu or name entry stops the fast-forward (never skipped); Skip shows again after it.
@@ -22,6 +23,7 @@ internal static class FfiSceneSkip
     private const float Speed = 6f, PressEvery = 0.12f, EndAfter = 0.5f;
 
     private static bool _scene, _fast;
+    internal static bool Fast => _fast;
     private static float _playerSince = -1f, _press, _began;
     private static MainCore _core;
     private static string _coreLog = "";
@@ -38,6 +40,7 @@ internal static class FfiSceneSkip
             string mn = (string?)m?["mnemonic"] ?? "";
             if (mn == "Select") return false;
             if (mn == "Msg" || mn == "MsgFunfare") msg = true;
+            if (mn == "SysCall" && (string?)m?["operands"]?["sValues"]?[0] == FfiPrologue.CallName) msg = true;
         }
         return msg && ms.Count > 0 && (string?)ms[0]?["mnemonic"] == "Nop";
     }

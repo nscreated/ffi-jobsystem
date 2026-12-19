@@ -36,7 +36,7 @@ internal static class FfiSysCalls
         ["潜水艦浮上"] = _ => Core.Next,
         ["潜水艦さらに浮上"] = _ => Core.Next,
         ["グラデーション非表示"] = _ => Core.Next,
-        ["プロローグメッセージ"] = FfiPrologue.Call,
+        [FfiPrologue.CallName] = FfiPrologue.Call,
         ["水面固定"] = _ => Core.Next,
         ["水面固定解除"] = _ => Core.Next,
         ["黄色クリスタル点灯"] = FfiCrystals.Earth,

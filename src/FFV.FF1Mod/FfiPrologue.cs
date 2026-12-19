@@ -10,14 +10,16 @@ namespace FFV.FF1Mod;
 /// FFI's prologue after the bridge (Map_40001 sc_e_0006_1, system call プロローグメッセージ): MSG_PRL_01 (our
 /// MSG_FF1_PRL_01, FfiMaps' story text) over the map's starry backdrop (map_far_map_40001, FfiMaps.FarGroups).
 /// Its six paragraphs are shown one at a time the way the opening shows its lines (Opening: fade in, hold, fade
-/// out); the script waits on the call (Core.Blank) until the last one is gone.
+/// out); the script waits on the call (Core.Blank) until the last one is gone. Skip (FfiSceneSkip) fades out the
+/// paragraph on screen and drops the rest; the epilogue, which shares Run, has no Skip.
 /// </summary>
 internal static class FfiPrologue
 {
-    private const float FadeIn = 1.5f, Hold = 5f, FadeOut = 1.5f;
+    internal const string CallName = "プロローグメッセージ";
+    private const float FadeIn = 1.5f, Hold = 5f, FadeOut = 1.5f, SkipFade = 0.3f;
     private static string[] _parts;
     private static int _part = -1;
-    private static float _start;
+    private static float _start, _alpha;
     private static GameObject _go;
     private static Text _text;
 
@@ -38,6 +40,15 @@ internal static class FfiPrologue
             _start = Time.unscaledTime;
             _text.text = _parts[0];
             Plugin.L.LogInfo($"[{tag}] {_parts.Length} paragraphs");
+        }
+        if (_tag == "PROLOGUE" && FfiSceneSkip.Fast)
+        {
+            _alpha -= Time.unscaledDeltaTime / SkipFade;
+            if (_alpha > 0f) { Alpha(_alpha); return Core.Blank; }
+            Plugin.L.LogInfo($"[{_tag}] skipped at paragraph {_part + 1}/{_parts.Length}");
+            Hide();
+            _part = -1;
+            return Core.Next;
         }
         float t = Time.unscaledTime - _start;
         float a = t < FadeIn ? t / FadeIn : t < FadeIn + Hold ? 1f : Mathf.Clamp01(1f - (t - FadeIn - Hold) / FadeOut);
@@ -74,6 +85,7 @@ internal static class FfiPrologue
 
     private static void Alpha(float a)
     {
+        _alpha = a;
         if (_text == null) return;
         _text.color = new Color(1f, 1f, 1f, a);
         var sh = _text.GetComponent<Shadow>();
