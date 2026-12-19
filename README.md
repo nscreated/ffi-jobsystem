@@ -63,8 +63,8 @@ Also needed:
 defaults give you the FFI game. `[Game] Current = FFV` turns the mod off and gives you plain FFV; the title screen's Options
 menu sets the same switch.
 
-`[Field] WalkSpeed` sets the walking speed: `Original` (the default), `Classic` (the SNES's, slower) or `Fast` (about 1.5
-times the original). Classic and Fast match a 60 Hz screen, so walking stutters less. The presets come from
+"Walking Speed", in the title screen's Options and the main menu's Configuration, sets the walking speed at once: Original
+(the default), Classic (the SNES's, slower) or Fast (about 1.5 times the original). `[Field] WalkSpeed` is the same setting. Classic and Fast match a 60 Hz screen, so walking stutters less. The presets come from
 [ffpr-tool](https://github.com/noskill-io/ffpr-tool) by noskill-io. You don't need that tool, and `GameAssembly.dll`
 isn't modified; if you already patched it with the tool, restore the original file first.
 

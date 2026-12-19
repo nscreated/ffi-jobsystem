@@ -248,7 +248,10 @@ internal sealed class AutoTest : MonoBehaviour
                 else if (keys[k] == "Wait") { }   // a beat for a window to open
                 else
                 {
-                    GameInput.Hold(GameInput.ByName(keys[k]), keys[k], 0.12f);
+                    // "Down1": exactly one step (one frame; auto mode is a key-down every frame)
+                    bool one = keys[k].EndsWith("1");
+                    string key = one ? keys[k][..^1] : keys[k];
+                    GameInput.Hold(GameInput.ByName(key), key, one ? 0.01f : 0.12f);
                     L($"menukeys: {keys[k]}");
                 }
             }

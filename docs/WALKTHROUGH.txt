@@ -117,6 +117,9 @@ the map and the order of events is FFI's.
     bows, harps, bells, whips, rods, katanas, scrolls, Mix ingredients,
     robes and light armor); see Appendices A and F.
 
+  * WALKING SPEED is a setting: Configuration in the main menu (or Options on
+    the title screen), then Original, Classic (the SNES's pace) or Fast.
+
   * ARMLETS are accessories now (they were body armor in FFI). Wear one
     next to your armor. Thieves and Monks get FFV's light armor (Copper
     Cuirass, Kenpo Gi, Silver Plate, Ninja Suit, Power Sash, Diamond Plate)

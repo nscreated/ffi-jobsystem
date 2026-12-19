@@ -426,6 +426,9 @@ coexistence rules in section 2.
     (FfiLoadingIcon; the swap is logged, the icon itself not yet caught on screen: short map changes show none).
   FFI's coloured speaker plates (UI_Common_speaker_c01..14) are not used by any line seen so far; FFI's loading
   dots (UI_Common_Loading01) have no place in FFV's loading screen.
+- Walking speed in the title's Options and the main menu's Configuration. **DONE** (2026-12-19): a "Walking Speed" row
+  (Original / Classic / Fast) sets `[Field] WalkSpeed` and applies at once (WalkSpeedMenu, WalkSpeed). Tested: both
+  windows, switching in the main menu, and a timed walk on Fast (1.5 times the original distance). Not tested: vehicles.
 - Game choice in the title's Options. **DONE** (2026-12-13): a "Game" row (FINAL FANTASY / FINAL FANTASY V) after
   BGM Type sets `[Game] Current` (GameSwitchMenu; a copy of the BGM Type row with its own command type). User
   decision: it applies after a restart (the row reads "Game (after restart)" until then); a session never mixes the

@@ -16,6 +16,7 @@
 # MAINMENU=true  open the main menu after loading, log the music, close it (menu music test).
 # MMKEYS=Down,Confirm  with MAINMENU=true: press these keys in the main menu and give the result there (menu open).
 #   A command name (Magic, Job, Ability ...) opens it directly; Wait skips a beat (0.8 s) for a window to open.
+#   Down1, Right1 ...: exactly one step (a plain Down can skip several rows of a long list).
 # MILESTONES=Earth,Bahamut  set FFI progression milestones after loading (JobSystem; Fire, Water, Wind too).
 # JOBLV=7:3,6:2  give every FFI character that many learned abilities in those jobs after loading.
 # MAGIC=all|new  give the party every spell (FFV and the new FFI ones) or only the new ones after loading.
@@ -118,7 +119,8 @@ CFG="$HOME/.steam/root/steamapps/common/FINAL FANTASY V PR/BepInEx/config/com.ty
 GAMEWAS=$(awk '/^\[Game\]/{g=1;next} /^\[/{g=0} g && /^Current *=/{sub(/^Current *= */,"");print;exit}' "$CFG")
 # the player's own Game switch (GAMESWITCH, or the Options row in a TITLECONFIG run) is put back on exit, even
 # when the run is cut short
-trap 'python3 tools/setcfg.py Game Current "${GAMEWAS:-FFI}" >/dev/null' EXIT
+WALKWAS=$(awk '/^WalkSpeed *=/{sub(/^WalkSpeed *= */,"");print;exit}' "$CFG")   # and the Walking Speed row (MMKEYS can change it)
+trap 'python3 tools/setcfg.py Game Current "${GAMEWAS:-FFI}" >/dev/null; python3 tools/setcfg.py Field WalkSpeed "${WALKWAS:-Original}" >/dev/null' EXIT
 [ -n "${GAMESWITCH:-}" ] && python3 tools/setcfg.py Game Current "$GAMESWITCH" >/dev/null
 CASTV="${CAST:-}"; [ -n "${STRONG:-}" ] && CASTV="STRONG${CASTV:+,$CASTV}"
 python3 tools/setcfg.py AutoTest Cast "$CASTV" >/dev/null

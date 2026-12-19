@@ -22,33 +22,45 @@ internal static class WalkSpeed
     private const float FastBase = 0.1574f;     // 122 px/s: two pixels a frame
     private const float Airship = 4.8f, Riding = 1.2f;
 
+    internal static readonly string[] Modes = { "Original", "Classic", "Fast" };
     private static ConfigEntry<string> _mode;
+    internal static string Mode => _mode.Value;
     private static int _logged;                 // move states already logged (bits)
 
     internal static void Start(ConfigFile cfg)
     {
         _mode = cfg.Bind("Field", "WalkSpeed", "Original",
             new ConfigDescription(
-                "Walking speed on maps; it applies to dashing and vehicles too, and to both games. Original = stock (80 pixels a second). " +
-                "Classic = the SNES's speed (about 60). Fast = about 120. Classic and Fast match a 60 Hz screen, so walking stutters less. Takes effect at the next launch.",
-                new AcceptableValueList<string>("Original", "Classic", "Fast")));
-        if (_mode.Value == "Original") return;
+                "Also in the game's Config menu (Walking Speed). Walking speed on maps; it applies to dashing and vehicles too, and to both games. Original = stock (80 pixels a second). " +
+                "Classic = the SNES's speed (about 60). Fast = about 120. Classic and Fast match a 60 Hz screen, so walking stutters less.",
+                new AcceptableValueList<string>(Modes)));
         try
         {
-            // the hook first: if it fails, the base stays stock too
+            // the hook first: if it fails, the base stays stock too (and there is no row to choose it)
             new Harmony(Plugin.Guid + ".walkspeed").Patch(
                 AccessTools.Method(typeof(FieldPlayer), nameof(FieldPlayer.ChangeEntityMoveMagnificationByCurrentMoveState)),
                 postfix: new HarmonyMethod(typeof(WalkSpeed), nameof(MagnificationPost)));
-            SetBase(_mode.Value == "Classic" ? ClassicBase : FastBase);
+            if (Mode != "Original") SetBase();
+            WalkSpeedMenu.Patch(new Harmony(Plugin.Guid + ".walkmenu"));
         }
         catch (Exception e) { Plugin.L.LogError("[WALK] setup failed: " + e); }
+    }
+
+    // the Config menu's choice (WalkSpeedMenu): saved, and applied at once, to a ride under way too
+    internal static void Set(string mode)
+    {
+        _mode.Value = mode;   // BepInEx writes the cfg file
+        _logged = 0;
+        SetBase();
+        var player = Field.Player;
+        if (player != null) player.ChangeEntityMoveMagnificationByCurrentMoveState();
     }
 
     private static void MagnificationPost(FieldPlayer __instance)
     {
         try
         {
-            if (!_baseSet) return;
+            if (!_changed) return;
             var state = __instance.moveState;
             if (state == FieldPlayerConstants.MoveState.AirShip) __instance.entityMoveMagnification = Airship;
             else if (state is FieldPlayerConstants.MoveState.Chocobo or FieldPlayerConstants.MoveState.LowFlying)
@@ -62,11 +74,25 @@ internal static class WalkSpeed
     }
 
     // ---- the base constant ----
-    private static bool _baseSet;
+    private static IntPtr _at;                  // the constant, once found and checked
+    private static bool _changed;               // it holds a preset's value, not stock
 
     // GetMoveSpeed is: movss xmm0,[rip+disp] / divss xmm0,[rcx+magnification]. The constant's address is read from it, and
     // nothing is written unless the code and the value are the expected ones (a game update may change either).
-    private static void SetBase(float value)
+    private static void SetBase()
+    {
+        if (_at == IntPtr.Zero) _at = FindBase();
+        if (_at == IntPtr.Zero) return;
+        float value = Mode == "Classic" ? ClassicBase : Mode == "Fast" ? FastBase : StockBase;
+        const uint readWrite = 0x04;
+        if (!VirtualProtect(_at, (UIntPtr)4, readWrite, out uint old)) { Plugin.L.LogWarning("[WALK] the constant's page can't be written: speed unchanged"); return; }
+        Marshal.WriteInt32(_at, BitConverter.SingleToInt32Bits(value));
+        VirtualProtect(_at, (UIntPtr)4, old, out _);
+        _changed = value != StockBase;
+        Plugin.L.LogInfo($"[WALK] {Mode}: base {value} s");
+    }
+
+    private static IntPtr FindBase()
     {
         var field = typeof(FieldPlayer).GetField("NativeMethodInfoPtr_GetMoveSpeed_Public_Virtual_Final_New_Single_0",
             BindingFlags.NonPublic | BindingFlags.Static) ?? throw new MissingFieldException("GetMoveSpeed's method pointer");
@@ -75,17 +101,11 @@ internal static class WalkSpeed
         Marshal.Copy(code, head, 0, head.Length);
         bool known = head[0] == 0xF3 && head[1] == 0x0F && head[2] == 0x10 && head[3] == 0x05      // movss xmm0,[rip+disp32]
                   && head[8] == 0xF3 && head[9] == 0x0F && head[10] == 0x5E && head[11] == 0x81;   // divss xmm0,[rcx+disp32]
-        if (!known) { Plugin.L.LogWarning("[WALK] GetMoveSpeed is not the code expected (game update?): stock speed kept"); return; }
+        if (!known) { Plugin.L.LogWarning("[WALK] GetMoveSpeed is not the code expected (game update?): stock speed kept"); return IntPtr.Zero; }
         IntPtr at = code + 8 + BitConverter.ToInt32(head, 4);
         float was = BitConverter.Int32BitsToSingle(Marshal.ReadInt32(at));
-        if (Math.Abs(was - StockBase) > 0.0001f) { Plugin.L.LogWarning($"[WALK] base is {was}, not {StockBase} (GameAssembly.dll already patched?): left as it is"); return; }
-
-        const uint readWrite = 0x04;
-        if (!VirtualProtect(at, (UIntPtr)4, readWrite, out uint old)) { Plugin.L.LogWarning("[WALK] the constant's page can't be written: stock speed kept"); return; }
-        Marshal.WriteInt32(at, BitConverter.SingleToInt32Bits(value));
-        VirtualProtect(at, (UIntPtr)4, old, out _);
-        _baseSet = true;
-        Plugin.L.LogInfo($"[WALK] {_mode.Value}: base {was} -> {value} s");
+        if (Math.Abs(was - StockBase) > 0.0001f) { Plugin.L.LogWarning($"[WALK] base is {was}, not {StockBase} (GameAssembly.dll already patched?): left as it is"); return IntPtr.Zero; }
+        return at;
     }
 
     [DllImport("kernel32.dll", SetLastError = true)]
