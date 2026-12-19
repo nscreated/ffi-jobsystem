@@ -68,7 +68,7 @@ FFI = {
     1: ("F", "1.1", .02, "First enemy of the game"), 2: ("F", "1.1", .25, "A sturdier Goblin"),
     3: ("F", "1.1", .2, "Quick pack animal, no skill"), 4: ("F", "1.2", .15, "Wolf pack one area later"),
     5: ("C", "1.2", .35, "Plain body, poisonous blows"), 6: ("P", "2.2", .1, "Packs whose every member can cast Icestorm"),
-    7: ("B", "1.3", .25, "Slow, plain, solid"), 8: ("X", "2.1", .65, "Two blows or Blaze"),
+    7: ("B", "1.2", .4, "FFI's twin of the Ogre; first met alone near Pravoka"), 8: ("X", "2.1", .65, "Two blows or Blaze"),
     9: ("D", "3.1", .2, "The gaze is the threat, not the bite"), 10: ("B", "1.3", .7, "Textbook magicless giant"),
     11: ("B", "2.2", .4, "Hill Gigas, colder and stronger"), 12: ("B", "2.1", .8, "Strongest blow on Mount Gulg"),
     13: ("F", "1.2", .05, "Common sea enemy"), 14: ("F", "1.2", .3, "Leads Sahagin at sea"),
