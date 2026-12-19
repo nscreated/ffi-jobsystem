@@ -1,7 +1,7 @@
 """A reference party at each level, in FFI and in the mod, and both games' physical damage formulas (issue #14).
 
-scale.py limits the user's balance sheet with it (what a monster's attack may take from the party that meets it);
-balance.py prints the comparison with FFI. Expected values only: hit and evasion rolls are left out, both games roll them.
+match.py checks its result with it (what a monster's attack takes from the party that meets it, the rounds it lasts).
+Expected values only: hit and evasion rolls are left out, both games roll them.
 
   FFI  hit = max(1, rand(A, 2A) - D) (its expectation: e_hit); player A = weapon + str/2, hits = 1 + accuracy/32;
        HP: base + per level vit/4 + 1, + 22.5 on a "strong" level (growth_curve hp_value1); a stat gains 1 on its

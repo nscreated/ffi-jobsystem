@@ -102,11 +102,9 @@ MAP_ROOT = "Assets/GameAssets/Serial/Res/Map/"
 
 MASTER = "Assets/GameAssets/Serial/Data/Master/"
 # every table tools/monsters/gen.py reads or writes rows for (its header comes from FFV's)
-MONSTER_TABLES = ["ability", "attribute_group", "command", "command_group", "condition_group", "content", "encount_area", "encount_area_grid", "exp_table",
+MONSTER_TABLES = ["ability", "attribute_group", "command", "command_group", "condition_group", "content", "encount_area", "encount_area_grid",
                   "function_group", "monster", "monster_ai_script", "monster_asset", "monster_party", "monster_set",
                   "species_group"]
-# tables only one game's side is read of (tools/monsters/party_model.py; FFV has no character_status like FFI's)
-MONSTER_TABLES_OF = {"ffi": ["growth_curve", "character_status"], "ffv": ["growth_curve", "job"]}
 TEXT = "Assets/GameAssets/Serial/Data/Message/system_en.txt"
 # -----------------------------------------------------------------------------
 
@@ -348,7 +346,7 @@ def extract_monsters(UnityPy, bmap_ffi, bmap_ffv, out):
             n += 1
     src = os.path.join(dest, "src")
     for game, bmap in (("ffi", bmap_ffi), ("ffv", bmap_ffv)):
-        tables = MONSTER_TABLES + MONSTER_TABLES_OF[game]
+        tables = MONSTER_TABLES
         files = read_text_asset(UnityPy, bmap.get("master", []), {MASTER + t + ".csv" for t in tables})
         os.makedirs(os.path.join(src, game + "-master"), exist_ok=True)
         for t in tables:
@@ -518,7 +516,7 @@ def main():
             sys.exit(f"ERROR: no Unity bundles found under '{path}'. Point me at the folder containing '{exe}'.")
         installs[key] = path
 
-    # FFV's own install: the output folder, and FFV's monster data (monsters are scaled against it)
+    # FFV's own install: the output folder, and FFV's monster data (rows and abilities are copied from it)
     ffv = args.ffv or (detect(FFV_DIRNAME) if args.out else None) or \
         ask("Path to your FINAL FANTASY V Pixel Remaster folder", detect(FFV_DIRNAME))
     if not args.out and (not ffv or not os.path.isdir(ffv)):
@@ -793,7 +791,7 @@ def main():
         print(f"  FAILED: opening: {type(e).__name__}: {e}")
         failures += 1
 
-    # FFI monsters (scaled against FFV's own monsters)
+    # FFI monsters (in FFV's format)
     print("\n- monsters: ff1 mn_ff1_* + FFI / FFV monster data -> rows, names, AI")
     if ffv and bundle_dir(ffv):
         try:
@@ -804,7 +802,7 @@ def main():
             print(f"  FAILED: monsters: {type(e).__name__}: {e}")
             failures += 1
     else:
-        print("  FAILED: FFV install not found (needed to scale the monsters); pass --ffv")
+        print("  FAILED: FFV install not found (needed for the monsters); pass --ffv")
         failures += 1
 
     with open(os.path.join(out, "manifest.json"), "w") as f:
