@@ -148,12 +148,12 @@ internal static class FfiMaps
     {
         try
         {
-            if (_idleFc == null || _idleFc.WasCollected) _idleFc = UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController;
+            if (_idleFc == null || _idleFc.WasCollected) _idleFc = Field.Controller;
             var list = _idleFc?.residentPartyEntityList;
             if (list != null)
                 for (int i = 0; i < list.Count; i++)
                     if (list[i] != null && list[i].gameObject.activeInHierarchy) return true;
-            var pl = UnityEngine.Object.FindObjectOfType<Last.Entity.Field.FieldPlayer>();
+            var pl = Field.Player;
             return pl == null || !pl.gameObject.activeInHierarchy;
         }
         catch { _idleFc = null; return false; }
@@ -199,8 +199,8 @@ internal static class FfiMaps
         var p = spec.Split(':');
         if (p.Length < 2 || !int.TryParse(p[0], out int x) || !int.TryParse(p[1], out int y)) return;
         float? z = p.Length > 2 && float.TryParse(p[2], out float pz) ? pz : null;     // the level: 349 Bottom, 149 Upper
-        var fc = UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController;
-        var pl = UnityEngine.Object.FindObjectOfType<Last.Entity.Field.FieldPlayer>();
+        var fc = Field.Controller;
+        var pl = Field.Player;
         if (fc == null || pl == null) { Plugin.L.LogWarning("[MAPS] test: RunAt: no field / player"); return; }
         var cell = fc.ConvertWorldPositionToCellPosition(pl.transform.position);
         var to = fc.ConvertCellPositionToWorldPosition(new Vector3(x, y, cell.z));
@@ -238,9 +238,9 @@ internal static class FfiMaps
         if (_ran) return;
         int map;
         try { map = UserDataManager.Instance().CurrentMapId; } catch { return; }
-        if (map < 1001 || UnityEngine.Object.FindObjectOfType<FieldMap>() == null) return;
+        if (map < 1001 || Field.Map == null) return;
         if (_seenMap < 0 && AutoTest.StartMap > 0 && map != AutoTest.StartMap) return;      // the start map first
-        if (_seenMap < 0) { _seenMap = Time.unscaledTime; FfiFlags.TestSet(AutoTest.Flags?.Value ?? ""); TestGil(); TestGive(); Recon.EncountProbe.Run(); FfiVehicles.TestPut(AutoTest.Vehicle?.Value ?? "", map); }
+        if (_seenMap < 0) { _seenMap = Time.unscaledTime; FfiFlags.TestSet(AutoTest.Flags?.Value ?? ""); TestGil(); TestGive(); FfiVehicles.TestPut(AutoTest.Vehicle?.Value ?? "", map); }
         string name = AutoTest.RunScript?.Value ?? "", at = AutoTest.RunAt?.Value ?? "";
         if (!_placed && Time.unscaledTime - _seenMap >= 2f) { _placed = true; TestPlace(at); }
         if (name.Length == 0) { if (at.Length == 0 || _placed) _ran = true; return; }
@@ -266,7 +266,7 @@ internal static class FfiMaps
                     Plugin.L.LogInfo($"[MAPS] test: {name} is on no entity (an arrival script): lent to {e.name}");
                     break;
                 }
-        var proc = UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController?.eventHandle?.TryCast<Last.Map.EventProcedure>();
+        var proc = Field.Controller?.eventHandle?.TryCast<Last.Map.EventProcedure>();
         // (an entity must carry it: EventProcedure.ExecuteScriptFromTimer by name falls back to sc_e_0001, the opening)
         if (who == null || proc == null) { Plugin.L.LogWarning($"[MAPS] test: RunScript {name} (row {row}): entity {(who == null ? "not found" : "ok")}, event procedure {(proc == null ? "missing" : "ok")}"); return; }
         var act = proc.RequestActionTask(who, Last.Map.EventActionDefine.RunScript, who.gameObject);
@@ -593,11 +593,10 @@ internal static class FfiMaps
         return root.ToJsonString();
     }
 
-    // the special sellers (5.3, docs/ITEMS.md): a magus (Time Magic) in the Black Magic shop, a dark knight
-    // (Spellblade) in the weapon shop, a bard (songs) in the White Magic shop, a hooded figure (summons) in the
-    // church. tools/maps/gen.py places them and writes each as a shopkeeper object (FfiMapRows.Sellers); here they
-    // get object and entity ids after the map's highest, next to the map's people. Left out when their sprite
-    // did not load.
+    // the special sellers (5.3, docs/ITEMS.md): a magus (Time Magic) in the Black Magic shop, a bard (songs) in the
+    // White Magic shop, an old wizard (summons) in the church, or the White Magic shop where there is none.
+    // tools/maps/gen.py places them and writes each as a shopkeeper object (FfiMapRows.Sellers); here they get object
+    // and entity ids after the map's highest, next to the map's people. Left out when their sprite did not load.
     private const int SellerIds = 9000;
     private static void Sellers(JsonArray layers, string mapName)
     {

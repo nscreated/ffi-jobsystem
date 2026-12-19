@@ -480,7 +480,7 @@ def extract_scene_effects(UnityPy, bmap_ffi, out):
 
 # FFIII job field sprites for the special sellers in FFI's towns (FfiMaps sellers): Magus (Time Magic), Bard
 # (songs), Dark Knight (Spellblade); the mod's mapobject rows 1900 + FFIII job id (tools/maps/gen.py)
-FF3_SELLERS = ["mo_ff3_p012_c00", "mo_ff3_p018_c00", "mo_ff3_p019_c00"]
+FF3_SELLERS = ["mo_ff3_p012_c00", "mo_ff3_p018_c00"]
 
 
 def extract_mapobjects(UnityPy, bmap_ffi, out, bmap_ff3=None):

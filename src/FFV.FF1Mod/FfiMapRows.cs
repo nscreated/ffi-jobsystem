@@ -447,7 +447,6 @@ internal static class FfiMapRows
         "1208,mo_ff1_e114_c00,0,None",
         "1913,mo_ff3_p012_c00,1,None",
         "1919,mo_ff3_p018_c00,1,None",
-        "1920,mo_ff3_p019_c00,1,None",
     };
 
     /// <summary>FFI's map effects FFV ships itself: (FFI mapobject id, FFV mapobject id).</summary>

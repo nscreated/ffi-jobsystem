@@ -37,16 +37,6 @@ def comp_name(ptr):
     except Exception:
         return "?"
 
-def transform_of(go):
-    for p in comp_ptrs(go):
-        try:
-            o = p.deref()
-            if o.type.name in ("Transform", "RectTransform"):
-                return o.read()
-        except Exception:
-            pass
-    return None
-
 def walk(tr, depth):
     go = tr.m_GameObject.read()
     names = [comp_name(p) for p in comp_ptrs(go) if comp_name(p) not in ("Transform",)]

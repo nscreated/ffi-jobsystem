@@ -63,7 +63,7 @@
 # BATTLEKEYS=Wait,Wait,Down,Confirm  with BATTLE: keys pressed 0.7 s apart instead of Confirm now and then.
 # MENU=<n>   stop on the party screen after n scripted keys (0 main, 1 error popup, 3 names, 4 start popup).
 # MENUKEYS=Down,Confirm  press these party-screen keys instead and stop where they lead (end with ,Go to carry on into the game).
-# SHOT=1 tools/autotest.sh ...  also saves a half-size screenshot at the result to $SHOTDIR/autotest.png
+# SHOT=1 tools/autotest.sh ...  also saves a half-size screenshot at the result to $SHOTDIR/autotest.png (default /tmp/ffv-autotest)
 #   (SHOTDELAY=<s>: that many seconds after the result, e.g. at the end of a RUNSCRIPT test).
 # SHOTEVERY=2  the game itself saves a full-size screenshot every 2 s to $SHOTDIR/every/sNNN.png (scenes, walks).
 # Config is restored to Run = Off afterwards, so a normal launch is never automated by accident.
@@ -76,56 +76,40 @@ TAGS="${2:-}"
 P='FINAL FANTASY V.ex[e]'
 
 pkill -f "$P"; timeout 5 tail -f /dev/null
-python3 tools/setcfg.py AutoTest Run NewGame >/dev/null
-python3 tools/setcfg.py AutoTest StartMap "${STARTMAP:-0}" >/dev/null
-python3 tools/setcfg.py AutoTest StartPoint "${STARTPOINT:-0}" >/dev/null
-python3 tools/setcfg.py AutoTest Battle "${BATTLE:-0}" >/dev/null
-python3 tools/setcfg.py AutoTest EnemyHpPercent "${ENEMYHP:-0}" >/dev/null
-python3 tools/setcfg.py AutoTest PartyRefill "${REFILL:-false}" >/dev/null
-python3 tools/setcfg.py AutoTest Walk "${WALK:-false}" >/dev/null
-python3 tools/setcfg.py AutoTest Path "${PATH_KEYS:-}" >/dev/null
-python3 tools/setcfg.py AutoTest OpenMap "${MAP:-false}" >/dev/null
-python3 tools/setcfg.py AutoTest OpenMenu "${MAINMENU:-false}" >/dev/null
-python3 tools/setcfg.py AutoTest SkipOpeningAt "${SKIPAT:-0.5}" >/dev/null
-python3 tools/setcfg.py AutoTest OpeningFrom "${OPFROM:-0}" >/dev/null
-python3 tools/setcfg.py AutoTest ShotEvery "${SHOTEVERY:-0}" >/dev/null
-python3 tools/setcfg.py AutoTest ShotDir "${SHOTEVERY:+${SHOTDIR:-/tmp/claude-1000/s/361572701470/scratchpad}/every}" >/dev/null
-python3 tools/setcfg.py AutoTest MenuShot "${MENU:--1}" >/dev/null
-python3 tools/setcfg.py AutoTest MenuKeys "${MENUKEYS:-}" >/dev/null
-python3 tools/setcfg.py AutoTest MainMenuKeys "${MMKEYS:-}" >/dev/null
-python3 tools/setcfg.py AutoTest Milestones "${MILESTONES:-}" >/dev/null
-python3 tools/setcfg.py AutoTest JobLevels "${JOBLV:-}" >/dev/null
-python3 tools/setcfg.py AutoTest Magic "${MAGIC:-}" >/dev/null
-python3 tools/setcfg.py AutoTest Items "${ITEMS:-}" >/dev/null
-python3 tools/setcfg.py AutoTest FirstJob "${FIRSTJOB:-0}" >/dev/null
-python3 tools/setcfg.py AutoTest RunScript "${RUNSCRIPT:-}" >/dev/null
-python3 tools/setcfg.py AutoTest Vehicle "${VEHICLE:-}" >/dev/null
-python3 tools/setcfg.py AutoTest RunPress "${RUNPRESS:-0}" >/dev/null
-python3 tools/setcfg.py AutoTest RunAt "${RUNAT:-}" >/dev/null
-python3 tools/setcfg.py AutoTest RunDelay "${RUNDELAY:-4}" >/dev/null
-python3 tools/setcfg.py AutoTest Leader "${LEADER:-0}" >/dev/null
-python3 tools/setcfg.py AutoTest SceneSkip "${SCENESKIP:-false}" >/dev/null
-python3 tools/setcfg.py AutoTest BgmTour "${BGMTOUR:-}" >/dev/null
-python3 tools/setcfg.py AutoTest BgmKeep "${BGMKEEP:-true}" >/dev/null
-python3 tools/setcfg.py AutoTest Trace "${TRACE:-true}" >/dev/null
-python3 tools/setcfg.py AutoTest Flags "${FLAGS:-}" >/dev/null
-python3 tools/setcfg.py AutoTest Gil "${GIL:-0}" >/dev/null
-python3 tools/setcfg.py AutoTest Give "${GIVE:-}" >/dev/null
-python3 tools/setcfg.py AutoTest SaveCheck "${SAVECHECK:-false}" >/dev/null
-python3 tools/setcfg.py AutoTest SaveKeep "${SAVEKEEP:-}" >/dev/null
-python3 tools/setcfg.py AutoTest SaveLoad "${SAVELOAD:-}" >/dev/null
-python3 tools/setcfg.py AutoTest TitleConfig "${TITLECONFIG:-false}" >/dev/null
+SHOTDIR="${SHOTDIR:-${TMPDIR:-/tmp}/ffv-autotest}"
+CASTV="${CAST:-}"; [ -n "${STRONG:-}" ] && CASTV="STRONG${CASTV:+,$CASTV}"
+# every [AutoTest] key, each run: nothing is left over from the last one
+python3 tools/setcfg.py AutoTest Run NewGame \
+  StartMap "${STARTMAP:-0}" StartPoint "${STARTPOINT:-0}" Battle "${BATTLE:-0}" EnemyHpPercent "${ENEMYHP:-0}" \
+  PartyRefill "${REFILL:-false}" Walk "${WALK:-false}" Path "${PATH_KEYS:-}" OpenMap "${MAP:-false}" \
+  OpenMenu "${MAINMENU:-false}" SkipOpeningAt "${SKIPAT:-0.5}" OpeningFrom "${OPFROM:-0}" \
+  ShotEvery "${SHOTEVERY:-0}" ShotDir "${SHOTEVERY:+$SHOTDIR/every}" MenuShot "${MENU:--1}" \
+  MenuKeys "${MENUKEYS:-}" MainMenuKeys "${MMKEYS:-}" Milestones "${MILESTONES:-}" JobLevels "${JOBLV:-}" \
+  Magic "${MAGIC:-}" Items "${ITEMS:-}" FirstJob "${FIRSTJOB:-0}" RunScript "${RUNSCRIPT:-}" \
+  Vehicle "${VEHICLE:-}" RunPress "${RUNPRESS:-0}" RunAt "${RUNAT:-}" RunDelay "${RUNDELAY:-4}" \
+  Leader "${LEADER:-0}" SceneSkip "${SCENESKIP:-false}" BgmTour "${BGMTOUR:-}" BgmKeep "${BGMKEEP:-true}" \
+  Trace "${TRACE:-true}" Flags "${FLAGS:-}" Gil "${GIL:-0}" Give "${GIVE:-}" SaveCheck "${SAVECHECK:-false}" \
+  SaveKeep "${SAVEKEEP:-}" SaveLoad "${SAVELOAD:-}" TitleConfig "${TITLECONFIG:-false}" Cast "$CASTV" \
+  BattleWatchSeconds "${WATCH:-25}" BattleKeys "${BATTLEKEYS:-}" >/dev/null
 CFG="$HOME/.steam/root/steamapps/common/FINAL FANTASY V PR/BepInEx/config/com.typingcat.ffv.ff1mod.cfg"
 GAMEWAS=$(awk '/^\[Game\]/{g=1;next} /^\[/{g=0} g && /^Current *=/{sub(/^Current *= */,"");print;exit}' "$CFG")
 # the player's own Game switch (GAMESWITCH, or the Options row in a TITLECONFIG run) is put back on exit, even
 # when the run is cut short
 WALKWAS=$(awk '/^WalkSpeed *=/{sub(/^WalkSpeed *= */,"");print;exit}' "$CFG")   # and the Walking Speed row (MMKEYS can change it)
-trap 'python3 tools/setcfg.py Game Current "${GAMEWAS:-FFI}" >/dev/null; python3 tools/setcfg.py Field WalkSpeed "${WALKWAS:-Original}" >/dev/null' EXIT
+# on exit, after the game has closed: it writes its whole config when an Options row changes, over a reset made before
+restore() {
+  python3 tools/setcfg.py AutoTest Run Off \
+    StartMap 0 StartPoint 0 Battle 0 EnemyHpPercent 0 PartyRefill false Walk false Path "" OpenMap false \
+    OpenMenu false SkipOpeningAt 0 OpeningFrom 0 ShotEvery 0 ShotDir "" MenuShot -1 MenuKeys "" MainMenuKeys "" \
+    Milestones "" JobLevels "" Magic "" Items "" FirstJob 0 RunScript "" Vehicle "" RunPress 0 RunAt "" \
+    RunDelay 4 Leader 0 SceneSkip false BgmTour "" BgmKeep true Trace true Flags "" Gil 0 Give "" \
+    SaveCheck false SaveKeep "" SaveLoad "" TitleConfig false Cast "" BattleWatchSeconds 25 BattleKeys "" >/dev/null
+  python3 tools/setcfg.py Game Current "${GAMEWAS:-FFI}" >/dev/null
+  python3 tools/setcfg.py Field WalkSpeed "${WALKWAS:-Original}" >/dev/null
+}
+trap restore EXIT
+trap 'exit 130' INT TERM
 [ -n "${GAMESWITCH:-}" ] && python3 tools/setcfg.py Game Current "$GAMESWITCH" >/dev/null
-CASTV="${CAST:-}"; [ -n "${STRONG:-}" ] && CASTV="STRONG${CASTV:+,$CASTV}"
-python3 tools/setcfg.py AutoTest Cast "$CASTV" >/dev/null
-python3 tools/setcfg.py AutoTest BattleWatchSeconds "${WATCH:-25}" >/dev/null
-python3 tools/setcfg.py AutoTest BattleKeys "${BATTLEKEYS:-}" >/dev/null
 LOGWAS=$(stat -c %Y "$LOG" 2>/dev/null || echo 0)
 steam steam://rungameid/1173810 >/dev/null 2>&1 & disown
 # the old log is only replaced once the game starts writing: wait for that (90 s), or a stale log's RESULT line
@@ -136,7 +120,6 @@ for i in $(seq 1 45); do
 done
 if [ "$(stat -c %Y "$LOG" 2>/dev/null || echo 0)" = "$LOGWAS" ]; then
   echo "LAUNCH FAILED: the game did not start (no new log in 90 s; is Steam showing a dialog?)"
-  python3 tools/setcfg.py AutoTest Run Off >/dev/null
   exit 3
 fi
 timeout 5 tail -f /dev/null
@@ -176,53 +159,14 @@ if [ -n "$result" ] && [ -n "${BGMTOUR:-}" ]; then
 fi
 if [ -n "$result" ] && [ "${SHOT:-0}" = 1 ]; then
   [ -n "${SHOTDELAY:-}" ] && [ "${SHOTDELAY}" != 0 ] && timeout "${SHOTDELAY}" tail -f /dev/null
-  D="${SHOTDIR:-/tmp/claude-1000/s/361572701470/scratchpad}"; mkdir -p "$D"
+  D="$SHOTDIR"; mkdir -p "$D"
   W=$(xdotool search --name "^FINAL FANTASY V$" | head -1)
   [ -n "$W" ] && import -window "$W" "$D/autotest_full.png" && magick "$D/autotest_full.png" -resize 50% "$D/autotest.png" && echo "screenshot: $D/autotest.png"
 fi
-python3 tools/setcfg.py AutoTest Run Off >/dev/null
-python3 tools/setcfg.py AutoTest StartMap 0 >/dev/null
-python3 tools/setcfg.py AutoTest StartPoint 0 >/dev/null
-python3 tools/setcfg.py AutoTest Battle 0 >/dev/null
-python3 tools/setcfg.py AutoTest EnemyHpPercent 0 >/dev/null
-python3 tools/setcfg.py AutoTest PartyRefill false >/dev/null
-python3 tools/setcfg.py AutoTest Walk false >/dev/null
-python3 tools/setcfg.py AutoTest OpenMap false >/dev/null
-python3 tools/setcfg.py AutoTest OpenMenu false >/dev/null
-python3 tools/setcfg.py AutoTest SkipOpeningAt 0 >/dev/null
-python3 tools/setcfg.py AutoTest OpeningFrom 0 >/dev/null
-python3 tools/setcfg.py AutoTest ShotEvery 0 >/dev/null
-python3 tools/setcfg.py AutoTest MenuShot -1 >/dev/null
-python3 tools/setcfg.py AutoTest MenuKeys "" >/dev/null
-python3 tools/setcfg.py AutoTest MainMenuKeys "" >/dev/null
-python3 tools/setcfg.py AutoTest Milestones "" >/dev/null
-python3 tools/setcfg.py AutoTest JobLevels "" >/dev/null
-python3 tools/setcfg.py AutoTest RunScript "" >/dev/null
-python3 tools/setcfg.py AutoTest Gil 0 >/dev/null
-python3 tools/setcfg.py AutoTest Give "" >/dev/null
-python3 tools/setcfg.py AutoTest SaveCheck false >/dev/null
-python3 tools/setcfg.py AutoTest SaveKeep "" >/dev/null
-python3 tools/setcfg.py AutoTest SaveLoad "" >/dev/null
-python3 tools/setcfg.py AutoTest TitleConfig false >/dev/null
-python3 tools/setcfg.py AutoTest Vehicle "" >/dev/null
-python3 tools/setcfg.py AutoTest RunAt "" >/dev/null
-python3 tools/setcfg.py AutoTest RunDelay 4 >/dev/null
-python3 tools/setcfg.py AutoTest Leader 0 >/dev/null
-python3 tools/setcfg.py AutoTest SceneSkip false >/dev/null
-python3 tools/setcfg.py AutoTest BgmTour "" >/dev/null
-python3 tools/setcfg.py AutoTest BgmKeep true >/dev/null
-python3 tools/setcfg.py AutoTest Trace true >/dev/null
-python3 tools/setcfg.py AutoTest RunPress 0 >/dev/null
-python3 tools/setcfg.py AutoTest Flags "" >/dev/null
-python3 tools/setcfg.py AutoTest Magic "" >/dev/null
-python3 tools/setcfg.py AutoTest Items "" >/dev/null
-python3 tools/setcfg.py AutoTest FirstJob 0 >/dev/null
-python3 tools/setcfg.py AutoTest Cast "" >/dev/null
-python3 tools/setcfg.py AutoTest BattleKeys "" >/dev/null
 # let the mod hold and quit by itself, then make sure
 for _ in 1 2 3 4 5 6 7 8; do pgrep -f "$P" >/dev/null || break; timeout 1 tail -f /dev/null; done
 pkill -f "$P"
-
+for _ in 1 2 3 4 5; do pgrep -f "$P" >/dev/null || break; timeout 1 tail -f /dev/null; done
 echo "== steps"
 grep -E "\[AUTOTEST [0-9.]+\] (step|title state|New Game|party confirmed)" "$LOG" | sed 's/^\[Info *:FFV FF1 Mod\] //'
 echo "== errors"

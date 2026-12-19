@@ -28,7 +28,7 @@ internal static class FfiScripts
         l => int.Parse(l.Substring(0, l.IndexOf(','))) - ScriptBase, l => l.Substring(l.IndexOf(',') + 1));
     private static HashSet<int> _se;
 
-    // every FFI event script runs (docs/PLAN-PHASE6.md stage 3); FFI's world map scripts are WorldMap's
+    // every FFI event script runs (docs/STORY-EVENTS.md section 2); FFI's world map scripts are WorldMap's
     internal static bool Allowed(string name) => name.StartsWith("sc_");
 
     // a person's FFI script id -> our row, or 0 (silent until 6.3)

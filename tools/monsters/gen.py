@@ -61,7 +61,7 @@ BOSS_EXTRA_GROUP = 537
 # FFI name. 'status' = FFV condition id put on the copy, 'range' = battle range (4 = all enemies),
 # 'power' = the copy's power: FFV's Ice Storm (140) and Earthquake (155) are late skills that hit the whole party;
 # FFI's monsters use them much earlier (Icestorm did 570 to a party with 290 HP). About 40% of a member's HP.
-ATTACK, CONFUSED_ATTACK, FLEE, NOTHING = 381, 721, 415, 608
+ATTACK, CONFUSED_ATTACK, FLEE = 381, 721, 415
 # FFI's Flee often fails (its Escape rolls 30 or 50%, by how the two sides compare; "Miss" and a lost turn); FFV's
 # monster Flee (415) always works. So FFI's monsters choose it less often: FFI's odds times this, the middle of the two.
 FLEE_SUCCESS = 0.4

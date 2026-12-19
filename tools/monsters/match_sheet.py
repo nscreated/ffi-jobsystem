@@ -9,7 +9,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 import archetypes as A, data, gen
-from match import AMOUNT, FFI_LEVEL, HERE, PARTY_LEVEL, STATS, Match, lerp
+from match import FFI_LEVEL, HERE, PARTY_LEVEL, STATS, Match, lerp
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "..", "research", "ff1-monster-balance.xlsx")
 LABEL = dict(level="Level", hp="HP", mp="MP", attack="Attack", attack_count="Hits (x)", defense="Defense", magic_defense="Magic def",

@@ -4,6 +4,7 @@ This is the top-level plan: goals, rules, design decisions, status and the id re
 - **docs/JOB-PROGRESSION-SPEC.md:** jobs, progression and job sprites; authoritative for those.
 - **docs/MAGIC.md:** spells. **docs/MONSTERS.md:** monsters, encounters, battle checks.
 - **docs/ENGINE-NOTES.md:** how FFV's engine works (findings, by topic).
+- **docs/STORY-EVENTS.md:** FFI's story scripts, flags, vehicles and ending on FFV.
 - **docs/FFI-ASSETS.md:** what the extractor pulls from FFI.
 - **docs/DEVELOPMENT.md:** setup, build, self-test, working rules.
 
@@ -96,7 +97,6 @@ coexistence rules in section 2.
 
 **1.1 Mod skeleton**
 - BepInEx IL2CPP plugin; the build deploys to the game; config switches. **DONE**
-- Recon probes (log-only, Off by default) for input, new game, world map, monsters and more. **DONE**
 
 **1.2 Extractor** (`tools/extractor`)
 - Reads the FFI and FFIII installs into ff1-cache: title logo, all job sprites (battle and field), world
@@ -134,6 +134,8 @@ coexistence rules in section 2.
   on a fresh config), the startup `Trace` hooks, the scene `Dumper`, `FadeProbe`, `SplashProbe` and
   `Recon/StartMapTest`; the module start list moved from `DeepTrace` into `Plugin.StartModules`. Boot, title
   fades, logo and demo skip checked by the self-test. **DONE** (2026-12-11)
+- The recon probes (`Recon/`, InputProbe, XrefRecon) and their `[Recon]` / `[NewGame]` switches, the finished plans and
+  scene searches that repeated during play removed (2026-12-19; the probes are in git history, last in 88c75cc).
 
 ### Phase 2 — New game and party (DONE, small items open)
 
@@ -189,7 +191,7 @@ coexistence rules in section 2.
 
 **3.4 Vehicles**
 - FFI's ship, canoe and airship on FFV's transportation system. FFI has 4 vehicle layers and FFV has 7.
-  **DONE** (FfiVehicles; docs/PLAN-PHASE6.md stage 4)
+  **DONE** (FfiVehicles; docs/STORY-EVENTS.md section 4)
 - Mapping onto FFV vehicle types, and boarding / landing rules. **DONE**: ship 1004 (FFV group 2, sails FFI's
   ship layer, boards and lands only at docks), airship 1003 (group 6, flies everywhere, lands only on plains), canoe
   = FFI's rivers added to the walk layer once FFI's canoe flag is set (on a river cell FieldSprites shows FFI's canoe, mo_ff1_v102_c00). Submarine calls are
@@ -264,7 +266,7 @@ coexistence rules in section 2.
 - FFV items only where a job needs them (spears, bows, harps, bells, whips, rods, Throw, Mix, dancer gear):
   FFV-only ladders in the shops of the towns of their level and in 22 of FFI's gil chests (5.3, 5.4).
   **DONE** (2026-12-12)
-- Same-name equipment (docs/PLAN-SAME-NAME-EQUIPMENT.md): common shop pieces merged into FFV's, every armlet
+- Same-name equipment (docs/ITEMS.md decision 1): common shop pieces merged into FFV's, every armlet
   FFV's accessory, the other same-name FFI pieces named with "Ⅰ"; FFI jobs on FFI's permissions (FFV pieces too),
   Ninja and the other jobs on FFV's; FFV's robe ladder for White / Black Mage. **DONE** (2026-12-12; tested:
   permissions through FFV's equip check, start Knife = FFV's Knife, "Ⅰ" drawn in the equip list). Exception to
@@ -316,7 +318,7 @@ coexistence rules in section 2.
   Lake). Torches, light shafts, glows (types 10 / 11 without a script): FFI's ef_ff1_m_* bundles as mapobject
   1000 + id (FfiMapObjects, with FfiDeps), the five FFV ships through FFV's rows. **DONE** (2026-12-12; test log:
   the torch effect EF_FF1_M_001 is built with FFV's effect shader, as FFV's own EF_FF1_M_002). FFI's warp tiles
-  and forced battles (scripted, type 2): **DONE** in Phase 6 (docs/PLAN-PHASE6.md). Floor damage: **DONE**
+  and forced battles (scripted, type 2): **DONE** in Phase 6 (docs/STORY-EVENTS.md). Floor damage: **DONE**
   (2026-12-13): FFI's damage floors (Gurgu Volcano's six floors, the Ice Cavern's B3) use FFI's tile_damage row,
   1 HP a step, added as row 1001 (FFV's row 1 is 50 HP a step: the first test took the party from full to 1 HP in
   two steps); tested on both maps by a real step (2 steps = 2 HP each). FFI has no poison floors (its tile_damage
@@ -363,7 +365,7 @@ coexistence rules in section 2.
   (`FfiMapRows.Encounters`), applied with `[Monsters] Ffi = On`; towns have none. **DONE** (2026-12-12; tested:
   Marsh Cave, Ghouls and Zombies on FFI's own background).
 
-### Phase 6 — Items, story and progression (DONE 2026-12-13; detailed plan: docs/PLAN-PHASE6.md)
+### Phase 6 — Items, story and progression (DONE 2026-12-13; reference: docs/STORY-EVENTS.md)
 
 **6.1 Items and equipment** — moved to 5.0.
 
@@ -376,7 +378,7 @@ coexistence rules in section 2.
 - Recon: FFI's and FFV's script formats. **DONE**: the formats are the same; FFV ran FFI's opening script with only
   id remaps and FFI's own system calls added (ENGINE-NOTES section 9). This makes event translation much cheaper.
 - Translate FFI's events to FFV's instruction set: messages, flags, battles, map changes, key-item gates.
-  **DONE** (2026-12-13; PLAN-PHASE6 stages 2–5)
+  **DONE** (2026-12-13; STORY-EVENTS)
 - FFV's own party scripts (JoinButz…JoinKrile, SaveCorps / RestoreCorps) must never run on the FFI party, or
   they may overwrite it (untested). **DONE (not needed)**: none of FFI's scripts name them.
 
@@ -387,7 +389,7 @@ coexistence rules in section 2.
 - Crystal events trigger the job unlocks (4.4). **DONE** (FfiCrystals)
 - Summon Lv. 4–5 (Carbuncle, Syldra, Odin, Phoenix, Leviathan) and Bahamut as story rewards (docs/ITEMS.md
   decision 7; the shops sell Lv. 1–3 only). **DONE** for the crystal and Bahamut rewards. **OPEN:** Syldra (the
-  Sunken Shrine's mermaids, PLAN-PHASE6 decision 6) is not given by anything yet (found 2026-12-13).
+  Sunken Shrine's mermaids, STORY-EVENTS decision 6) is not given by anything yet (found 2026-12-13).
 
 **6.5 Ending and credits** **DONE** (2026-12-13): the epilogue and FFI's staff roll. The steps after the roll
 (key wait, save window, back to the title) are FFV's own and not yet watched in a run.
@@ -440,7 +442,7 @@ coexistence rules in section 2.
 - Windows extractor, install guide. **PLANNED**
 - Config defaults switched to the FFI experience. **DONE** (2026-12-13, user decision): every play switch
   defaults to the FFI experience (Map World FFI, Monsters On, NewGame Flow Menu and StartMap WorldMap, Title
-  TitleLogo Swap, Opening DemoJumpTo kEndFade; the rest already were). Recon / Debug / AutoTest stay Off.
+  TitleLogo Swap, Opening DemoJumpTo kEndFade; the rest already were). AutoTest stays Off.
 
 **7.5 Large owned roster**
 - Dozens of owned characters, with a party selector for swapping reserves in and out at set times (as in FFVI).
@@ -458,7 +460,7 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | gps point | 1001–1033 | |
 | area | 1001+ (1000 + FFI area id) | names `MSG_FF1_AREA_NN` |
 | map (towns, dungeons) | 1002–1130 (1000 + FFI map id) | asset groups `<FFI group>_ff1`; map_script 1000 + FFI id |
-| mapobject (field sprites, map effects) | 1000 + FFI id; 1900 + FFIII job | FFI's mo_* and ef_ff1_m_* bundles, path groups of their own names; FFI's map effects FFV ships use FFV's rows; 1913 / 1919 / 1920 FFIII's Magus / Bard / Dark Knight (the sellers) |
+| mapobject (field sprites, map effects) | 1000 + FFI id; 1900 + FFIII job | FFI's mo_* and ef_ff1_m_* bundles, path groups of their own names; FFI's map effects FFV ships use FFV's rows; 1913 / 1919 FFIII's Magus / Bard (the sellers) |
 | product group / product | 1001–1040 (1000 + FFI group), inns 1101–1107, churches 1201–1206, sellers: 1301+ Time Magic, 1401+ Spellblade, 1501+ songs, 1601+ summons; products 1001+ | |
 | treasure flag (kTreasureFlag1) | 300–812 (300 + FFI flag) | FFV's chests use 0–260; the category holds 1024 |
 | text | `MSG_FF1_` + FFI key without `MSG_` | FFI's story and system text (FfiMaps), names (FfiItems) |
@@ -515,10 +517,7 @@ FFI's blocks as built. These are frozen once saves exist, because changing them 
 | Decision | Stage |
 |---|---|
 | Hidden reserve (5th) character | 2.5 |
-| FFI items as new rows (decided: new rows, docs/ITEMS.md) | 5.0 |
-| How closely to follow FFI's story text vs FFV-style event pacing | 6.3 / 6.4 |
 | Id-registry scheme for future games | section 5 |
-| When to switch config defaults to the FFI experience (decided 2026-12-13: now) | 7.4 |
 
 ## 7. How we work
 

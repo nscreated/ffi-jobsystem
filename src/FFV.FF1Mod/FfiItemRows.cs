@@ -1193,33 +1193,6 @@ internal static class FfiItemRows
         ("MSG_FF1_SYSTEM_337", "Caravan"),
     };
 
-    /// <summary>FFI gil chests that hold an FFV-only piece instead (map, chest entity id, our content id).</summary>
-    public static readonly (string Map, int Entity, int Content)[] ChestSwaps =
-    {
-        ("Map_30051_5", 14, 103),   // Partisan, was 7340 gil (Mount Gulg)
-        ("Map_30061_5", 11, 152),   // Elven Bow, was 12350 gil (Cavern of Ice)
-        ("Map_30071_3", 8, 165),   // Beast Killer, was 7340 gil (Citadel of Trials)
-        ("Map_20121_1", 21, 122),   // Kikuichimonji, was 9500 gil (Dragon Caves)
-        ("Map_30051_2", 8, 132),   // Lilith Rod, was 4150 gil (Mount Gulg)
-        ("Map_30061_1", 9, 21),   // Dragon Fang, was 10000 gil (Cavern of Ice)
-        ("Map_30081_6", 16, 104),   // Holy Lance, was 12350 gil (Sunken Shrine)
-        ("Map_30091_1", 4, 155),   // Yoichi's Bow, was 13450 gil (Waterfall Cavern)
-        ("Map_30101_1", 7, 161),   // Apollo's Harp, was 18010 gil (Mirage Tower)
-        ("Map_30081_8", 38, 170),   // Rune Chime, was 10000 gil (Sunken Shrine)
-        ("Map_30091_1", 5, 166),   // Fire Lash, was 6400 gil (Waterfall Cavern)
-        ("Map_30101_2", 7, 123),   // Murasame, was 13000 gil (Mirage Tower)
-        ("Map_30081_2", 10, 133),   // Magus Rod, was 9900 gil (Sunken Shrine)
-        ("Map_30091_1", 6, 216),   // Rainbow Dress, was 5000 gil (Waterfall Cavern)
-        ("Map_30101_2", 5, 253),   // Red Slippers, was 12350 gil (Mirage Tower)
-        ("Map_30111_2", 7, 105),   // Dragon Lance, was 13000 gil (Flying Fortress)
-        ("Map_30111_1", 9, 156),   // Artemis's Bow, was 9900 gil (Flying Fortress)
-        ("Map_30111_3", 17, 171),   // Tinklebell, was 9500 gil (Flying Fortress)
-        ("Map_30111_3", 10, 167),   // Dragon's Whisker, was 9000 gil (Flying Fortress)
-        ("Map_30111_3", 16, 125),   // Murakumo, was 8135 gil (Flying Fortress)
-        ("Map_30111_1", 12, 29),   // Fuma Shuriken, was 7900 gil (Flying Fortress)
-        ("Map_30111_1", 15, 22),   // Dark Matter, was 6720 gil (Flying Fortress)
-    };
-
     /// <summary>Every FFI chest: (map, entity id, our content, count, gil); FfiMaps puts them in the chests.</summary>
     public static readonly (string Map, int Entity, int Content, int Count, bool Gil)[] Chests =
     {

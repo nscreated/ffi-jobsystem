@@ -78,7 +78,7 @@ internal sealed class WorldMap : MonoBehaviour
     // script_id: with FFI's maps (FfiMaps.On) FFI's world entry script sc_map_10010 as map_script 1051 (1000 + FFI's
     // 51; served in our package with FFI's entity sets, Phase 6 stage 5 step 0): it shows the entity set of the
     // story's state (bridge, pirates, canal, airship). Otherwise 0: FFV's lookup of a script missing from the
-    // package falls back to sc_e_0001 = FFI's opening (seen with [Recon] Scripts = Log when re-entering from a town)
+    // package falls back to sc_e_0001 = FFI's opening (seen in a script trace when re-entering from a town)
     private const string MapRow = "{0},{1},{2},None,{6},{3},0,0,{4},0,{5},1,1,3,0,1,1,0";
     internal const int MapScriptId = 1051;
     private const string MapScriptRow = "1051,sc_map_10010";
@@ -249,7 +249,6 @@ internal sealed class WorldMap : MonoBehaviour
             if (!_resident) _resident = Resident();
             Buildings();
             FixGps();
-            FfiMusic.Watch();
             FfiMusic.Keep();
             if (_rows) Opening.Ensure();
             Opening.Tick();

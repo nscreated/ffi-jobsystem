@@ -9,7 +9,7 @@ namespace FFV.FF1Mod;
 /// <summary>
 /// FFI's crystal lighting calls (黄色 / 赤色 / 青色 / 緑色クリスタル点灯: Earth after Lich, Fire after Marilith, Water
 /// after Kraken, Wind after Tiamat) and the class change (クラスチェンジ, Bahamut). Each sets its milestone
-/// (JobSystem: the jobs it releases, the Bahamut promotion) and gives its summon to the party (PLAN-PHASE6 decision
+/// (JobSystem: the jobs it releases, the Bahamut promotion) and gives its summon to the party (STORY-EVENTS decision
 /// 6: Earth Odin, Fire Carbuncle, Water Leviathan, Wind Phoenix, class change Bahamut), then shows FFV's own
 /// "Learned (MAGC_N)!" (MSG_SYSTEM_057) in an FFV window while the script waits (Core.Blank), so the scene's
 /// instructions stay as FFI wrote them.

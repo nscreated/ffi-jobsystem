@@ -15,7 +15,7 @@ namespace FFV.FF1Mod;
 /// <see cref="Ours"/> maps FFI content ids to ours (chests, shops). FFV's master files are never written; while the
 /// game is FFI, FFV rows whose job permissions differ in this mod (FfiItemRows.FfvWeapon / FfvArmor / FfvItem: the FFI jobs
 /// follow FFI's rules, prices FFI's economy gives) are swapped in, and FFV's own objects are put back otherwise
-/// (docs/PLAN-SAME-NAME-EQUIPMENT.md).
+/// (docs/ITEMS.md decision 1).
 /// </summary>
 public class FfiItems : MonoBehaviour
 {

@@ -2,21 +2,19 @@ using System;
 using System.IO;
 using BepInEx;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace FFV.FF1Mod;
 
-// Polls for the title logo Image (title(Clone)/title_image).
-// Mode Log  : log its layout once, change nothing.
-// Mode Swap : replace the sprite with ff1-cache/title_logo_en.png and rescale the rect.
-// Fast=true : when a *Title* scene loads, preload the logo and poll every frame in
-//             LateUpdate (before rendering) for up to 10 s, so the stock logo is never drawn.
+// [Title] TitleLogo = Swap: the title logo (title(Clone)/title_image) becomes ff1-cache/title_logo_en.png, its rect
+// rescaled. When a *Title* scene loads, the logo is preloaded and looked for every frame in LateUpdate (before
+// rendering) for up to 10 s, so FFV's is never drawn; after that twice a second, while the title is there.
 public class TitleLogo : MonoBehaviour
 {
     public TitleLogo(IntPtr ptr) : base(ptr) { }
 
-    internal static string Mode = "Log";
-    internal static bool Fast;
+    internal static bool On;
     private const string SpriteName = "ff1_title_logo";
 
     private static Texture2D _tex;
@@ -29,13 +27,12 @@ public class TitleLogo : MonoBehaviour
     private static Sprite _origSprite;
     private static Vector2 _origSize;
     private float _next;
-    private int _loggedId;
     private int _swappedId;
 
     // Called from Plugin.OnSceneLoaded.
     internal static void OnSceneLoaded(string sceneName)
     {
-        if (!Fast || Mode != "Swap") return;
+        if (!On) return;
         if (sceneName == null || sceneName.IndexOf("Title", StringComparison.OrdinalIgnoreCase) < 0) return;
         LoadCustom();
         _armedAt = Time.unscaledTime;
@@ -47,16 +44,15 @@ public class TitleLogo : MonoBehaviour
     private void Update()
     {
         GameSwitchMenu.Tick();   // the title's Options "Game" row (title only)
-        if (Mode == "Off") return;
-        if (Time.unscaledTime < _next) return;
+        if (!On || Time.unscaledTime < _next) return;
         _next = Time.unscaledTime + 0.5f;
+        if (!SceneManager.GetSceneByName("TitleScreen").isLoaded) return;   // the search is slow: not during play
         Poll("slow");
     }
 
     private void LateUpdate()
     {
-        if (!Fast || Mode != "Swap") return;
-        if (Time.unscaledTime > _armUntil) return;
+        if (!On || Time.unscaledTime > _armUntil) return;
         Poll("fast");
     }
 
@@ -67,15 +63,6 @@ public class TitleLogo : MonoBehaviour
         var img = go.GetComponent<Image>();
         if (img == null) return;
         int id = go.GetInstanceID();
-
-        if (_loggedId != id)
-        {
-            _loggedId = id;
-            Plugin.L.LogInfo($"[LOGO] first seen via {via}: frame {Time.frameCount} (armed frame {_armedFrame}, +{Time.frameCount - _armedFrame}), t={Time.realtimeSinceStartup:F2}, active={go.activeInHierarchy}, enabled={img.enabled}");
-            LogLayout(go, img);
-        }
-
-        if (Mode != "Swap") return;
 
         // the logo follows the game (GameContext, switchable in the title's Options): FFV's own sprite back for FFV
         if (!GameContext.Ffi)
@@ -153,29 +140,6 @@ public class TitleLogo : MonoBehaviour
             Plugin.L.LogError($"[LOGO] load error: {e}");
             _loadFailed = true;
             return false;
-        }
-    }
-
-    private static void LogLayout(GameObject go, Image img)
-    {
-        try
-        {
-            var rt = img.rectTransform;
-            var sp = img.sprite;
-            string path = go.name;
-            for (var t = go.transform.parent; t != null; t = t.parent) path = t.name + "/" + path;
-            Plugin.L.LogInfo($"[LOGO] path: {path}");
-            Plugin.L.LogInfo($"[LOGO] sprite: {(sp != null ? sp.name : "null")} rect {(sp != null ? sp.rect.ToString() : "-")} ppu {(sp != null ? sp.pixelsPerUnit : 0f)}");
-            Plugin.L.LogInfo($"[LOGO] image type {img.type}, preserveAspect {img.preserveAspect}, color {img.color}");
-            Plugin.L.LogInfo($"[LOGO] anchors {rt.anchorMin}..{rt.anchorMax}, pivot {rt.pivot}, sizeDelta {rt.sizeDelta}, rect {rt.rect}, pos {rt.anchoredPosition}");
-            var parent = go.transform.parent;
-            if (parent != null)
-                for (int i = 0; i < parent.childCount; i++)
-                    Plugin.L.LogInfo($"[LOGO] sibling: {parent.GetChild(i).name}");
-        }
-        catch (Exception e)
-        {
-            Plugin.L.LogError($"[LOGO] layout log error: {e}");
         }
     }
 }

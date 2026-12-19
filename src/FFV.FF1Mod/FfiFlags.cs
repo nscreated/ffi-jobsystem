@@ -1,7 +1,7 @@
 namespace FFV.FF1Mod;
 
 /// <summary>
-/// FFI's flag block (MASTER-PLAN section 5, docs/PLAN-PHASE6.md stage 1). FFV's DataStorage keeps one 1024-bit
+/// FFI's flag block (MASTER-PLAN section 5, docs/STORY-EVENTS.md section 2). FFV's DataStorage keeps one 1024-bit
 /// space per family, viewed through four categories: ScenarioFlag1 n is bit n, ScenarioFlag2 n is bit 256 + n,
 /// and so on (probe 2026-12-12: indices up to 1024 / 768 / 512 / 256 are valid). FFV's own scripts use scenario
 /// bits 0-448 (ScenarioFlag1 0-419, ScenarioFlag2 0-192), ScenarioFlag3 0-15 and ScenarioFlag4 126-233, so FFI's

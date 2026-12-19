@@ -17,7 +17,7 @@ namespace FFV.FF1Mod;
 // How it runs: FFI's opening is the event script sc_e_0001 on the world map ("オープニング"): a camera tour
 // over the world with text, a sandstorm, a stormy sea, rotting earth, a dark sky, the crystals and the party
 // appearing outside Corneria. FFV starts its own opening the same way: on a new game it runs the start map's
-// sc_e_0001 (EventActionScript.RunScript("") -> GetScript("sc_e_0001"), seen with [Recon] Scripts = Log). So
+// sc_e_0001 (EventActionScript.RunScript("") -> GetScript("sc_e_0001"), seen in a script trace). So
 // the script is put into map 1001's package (WorldMap asks Script() / Entities()) and FFV's own interpreter
 // plays it. Everything the script uses that FFV lacks is added next to FFV's:
 //   - FFI's own system calls (FFI code, not in FFV): added to FFV's SystemCallTable under FFI's names:

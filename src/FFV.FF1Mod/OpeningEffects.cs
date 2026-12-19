@@ -160,8 +160,9 @@ internal static class Effects
     private static int _bgLogs;
     internal static Texture CrystalTexture()
     {
-        foreach (var e in UnityEngine.Object.FindObjectsOfType<Last.Entity.Field.FieldEffectParticleEntity>())
+        foreach (var e in Field.Effects)          // every frame while the effect plays: no scene scan
         {
+            if (!e.gameObject.activeInHierarchy) continue;
             var rt = e.renderCamera != null ? e.renderCamera.targetTexture : null;
             if (rt == null || e.effectEntityInstance == null || !e.isPlaying) continue;
             // the texture is shown on the overlay, not blended into the map: clear to opaque black so the

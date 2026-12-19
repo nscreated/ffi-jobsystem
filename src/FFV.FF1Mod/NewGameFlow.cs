@@ -20,17 +20,12 @@ namespace FFV.FF1Mod;
 //        (the apply runs inside one frame, before MainGame loads; confirmed timing from MO-2).
 // [NewGame] HoldFailsafeSeconds: debug only; 0 = no limit (default). >0 releases automatically (stock party).
 // No Harmony hooks: the controller is polled (hooking the new-game path spins the CPU).
-// Do not run together with [NewGame] Hold=Test (both would freeze the clock).
 public class NewGameFlow : MonoBehaviour
 {
     public NewGameFlow(IntPtr ptr) : base(ptr) { }
 
     internal static ConfigEntry<string> Mode;
     internal static ConfigEntry<float> Failsafe;
-
-    // Hooks for other modules: invoked inside the hold, at the start / just before the release on Yes.
-    internal static Action OnBegin = null;
-    internal static Action OnConfirm = null;
 
     internal static bool Active { get; private set; }
 
@@ -87,7 +82,6 @@ public class NewGameFlow : MonoBehaviour
     {
         _done = true;
         Plugin.L.LogInfo($"[FLOW {Time.realtimeSinceStartup:F3}] Config: party from {PartyApply.FilePath}");
-        NewCharsProbe.BeforeApply();
         PartyApply.Apply(PartyApply.ReadFile());
     }
 
@@ -119,18 +113,11 @@ public class NewGameFlow : MonoBehaviour
         if (NewCharacters.On) NewCharacters.Ensure();
         try { _menu = new PartyMenu(MenuUi.GameFont(TitlePath), c => _pending = c); }
         catch (Exception e) { Plugin.L.LogError("[FLOW] party menu failed to open: " + e); End("error"); return; }
-        try { OnBegin?.Invoke(); }
-        catch (Exception e) { Plugin.L.LogError("[FLOW] OnBegin failed: " + e); }
     }
 
     private void End(string why)
     {
         if (!Active) return;
-        if (why == "confirm")
-        {
-            try { OnConfirm?.Invoke(); }
-            catch (Exception e) { Plugin.L.LogError("[FLOW] OnConfirm failed: " + e); }
-        }
         Active = false;
         _done = true;
         _menu?.Destroy();
@@ -153,7 +140,6 @@ public class NewGameFlow : MonoBehaviour
         {
             var choices = _pending;
             _pending = null;
-            NewCharsProbe.BeforeApply();
             bool ok = PartyApply.Apply(choices);
             if (!ok) Plugin.L.LogWarning("[FLOW] party applied with problems (see [PARTY+] lines); starting anyway");
             End("confirm");

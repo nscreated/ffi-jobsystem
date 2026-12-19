@@ -6,20 +6,12 @@ using UnityEngine.SceneManagement;
 
 namespace FFV.FF1Mod;
 
-// Mode: Off | Log | WorldMap.
-// WorldMap: when the TitleScreen scene loads (initialize_data is readable and the new-game click is
-//           still far away), write INT_START_MAP_ID.Value1 = 1 (Map_10010, world map) and
-//           INT_MAP_POINTIN.Value1 = 1000 (the post-opening spawn point on Map_10010). The stock
-//           flow then skips the unskippable opening and starts on the world map on foot.
-//           Confirmed in run 2 (tag m2-startmap). Value2 of both rows is never touched.
-//           Needs no Hold. Do not save while testing: story flags are not set the way a normal game has them.
-// Log:      no writes; only the position log below.
-// Both modes: after the FieldMap scene loads, log the player's position once a second for 6 seconds.
+// [NewGame] StartMap = WorldMap: when the TitleScreen scene loads (initialize_data is readable and the new-game click
+// is still far away), write INT_START_MAP_ID.Value1 (the map) and INT_MAP_POINTIN.Value1 (its entry point), so the
+// stock flow skips FFV's unskippable opening and starts there on foot. Value2 of both rows is never touched.
 // No Harmony hooks. Setters are protected in the interop, so they are called by reflection.
 internal static class StartMap
 {
-    internal static string Mode = "Off";
-
     private const string MapKey = "INT_START_MAP_ID";
     private const string PointKey = "INT_MAP_POINTIN";
     // FFI world: its own map 1001; AutoTest can override (e.g. FFV's map 1 with the FFI map active)
@@ -27,7 +19,7 @@ internal static class StartMap
     private static int TargetPoint => AutoTest.StartPoint > 0 ? AutoTest.StartPoint : TargetMap == WorldMap.MapId ? WorldMap.StartPoint : 1000;   // FFI world: outside Corneria
 
     private static bool _written;
-    internal static bool FieldLoaded;
+    private static bool _fieldLoaded;
 
     internal static void Init()
     {
@@ -36,14 +28,12 @@ internal static class StartMap
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (Mode == "Off") return;
         try
         {
-            if (scene.name == "TitleScreen" && Mode == "WorldMap" && !_written) Write();
-            if (scene.name == "FieldMap" && !FieldLoaded && AutoTest.On)
-                FfiFlags.TestSet(AutoTest.Flags?.Value ?? "");   // test FLAGS before the start map's entry script runs
-                Recon.EncountProbe.Ko();                         // test KO before the lead sprite is chosen
-            if (scene.name == "FieldMap") FieldLoaded = true;
+            if (scene.name == "TitleScreen" && !_written) Write();
+            if (scene.name != "FieldMap" || _fieldLoaded) return;
+            _fieldLoaded = true;
+            if (AutoTest.On) FfiFlags.TestSet(AutoTest.Flags?.Value ?? "");   // test FLAGS before the start map's entry script runs
         }
         catch (Exception e)
         {
@@ -91,50 +81,5 @@ internal static class StartMap
         }
         setter.Invoke(row, new object[] { value });
         return true;
-    }
-}
-
-// Logs the player's position after the field loads. Polls once per second, then stops.
-public class StartMapWatch : MonoBehaviour
-{
-    public StartMapWatch(IntPtr ptr) : base(ptr) { }
-
-    private Last.Entity.Field.FieldPlayer _player;
-    private float _next;
-    private int _logsLeft = 6;
-
-    private void Update()
-    {
-        if (StartMap.Mode == "Off" || !StartMap.FieldLoaded || _logsLeft <= 0) return;
-        if (Time.unscaledTime < _next) return;
-        _next = Time.unscaledTime + 1f;
-        try
-        {
-            if (_player == null)
-            {
-                var all = Resources.FindObjectsOfTypeAll<Last.Entity.Field.FieldPlayer>();
-                for (int i = 0; i < all.Length; i++)
-                {
-                    if (all[i] != null && all[i].gameObject.scene.IsValid()) { _player = all[i]; break; }
-                }
-                if (_player == null) return;
-                Plugin.L.LogInfo($"[STARTMAP {Time.realtimeSinceStartup:F2}] player cached: {_player.gameObject.name}");
-            }
-            var p = _player.GetEntityPosition();
-            var t = _player.transform.position;
-            _logsLeft--;
-            Plugin.L.LogInfo($"[STARTMAP {Time.realtimeSinceStartup:F2}] player entityPos=({p.x:F1},{p.y:F1}) transform=({t.x:F1},{t.y:F1},{t.z:F1}) mapId={CurMap()}");
-        }
-        catch (Exception e)
-        {
-            _logsLeft--;
-            Plugin.L.LogWarning($"[STARTMAP] position read failed: {e.Message}");
-        }
-    }
-
-    private static string CurMap()
-    {
-        try { return Last.Management.UserDataManager.Instance().CurrentMapId.ToString(); }
-        catch { return "n/a"; }
     }
 }

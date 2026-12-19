@@ -324,7 +324,7 @@ for r in V["weapon_group"]: WGROUPS[num(r, "weapon_id")].add(num(r, "group_id"))
 next_wg = [1001]
 
 
-# ---- same-name equipment (docs/PLAN-SAME-NAME-EQUIPMENT.md) ----
+# ---- same-name equipment (docs/ITEMS.md decision 1) ----
 # merged: a common shop piece that differs only a little in power -> FFV's own piece (FFI name -> FFV name); every
 # armlet is FFV's accessory (FFI's body-armor armlets by rank)
 MERGE = {"2": {"Knife": "Knife", "Dagger": "Dagger", "Mythril Knife": "Mythril Knife",
@@ -954,7 +954,7 @@ SELLER_PRICE = [1000, 2500, 4000, 13000, 30000, 40000]
 SPELL_BUY = {}                             # ability id -> price in FFI mode (FfiItems sets it on FFV's and our rows)
 CARAVAN = (37, 38)                         # FFI's Caravan product groups (Bottled Faerie, tonics)
 SECRET_BASE = 1300                         # Time Magic seller of town i: product group 1301 + i
-BLADE_BASE, SONG_BASE, SUMMON_BASE = 1400, 1500, 1600   # Spellblade / song / summon sellers of town i: + 1 + i
+SONG_BASE, SUMMON_BASE = 1500, 1600   # song / summon sellers of town i: + 1 + i (1400: Spellblades, no longer sold)
 SELLERS = []                               # (kind, where, FFI group there (shop group, church price group), our group)
 SONG_PRICE = {}                            # content -> product coefficient (songs, summons FFV never sells)
 FFV_SPELLS_ADDED = []                      # (town, spell): FFV's White / Black spells FFI never sold
@@ -1150,10 +1150,10 @@ def shops():
             pid += 1
             coef = SPELL_PRICE[blade_lv[c] - 1] if c in blade_lv else SONG_PRICE.get(c, 0)
             ROWS["product"].append(f"{pid},{c},{g},{coef},{limit.get((g, c), 0)}")
-        town = "Caravan" if g - 1000 in CARAVAN else next((t[0] for i, t in enumerate(TOWNS) if g in (SECRET_BASE + 1 + i, BLADE_BASE + 1 + i, SONG_BASE + 1 + i, SUMMON_BASE + 1 + i)
+        town = "Caravan" if g - 1000 in CARAVAN else next((t[0] for i, t in enumerate(TOWNS) if g in (SECRET_BASE + 1 + i, SONG_BASE + 1 + i, SUMMON_BASE + 1 + i)
                      or g - 1000 in [t[2], t[3], t[4]] + t[5] + t[6]), "?")
         kind = (("Summons (church)" if town in CHURCHES else "Summons (White Magic shop)") if g > SUMMON_BASE else "Songs (White Magic shop)" if g > SONG_BASE else
-                "Spellblade (weapon shop)" if g > BLADE_BASE else "Time Magic (Black Magic shop)" if g > SECRET_BASE
+                "Time Magic (Black Magic shop)" if g > SECRET_BASE
                 else clean(TF.get(fgname.get(g - 1000, ""), "")))
         SHOP_REPORT.append((town, kind, g, [name(c) for c in groups[g]]))
 
@@ -1192,10 +1192,6 @@ def write():
         f.write("    };\n\n")
         f.write("    public static readonly (string Key, string Text)[] Messages =\n    {\n")
         for k, v in MESSAGES.items(): f.write(f"        ({cs_str(k)}, {cs_str(v)}),\n")
-        f.write("    };\n\n")
-        f.write("    /// <summary>FFI gil chests that hold an FFV-only piece instead (map, chest entity id, our content id).</summary>\n")
-        f.write("    public static readonly (string Map, int Entity, int Content)[] ChestSwaps =\n    {\n")
-        for sub, eid, gil, cid, name, a in SWAPS: f.write(f"        ({cs_str(sub)}, {eid}, {cid}),   // {name}, was {gil} gil ({a})\n")
         f.write("    };\n\n")
         f.write("    /// <summary>Every FFI chest: (map, entity id, our content, count, gil); FfiMaps puts them in the chests.</summary>\n")
         f.write("    public static readonly (string Map, int Entity, int Content, int Count, bool Gil)[] Chests =\n    {\n")

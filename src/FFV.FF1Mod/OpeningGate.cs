@@ -7,7 +7,7 @@ using Last.Map;
 namespace FFV.FF1Mod;
 
 // FFV runs a map's sc_e_0001 as its entry event every time the party arrives (EventActionScript.RunScript("")),
-// not only on a new game (seen with [Recon] Scripts = Log: leaving a town re-ran it). Map 1001's sc_e_0001 is
+// not only on a new game (seen in a script trace: leaving a town re-ran it). Map 1001's sc_e_0001 is
 // FFI's opening (Opening), and FFI's script has no flag guard of its own (FFI starts it from its new-game code).
 // So the new game's first entry event (after the title's New Game, FFV's InitNewGame) may run, and map 1001's
 // entry event never otherwise:

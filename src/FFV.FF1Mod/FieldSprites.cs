@@ -232,13 +232,20 @@ internal sealed class FieldSprites : MonoBehaviour
     // (BirdView/AirShipShadowSprite: its renderer VisualInstance shows Shadow_00..02 of the airship's set): FFI's
     // airship set has the same three frames
     private readonly List<SpriteRenderer> _shadow = new();
+    private Transform _shadowRoot;
+    private float _shadowFind;
     private void AirshipShadow(string group)
     {
-        if (_shadow.Count == 0 || Time.frameCount % 30 == 0)
+        // found once and kept (a scene search is slow); a new map makes a new one
+        if (_shadowRoot == null)
         {
-            var go = GameObject.Find("AirShipShadowSprite");
-            if (go != null) Parts(go.transform, _shadow); else _shadow.Clear();
+            _shadow.Clear();
+            if (Time.unscaledTime < _shadowFind) return;
+            _shadowFind = Time.unscaledTime + 0.1f;
+            _shadowRoot = GameObject.Find("AirShipShadowSprite")?.transform;
+            if (_shadowRoot == null) return;
         }
+        if (_shadow.Count == 0 || Time.frameCount % 30 == 0) Parts(_shadowRoot, _shadow);
         foreach (var r in _shadow)
         {
             Swap(r, group);

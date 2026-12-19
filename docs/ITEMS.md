@@ -14,7 +14,7 @@ the shops sell. Status per part: MASTER-PLAN Phase 5. FFI's data: `ff1-cache/dat
 
 ## 2. Decisions
 
-1. **New rows, except where FFV has the same piece** (decided 2026-12-12, docs/PLAN-SAME-NAME-EQUIPMENT.md).
+1. **New rows, except where FFV has the same piece** (decided 2026-12-12).
    Every FFI item becomes its own row: weapon / armor / item id 1000 + FFI id, with a new content id, FFI's name
    and description (`MSG_FF1_*`). FFV's master files stay as they are (coexistence rule 1). Same-name pieces:
    - **Merged into FFV's piece** (a common shop piece only a little apart in power): Knife, Dagger, Mythril
@@ -104,8 +104,7 @@ the shops sell. Status per part: MASTER-PLAN Phase 5. FFI's data: `ff1-cache/dat
    - FFV's White and Black spells FFI never sold (Libra, Mini, Shell, Reflect, Berserk, Esuna, Poison, Toad,
      Drain, Bio, Osmose): **not sold** (user decision 2026-12-13: only what the added jobs need is added;
      `SELL_FFV_ONLY_SPELLS` in tools/items/gen.py).
-   The sprites: FFIII's Magus, Bard and Dark Knight field bundles (mapobject 1900 + FFIII job: 1913, 1919,
-   1920), copied by the extractor from the FFIII install.
+   The sprites: FFIII's Magus and Bard field bundles (mapobject 1900 + FFIII job: 1913, 1919), copied by the extractor from the FFIII install.
 
 8. **Prices** (decided 2026-12-12): proportionate to where FFI sells things and to the other pieces in the
    same shop; a special piece is never cheaper than a plain one. Rules and the resulting prices: the generated

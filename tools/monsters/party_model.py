@@ -90,15 +90,4 @@ def e_hit(lo, hi, d):
     return p1 * 1 + (1 - p1) * (1 + b) / 2
 
 
-def ffi_hit(A, d): return e_hit(A, 2 * A, d)                # FFI: rand(A, 2A) - D
 def ffv_hit(A, d): return e_hit(A, 1.125 * A, d)            # FFV: A + rand(0, A/8) - D
-
-
-def ffi_out(L, defense):
-    """FFI party's weapon damage per round against this defense"""
-    return sum(ffi_hit(A, defense) * hits for (_, A, hits, _a), _v in party(L))
-
-
-def ffi_hurt(L, attack, hits):
-    """share of a member's HP one monster's attacks take, averaged over the party"""
-    return sum(ffi_hit(attack, a) * max(1, hits) / hp for (hp, _A, _h, a), _v in party(L)) / 4

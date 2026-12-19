@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 
 namespace FFV.FF1Mod;
 
-// FFI's vehicles on FFV's transportation system (docs/PLAN-PHASE6.md stage 4), FFI mode only.
+// FFI's vehicles on FFV's transportation system (docs/STORY-EVENTS.md section 4), FFI mode only.
 //
 // World map layers: each Transportation layer of a map is one transportation group's 0/1 mask (1 = blocked), and
 // FFV's engine takes layer n for group n. FFI's world has 4 layers (1 walk, 2 canoe, 3 airship, 4 ship); FFV has
@@ -71,7 +71,7 @@ internal static class FfiVehicles
                 Plugin.L.LogInfo($"[VEHICLES] vehicle {v.Id} at ({p.x}, {p.y}): z {p.z} -> {WorldZ} (the world's walking layer)");
             }
             if (moved && ud.CurrentMapId == WorldMap.MapId)
-                UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController?.TransportationDownloadData(false);
+                Field.Controller?.TransportationDownloadData(false);
         }
         catch (System.Exception e) { Plugin.L.LogWarning($"[VEHICLES] layer: {e.Message}"); }
     }
@@ -246,7 +246,7 @@ internal static class FfiVehicles
         foreach (var t in ud.OwnedTransportationList) if (t != null && t.Id == id) v = t;
         if (v == null) { Plugin.L.LogWarning($"[VEHICLES] test: no owned-vehicle entry {id}"); return; }
         v.MapId = WorldMap.MapId; v.Position = new UnityEngine.Vector3(x, y, WorldZ); v.SetDataStorageFlag(true);
-        UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController?.TransportationDownloadData(false);
+        Field.Controller?.TransportationDownloadData(false);
         Plugin.L.LogInfo($"[VEHICLES] test: vehicle {id} put at ({x}, {y}) on map {WorldMap.MapId}");
     }
 

@@ -92,17 +92,16 @@ for _f in _glob.glob(os.path.join(CACHE_MAPS, "Map_*", "*", "sc_*.json")):
         if _m["mnemonic"] == "PlayBGM" and _m["operands"]["iValues"][0] > 0: bgms.add(_m["operands"]["iValues"][0])
 
 # special sellers (docs/ITEMS.md decision 6, user design 2026-12-12): a magus sells Time Magic in the Black Magic
-# shop, a dark knight Spellblades in the weapon shop, a bard songs in the White Magic shop, a hooded figure summons
-# in the church, or the White Magic shop where there is none (tools/items/sellers.json: kind, where, FFI's group there, our product group). Each stands on the
+# shop, a bard songs in the White Magic shop, an old wizard summons in the church, or the White Magic shop where there is none (tools/items/sellers.json: kind, where, FFI's group there, our product group). Each stands on the
 # reachable back-row tile farthest from the shop's clerk (or the priest), with a free tile below to talk from
 # (collision 0 = walkable; a tile object's x is its left edge, y its bottom edge). The seller is a copy of a shopkeeper (Corneria's Black
 # Magic clerk) with its sprite, group and position; FfiMaps adds it with new object / entity ids.
 SELLER_SPRITE = {"time": 1913, "song": 1919, "summon": 1028}   # FFIII Magus / Bard (1900 + FFIII job); FFI's wizard 28 (purple hood, white beard; user's pick 2026-12-13)
-SELLER_NAME = {"time": "Time Magic seller", "blade": "Spellblade seller", "song": "song seller", "summon": "summon seller"}
-FF3_SPRITES = [(1913, "mo_ff3_p012_c00"), (1919, "mo_ff3_p018_c00"), (1920, "mo_ff3_p019_c00")]
+SELLER_NAME = {"time": "Time Magic seller", "song": "song seller", "summon": "summon seller"}
+FF3_SPRITES = [(1913, "mo_ff3_p012_c00"), (1919, "mo_ff3_p018_c00")]
 # FFI's churches (one layout, 25 x 19) can be walked in only along the aisle (column 12). The party may also step
 # between the candlesticks beside it (rows 9 and 11, the gaps between their feet) onto the floor on both sides (user
-# decision 2026-12-19). The altar, the organ and the candlesticks stay solid. FfiMaps opens these cells (FfiMapRows.OpenCells).
+# decision 2026-12-19). The altar, the organ and the candlesticks stay solid. FfiMaps opens these cells (FfiMapRows.ChurchFloor).
 CHURCH_W = 25
 CHURCH_FLOOR = {r * CHURCH_W + c for r, c in
                 [(r, c) for r in range(6, 13) for c in (9, 10)] + [(r, c) for r in range(7, 13) for c in (14, 15)]

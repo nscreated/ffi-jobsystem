@@ -90,25 +90,6 @@ internal static class FfiMusic
         return false;
     }
 
-    // logs whenever the playing tracks change ([Recon] Scripts = Log); called from WorldMap's tick
-    private static string _last = "";
-    private static float _next;
-    internal static void Watch()
-    {
-        if (ScriptProbe.Mode?.Value != "Log" || Time.unscaledTime < _next) return;
-        _next = Time.unscaledTime + 0.25f;
-        try
-        {
-            var am = AudioManager.Instance;
-            if (am == null) return;
-            string now = $"{am.GetPlayingBgmId(BgmChannel.Primary)}/{am.GetPlayingBgmId(BgmChannel.Secondary)}";
-            if (now == _last) return;
-            _last = now;
-            Plugin.L.LogInfo($"[MUSIC] now {Playing()}");
-        }
-        catch { }
-    }
-
     // what plays now, for logs: "bgm <primary>/<secondary>"
     internal static string Playing()
     {
@@ -151,7 +132,6 @@ internal static class FfiMusic
     private static AssetBundle? _bundle;
     private static bool _done, _failed;
     internal static bool Ready => _done;
-    internal static bool Failed => _failed;
 
     // Call until it returns true (managers ready); afterwards Ready says whether the tracks exist.
     internal static bool Ensure()
@@ -254,7 +234,7 @@ internal static class FfiMusic
     {
         string list = AutoTest.BgmTour?.Value ?? "";
         if (TourDone || list.Length == 0) return;
-        var fc = UnityEngine.Object.FindObjectOfType<FieldMap>()?.fieldController;
+        var fc = Field.Controller;
         var am = AudioManager.Instance;
         if (fc == null || am == null) return;
         var ids = list.Split(',').Select(int.Parse).ToArray();

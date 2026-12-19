@@ -122,10 +122,7 @@ internal sealed class AutoTest : MonoBehaviour
         if (!On) return;
         bool scripted = RunScript.Value.Length > 0;              // a script's own battle (FfiMaps.TestScript)
         if (Battle.Value > 0 || Walk.Value || scripted) BattleLog.Patch();
-        Recon.EncountProbe.PatchSteps();
-        Recon.MusicProbe.Patch();
         if ((scripted || Vehicle.Value.Length > 0) && Trace.Value) ScriptTrace.Patch();
-        if (Vehicle.Value.Length > 0) XrefRecon.Run();
         if ((Battle.Value > 0 || scripted || PathEntry.Value.Length > 0) && Cast.Value.Length > 0) SpellTest.Patch(Cast.Value);   // a walk can meet a scene's battle
         if (OpenMap.Value) PatchGps();
         if (SaveCheck.On) SaveCheck.Patch(new HarmonyLib.Harmony("ffv.ff1mod.autotest.savecheck"));
@@ -151,8 +148,7 @@ internal sealed class AutoTest : MonoBehaviour
 
     public void Update()
     {
-        Recon.PinkProbe.Tick();
-        if (RunScript.Value.Length > 0) Recon.EncountProbe.EnemyHp();
+        if (RunScript.Value.Length > 0) EnemyHp();
         if (On && ShotEvery.Value > 0 && ShotDir.Value.Length > 0 && Time.unscaledTime >= _nextShot)
         {
             _nextShot = Time.unscaledTime + ShotEvery.Value;
@@ -193,7 +189,6 @@ internal sealed class AutoTest : MonoBehaviour
                             var veh = new List<string>();
                             foreach (var v in ud.OwnedTransportationList)
                                 if (v != null && v.Enable) veh.Add($"{v.Id}@{v.MapId} {v.Position}");
-                            if (Recon.EncountProbe.InnTest) L("[INNPROBE] after: " + Recon.EncountProbe.Party());
                             L($"after the script: {StartItems.Summary()}; gil {ud.OwendGil}; vehicles [{string.Join("; ", veh)}]; party at map {CurMap()} {(_player != null ? _player.GetEntityPosition().ToString() : "-")}");
                             if (_player != null)
                             {
@@ -452,7 +447,7 @@ internal sealed class AutoTest : MonoBehaviour
         float t = Time.unscaledTime - _stepAt;
         var tm = Last.Map.MapLoadProcessor.Instance?.taskMachine;
         int running = tm?.runningTaskList?.Count ?? -1;
-        var fieldMap = UnityEngine.Object.FindObjectOfType<global::FieldMap>();
+        var fieldMap = Field.Map;
         bool map = fieldMap != null;
         if (_player == null && map)
             foreach (var p in Resources.FindObjectsOfTypeAll<Last.Entity.Field.FieldPlayer>())
@@ -491,10 +486,51 @@ internal sealed class AutoTest : MonoBehaviour
         // the opening (about 2 minutes) gets its own allowance
         if (t < Timeout.Value + (Opening.Playing || Opening.EndedAgo() < 30f ? 300f : 0f)) return;
         var names = new List<string>();
-        if (tm?.runningTaskList != null) foreach (var x in tm.runningTaskList) names.Add(WorldMapProbe.Describe(x));
+        if (tm?.runningTaskList != null) foreach (var x in tm.runningTaskList) names.Add(Describe(x));
         string where = _player != null ? $"({_player.GetEntityPosition().x:F0},{_player.GetEntityPosition().y:F0})" : "-";
         Result($"stuck after {t:F0} s: map={CurMap()} fieldMap={map} player={_player != null} pos={where} " +
                $"init={init} loadingScreen={loading} taskMachine={(tm == null ? "none" : running.ToString())} tasks [{string.Join(", ", names)}]");
+    }
+
+    // a map-load task: its type plus the method its handler runs (and argument types for params tasks)
+    private static string Describe(Last.Management.ITask t)
+    {
+        if (t == null) return "null";
+        var o = new Il2CppSystem.Object(t.Pointer);
+        string name = o.GetIl2CppType().Name;
+        try
+        {
+            var a = o.TryCast<Last.Management.ActionTaskProcess>();
+            if (a?.handler != null) return $"{name}:{a.handler.Method?.DeclaringType?.Name}.{a.handler.Method?.Name}";
+            var p = o.TryCast<Last.Management.ParamsActionTaskProcess>();
+            if (p?.handler != null)
+            {
+                var args = new List<string>();
+                if (p.args != null) foreach (var x in p.args) args.Add(x == null ? "null" : $"{x.GetIl2CppType().Name}={x.ToString()}");
+                return $"{name}:{p.handler.Method?.DeclaringType?.Name}.{p.handler.Method?.Name}({string.Join(",", args)})";
+            }
+        }
+        catch (Exception e) { return name + ":?" + e.Message; }
+        return name;
+    }
+
+    // EnemyHpPercent in a script's battle: once per battle, each enemy's HP to that % of its maximum
+    private static bool _hpSet;
+    private static void EnemyHp()
+    {
+        int pct = EnemyHpPercent?.Value ?? 0;
+        if (pct <= 0) return;
+        var bp = Last.Battle.BattlePlugManager.instance;
+        var list = bp?.BattleStatusControl?.BattleStatusControlInfo?.BattleEnemyDatasList;
+        if (bp == null || !bp.isBattle || list == null || list.Count == 0) { _hpSet = false; return; }
+        if (_hpSet) return;
+        _hpSet = true;
+        foreach (var e in list)
+        {
+            var p = e?.BattleUnitDataInfo?.Parameter;
+            if (p != null) p.CurrentHP = Math.Max(1, p.ConfirmedMaxHp() * pct / 100);
+        }
+        L($"battle: {list.Count} enemies at {pct}% HP");
     }
 
     // ---- 4. battle ----

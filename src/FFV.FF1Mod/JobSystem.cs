@@ -194,7 +194,6 @@ internal sealed class JobSystem : MonoBehaviour
 
     private float _next;
     private bool _testDone;
-    private string _last = "";
     public void Update()
     {
         if (Time.unscaledTime < _next) return;

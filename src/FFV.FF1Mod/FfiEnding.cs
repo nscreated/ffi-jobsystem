@@ -9,7 +9,7 @@ using Last.Management;
 namespace FFV.FF1Mod;
 
 /// <summary>
-/// FFI's ending (docs/PLAN-PHASE6.md stage 6), three FFI system calls on FFV's staff roll:
+/// FFI's ending (docs/STORY-EVENTS.md section 6), three FFI system calls on FFV's staff roll:
 ///   エンディングメッセージ (Map_40003 sc_e_0044_2): the epilogue, MSG_EPL_01.. (our MSG_FF1_EPL_*), a paragraph
 ///                          at a time over the map's backdrop (FfiPrologue.Run).
 ///   スタッフロールテキスト生成 (Map_40004 sc_e_0044_3): FFV's CreateStaffRollTextCommon with FFI's 13 parts
